@@ -19,7 +19,10 @@ public static class ReportKeys
         "branch-collection-report", "branch-wise-payment-method", "staff-wise-collection",
         "commission-performance", "staff-target-vs-achievement",
         "customer-birthday-report", "branch-service-performance", "branch-performance",
-        "new-customer-by-branch", "staff-wise-daily-collection"
+        "new-customer-by-branch", "staff-wise-daily-collection",
+        // Dashboard / Management only; Sales report contracts are unchanged.
+        "branch-wise-profitability", "sales-target-vs-achievement",
+        "expense-summary", "management-kpi-report"
     };
 
     public static bool SupportsDetails(string reportKey) => DetailKeys.Contains(Normalize(reportKey));

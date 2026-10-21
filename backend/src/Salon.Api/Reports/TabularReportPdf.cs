@@ -54,6 +54,47 @@ public static partial class TabularReportPdf
         string generatedByText,
         string selectedFiltersText = "")
     {
+        // Keep the dedicated 7-column Sales RDLC unchanged when it renders.
+        // If that RDLC fails at runtime, retry only the Sales PDF using the
+        // established A4 portrait template. Data, totals and filters remain
+        // the same; no non-Sales report takes this fallback path.
+        try
+        {
+            return RenderCore(report, rows, title, branding, language,
+                generatedByText, selectedFiltersText, useSalesTemplate: true);
+        }
+        catch (Exception primaryError) when (
+            report is not null &&
+            (SalesReportKeys.Contains(report.ReportKey) ||
+             SalesReportKeys.Contains(ReportKeys.Normalize(report.ReportKey))) &&
+            primaryError is not ArgumentNullException &&
+            primaryError is not OutOfMemoryException &&
+            primaryError is not OperationCanceledException)
+        {
+            try
+            {
+                return RenderCore(report, rows, title, branding, language,
+                    generatedByText, selectedFiltersText, useSalesTemplate: false);
+            }
+            catch (Exception fallbackError)
+            {
+                throw new InvalidOperationException(
+                    $"Sales Summary PDF rendering failed for '{report.ReportKey}' with both RDLC layouts.",
+                    new AggregateException(primaryError, fallbackError));
+            }
+        }
+    }
+
+    private static byte[] RenderCore(
+        TabularReportResult report,
+        IReadOnlyCollection<TabularReportRowResult> rows,
+        string title,
+        ReportBrandingData branding,
+        string? language,
+        string generatedByText,
+        string selectedFiltersText,
+        bool useSalesTemplate)
+    {
         ArgumentNullException.ThrowIfNull(report);
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(branding);
@@ -74,6 +115,8 @@ public static partial class TabularReportPdf
         var normalizedReportKey = ReportKeys.Normalize(report.ReportKey);
         var isSalesReport = SalesReportKeys.Contains(report.ReportKey) ||
             SalesReportKeys.Contains(normalizedReportKey);
+        var isManagementPaymentReport = report.ReportKey is
+            "daily-collection-report" or "cash-card-knet-online-summary";
 
         var useStandardPortraitLayout =
             string.Equals(
@@ -85,7 +128,7 @@ public static partial class TabularReportPdf
 
         // Sales category gets its own copy of the portrait template:
         // do not move any other report category's layout.
-        var rdlc = isSalesReport
+        var rdlc = isSalesReport && useSalesTemplate
             ? DefaultDefinition() with
             {
                 ResourceName = "Salon.Api.Reports.SalesTabularReport.rdlc"
@@ -126,9 +169,14 @@ public static partial class TabularReportPdf
         var viewLabel = isSalesReport
             ? $" - {englishViewLabel} / {arabicViewLabel}"
             : $" - {(isArabic ? arabicViewLabel : englishViewLabel)}";
-        var headings = isSalesReport
-            ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
-            : GetHeadings(normalizedReportKey, isArabic);
+        var isManagementSetupReport = report.ReportKey is
+            "branch-wise-profitability" or "sales-target-vs-achievement" or
+            "expense-summary" or "management-kpi-report";
+        var headings = isManagementSetupReport
+            ? GetBilingualManagementHeadings(report.ReportKey, isArabic)
+            : isSalesReport
+                ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
+                : GetHeadings(normalizedReportKey, isArabic);
 
         localReport.SetParameters(
         [
@@ -137,11 +185,19 @@ public static partial class TabularReportPdf
                 isSalesReport
                     ? GetLocalizedTitle(report.ReportKey, title, false) +
                       " / " + GetLocalizedTitle(report.ReportKey, title, true) + viewLabel
-                    : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
+                    : isManagementPaymentReport
+                        ? GetLocalizedTitle(report.ReportKey, title, false) +
+                          " / " + GetLocalizedTitle(report.ReportKey, title, true) +
+                          " - " + englishViewLabel + " / " + arabicViewLabel
+                        : isManagementSetupReport
+                            ? GetLocalizedTitle(report.ReportKey, title, false) +
+                              " / " + GetLocalizedTitle(report.ReportKey, title, true) +
+                              " - " + englishViewLabel + " / " + arabicViewLabel
+                            : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
 
             new ReportParameter(
                 "BranchLabel",
-                isSalesReport ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
+                (isSalesReport || isManagementPaymentReport) ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
 
             new ReportParameter(
                 "BranchValue",
@@ -151,7 +207,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "FromLabel",
-                isSalesReport ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
+                (isSalesReport || isManagementPaymentReport) ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
 
             new ReportParameter(
                 "FromValue",
@@ -161,7 +217,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                isSalesReport ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
+                (isSalesReport || isManagementPaymentReport) ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
 
             new ReportParameter(
                 "ToValue",
@@ -171,7 +227,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "KeyHeading",
-                headings.Key),
+                string.IsNullOrEmpty(headings.Key) ? " " : headings.Key),
 
             new ReportParameter(
                 "LabelHeading",
@@ -252,11 +308,15 @@ public static partial class TabularReportPdf
         if (useStandardPortraitLayout || isSalesReport ||
             string.Equals(rdlc.ResourceName, DefaultResourceName, StringComparison.OrdinalIgnoreCase))
         {
-            localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
+            localReport.SetParameters(new ReportParameter("GeneratedByText",
+                isSalesReport && !useSalesTemplate && !string.IsNullOrWhiteSpace(selectedFiltersText)
+                    ? generatedByText + "   |   Filters: " + selectedFiltersText
+                    : generatedByText));
         }
-        if (isSalesReport)
+        if (isSalesReport && useSalesTemplate)
         {
-            localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
+            localReport.SetParameters(new ReportParameter("SelectedFiltersText",
+                string.IsNullOrEmpty(selectedFiltersText) ? " " : selectedFiltersText));
         }
 
         return useStandardPortraitLayout || isSalesReport
@@ -286,8 +346,19 @@ public static partial class TabularReportPdf
 
         foreach (var row in rows)
         {
+            var printedKey = row.Key;
+            if (report.ReportKey is "daily-collection-report" or
+                "cash-card-knet-online-summary")
+            {
+                var separator = printedKey.IndexOf(':');
+                if (separator > 0 &&
+                    long.TryParse(printedKey[..separator], NumberStyles.None,
+                        CultureInfo.InvariantCulture, out _))
+                    printedKey = printedKey[(separator + 1)..];
+            }
+
             table.Rows.Add(
-                row.Key,
+                printedKey,
                 row.Label,
                 culture.TwoLetterISOLanguageName == "ar"
                     ? GetLocalizedDetail(row.Detail)
@@ -703,6 +774,30 @@ public static partial class TabularReportPdf
             "net-sales-vs-gross-sales" => new("", details ? "Invoice No." : "Date", details ? "Date / Customer / Staff" : "Gross vs Net Comparison", "Invoices", "Gross Sales", "Net Sales"),
             _ => GetHeadings(key, false)
         };
+    }
+
+    // Scoped to the four Dashboard / Management reports, never Sales reports.
+    private static ReportHeadings GetBilingualManagementHeadings(string key, bool arabicFirst)
+    {
+        var en = key switch
+        {
+            "branch-wise-profitability" => new ReportHeadings("Code", "Branch / Date", "Known Costs / Limitations", "Invoices", "Net Sales", "Provisional Contribution"),
+            "sales-target-vs-achievement" => new ReportHeadings("Code", "Staff / Branch", "Achievement / Target Period", "Service Lines", "Service Sales", "Staff Target"),
+            "expense-summary" => new ReportHeadings("Code", "Branch / Cost Type", "Recorded Direct Costs Only", "Records", "Direct Cost", "Other"),
+            _ => new ReportHeadings("Code", "Branch / Date", "Net Sales / Direct Costs / Avg", "Invoices", "Net Sales", "Refunds")
+        };
+        var ar = key switch
+        {
+            "branch-wise-profitability" => new ReportHeadings("الرمز", "الفرع / التاريخ", "التكاليف المعروفة والقيود", "الفواتير", "صافي المبيعات", "الهامش التقديري"),
+            "sales-target-vs-achievement" => new ReportHeadings("الرمز", "الموظف / الفرع", "الإنجاز / فترة الهدف", "أسطر الخدمات", "مبيعات الخدمات", "هدف الموظف"),
+            "expense-summary" => new ReportHeadings("الرمز", "الفرع / نوع التكلفة", "التكاليف المباشرة المسجلة فقط", "السجلات", "التكلفة المباشرة", "أخرى"),
+            _ => new ReportHeadings("الرمز", "الفرع / التاريخ", "صافي المبيعات والتكاليف والمتوسط", "الفواتير", "صافي المبيعات", "المرتجعات")
+        };
+        string Both(string english, string arabic) =>
+            arabicFirst ? arabic + "\n" + english : english + "\n" + arabic;
+        return new ReportHeadings(Both(en.Key, ar.Key), Both(en.Label, ar.Label),
+            Both(en.Detail, ar.Detail), Both(en.Count, ar.Count),
+            Both(en.Value, ar.Value), Both(en.Secondary, ar.Secondary));
     }
 
     private static ReportHeadings GetHeadings(string reportKey, bool isArabic) =>

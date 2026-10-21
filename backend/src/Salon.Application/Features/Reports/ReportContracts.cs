@@ -56,9 +56,20 @@ public sealed record ReportFilterOptionsResult(
     IReadOnlyCollection<ReportFilterOption> Customers,
     IReadOnlyCollection<ReportFilterOption> Products,
     IReadOnlyCollection<ReportFilterOption> PaymentMethods);
+// Explicit Dashboard / Management cells. Headings, values and summable numbers
+// never have to be combined in the unrelated Sales Report fields.
+public sealed record DashboardRowColumns(
+    string[] HeadingsEnglish,
+    string[] HeadingsArabic,
+    string[] Cells,
+    decimal?[] Totals);
+
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue)
 {
     public SalesDetailColumns? Sales { get; init; }
+    // Do not add a null field to existing Sales/other report API responses.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DashboardRowColumns? Dashboard { get; init; }
 }
 
 // Structured sales fields keep customer, staff, invoice and item values separate for PDF and screen.
@@ -67,6 +78,7 @@ public sealed record SalesDetailColumns(
     string Item, string Staff, string Quantity)
 {
     public string Branch { get; init; } = "";
+    public string Product { get; init; } = "";
     public string Reference { get; init; } = "";
     public string Reason { get; init; } = "";
     public string Category { get; init; } = "";

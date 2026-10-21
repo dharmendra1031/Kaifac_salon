@@ -29,15 +29,20 @@ public static class SalesStructuredDetailPdf
     {
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
-        var isInvoiceLevel = report.ReportKey is "customer-wise-sales"
-            or "net-sales-vs-gross-sales";
+        var isInvoiceLevel = report.ReportKey == "net-sales-vs-gross-sales";
         var isFinancial = report.ReportKey is "discount-report" or "refund-return-report"
             or "cancelled-invoice-report" or "void-invoice-report" or "tax-vat-sales-report";
-        var resource = isInvoiceLevel
-            ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
-            : isFinancial
-                ? "Salon.Api.Reports.SalesFinancialDetails.rdlc"
-                : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
+        var showProductColumn =
+            (report.ReportKey is "sales-summary" or "invoice-wise-sales"
+                or "customer-wise-sales" or "branch-performance") &&
+            rows.Any(row => !string.IsNullOrWhiteSpace(row.Sales?.Product));
+        var resource = showProductColumn
+                ? "Salon.Api.Reports.DateWiseSalesDetails.rdlc"
+            : isInvoiceLevel
+                ? "Salon.Api.Reports.SalesInvoiceDetails.rdlc"
+                : isFinancial
+                    ? "Salon.Api.Reports.SalesFinancialDetails.rdlc"
+                    : "Salon.Api.Reports.SalesStructuredDetails.rdlc";
         using var stream = typeof(SalesStructuredDetailPdf).Assembly
             .GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Sales details RDLC was not embedded.");
@@ -56,6 +61,10 @@ public static class SalesStructuredDetailPdf
         if (!isFinancial) table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("MobileText", typeof(string));
         table.Columns.Add("PrimaryText", typeof(string));
+        // The XSD contract includes ProductText for every SalesStructuredRows
+        // layout, even when the chosen RDLC does not display a product column.
+        if (!isFinancial)
+            table.Columns.Add("ProductText", typeof(string));
         table.Columns.Add("EmployeeNames", typeof(string));
         table.Columns.Add("QuantityText", typeof(string));
         if (isFinancial) table.Columns.Add("ReasonText", typeof(string));
@@ -73,11 +82,26 @@ public static class SalesStructuredDetailPdf
                 "discount-report" => f.Category,
                 _ => f.Mobile
             };
-            var item = report.ReportKey is "branch-performance" or "net-sales-vs-gross-sales" ? f.Branch : f.Item;
+            // A missing saved customer phone must be unmistakable, never a
+            // fabricated value or text from another report field.
+            if (!isFinancial && string.IsNullOrWhiteSpace(mobile))
+                mobile = "—";
+            var item = report.ReportKey == "net-sales-vs-gross-sales" ? f.Branch : f.Item;
             var reason = report.ReportKey == "tax-vat-sales-report" ? f.Category : f.Reason;
             var values = new List<object> { f.Date, f.Invoice, f.Customer };
-            if (!isFinancial) values.Add(f.Branch);
-            values.AddRange(new object[] { mobile, item, f.Staff, f.Quantity });
+            if (!isFinancial)
+            {
+                // For a selected branch the report header identifies the exact
+                // branch even when an older source row has no branch snapshot.
+                // Never guess a branch when All Branches is selected.
+                var branchText = string.IsNullOrWhiteSpace(f.Branch) && report.BranchId != 0
+                    ? report.BranchDisplay ?? string.Empty
+                    : f.Branch;
+                values.Add(branchText);
+            }
+            values.AddRange(new object[] { mobile, item });
+            if (!isFinancial) values.Add(f.Product);
+            values.AddRange(new object[] { f.Staff, f.Quantity });
             if (isFinancial) values.Add(reason);
             values.Add(row.Value);
             values.Add(row.SecondaryValue);
@@ -88,7 +112,12 @@ public static class SalesStructuredDetailPdf
 
         string Both(string english, string arabic) =>
             isArabic ? arabic + Environment.NewLine + english : english + Environment.NewLine + arabic;
-        var reportTitleArabic = report.ReportKey switch
+        // Dashboard Monthly Sales Details share invoice rows with date-wise sales,
+        // but must keep their own management report title and Arabic translation.
+        var reportTitleArabic = string.Equals(
+            title, "Monthly Sales Summary", StringComparison.OrdinalIgnoreCase)
+            ? "ملخص المبيعات الشهرية"
+            : report.ReportKey switch
         {
             "daily-sales" => "تقرير المبيعات اليومية",
             "sales-summary" => "تقرير المبيعات حسب التاريخ",
@@ -108,11 +137,12 @@ public static class SalesStructuredDetailPdf
         };
         var itemHeading = report.ReportKey switch
         {
-            "branch-performance" => Both("Branch", "الفرع"),
+            "branch-performance" or "customer-wise-sales" => Both("Service Name", "اسم الخدمة"),
             "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Name", "اسم الخدمة"),
-            "sales-summary" => Both("Service / Product", "الخدمة / المنتج"),
+            "sales-summary" => Both("Service Name", "اسم الخدمة"),
             "net-sales-vs-gross-sales" => Both("Branch", "الفرع"),
             "discount-report" => Both("Discount Type", "نوع الخصم"),
+            "invoice-wise-sales" when showProductColumn => Both("Service Name", "اسم الخدمة"),
             "invoice-wise-sales" or "cancelled-invoice-report" => Both("Invoice Items", "بنود الفاتورة"),
             "product-wise-sales" => Both("Product", "المنتج"),
             "refund-return-report" => Both("Returned Item", "الصنف المرتجع"),
@@ -128,7 +158,7 @@ public static class SalesStructuredDetailPdf
         };
         var quantityHeading = report.ReportKey switch
         {
-            "invoice-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
+            "invoice-wise-sales" or "branch-performance" or "customer-wise-sales" => Both("Total Qty", "إجمالي الكمية"),
             "daily-sales" or "service-performance" or "staff-wise-sales" => Both("Service Qty", "كمية الخدمة"),
             "sales-summary" => Both("Qty", "الكمية"),
             "refund-return-report" => Both("Returned Qty", "الكمية المرتجعة"),
@@ -140,7 +170,7 @@ public static class SalesStructuredDetailPdf
         var valueHeading = report.ReportKey switch
         {
             "net-sales-vs-gross-sales" => Both("Gross Sales", "إجمالي المبيعات"),
-            "sales-summary" => Both("Line Amount", "مبلغ البند"),
+            "sales-summary" => Both("Gross Amount", "المبلغ الإجمالي"),
             "refund-return-report" => Both("Return Amount", "قيمة المرتجع"),
             "tax-vat-sales-report" => Both("Tax Amount", "قيمة الضريبة"),
             "discount-report" => Both("Discount Amount", "مبلغ الخصم"),
@@ -198,12 +228,12 @@ public static class SalesStructuredDetailPdf
             local.SetParameters(new ReportParameter(
                 "IsDailySalesDetail", report.ReportKey is "daily-sales" or "sales-summary" ? "True" : "False"));
             local.SetParameters(new ReportParameter(
-                "ShowBranchColumn", report.BranchId == 0 &&
-                    report.ReportKey is not ("branch-performance" or "net-sales-vs-gross-sales")
-                        ? "True" : "False"));
+                "ShowBranchColumn", report.BranchId == 0 ? "True" : "False"));
             local.SetParameters(new ReportParameter(
                 "ShowQuantityTotal", report.ReportKey is
-                    ("daily-sales" or "sales-summary" or "invoice-wise-sales")
+                    ("daily-sales" or "sales-summary" or "invoice-wise-sales"
+                      or "branch-performance" or "customer-wise-sales"
+                      or "service-performance" or "staff-wise-sales" or "product-wise-sales")
                         ? "True" : "False"));
         }
         if (isFinancial)

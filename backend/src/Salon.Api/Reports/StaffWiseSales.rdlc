@@ -23,6 +23,7 @@
         <Field Name="StaffName">
           <DataField>StaffName</DataField>
         </Field>
+        <Field Name="BranchText"><DataField>BranchText</DataField><rd:TypeName>System.String</rd:TypeName></Field>
         <Field Name="ServiceQuantity">
           <DataField>ServiceQuantity</DataField>
         </Field>
@@ -195,7 +196,7 @@
           </Image>
           
           <Line Name="SalonHeaderRule">
-            <Top>1.55cm</Top><Left>0cm</Left><Height>0cm</Height><Width>18.8cm</Width>
+            <Top>1.55cm</Top><Left>0cm</Left><Height>0cm</Height><Width>27.2cm</Width>
             <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
           </Line>
           <Textbox Name="ReportSalonName">
@@ -222,7 +223,7 @@
             <Top>0.43cm</Top>
             <Left>0cm</Left>
             <Height>0.68cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -238,7 +239,7 @@
                 <Value>=Parameters!GeneratedByText.Value</Value>
                 <Style><FontSize>7.5pt</FontSize><Color>#334155</Color></Style>
               </TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
-              <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>18.8cm</Width>
+              <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>27.2cm</Width>
               <Style><VerticalAlign>Middle</VerticalAlign></Style>
             </Textbox>
             <Textbox Name="HeaderSelectedFilters">
@@ -247,7 +248,7 @@
                 <Value>="Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
                 <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
               </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
-              <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>18.5cm</Width>
+              <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>26.9cm</Width>
               <Style><VerticalAlign>Top</VerticalAlign></Style>
             </Textbox>
             <Textbox Name="ReportTitleText">
@@ -274,7 +275,7 @@
             <Top>1.73cm</Top>
             <Left>0cm</Left>
             <Height>0.80cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
@@ -305,9 +306,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>1.037cm</Left>
+            <Left>1.50cm</Left>
             <Height>0.56cm</Height>
-            <Width>8.26cm</Width>
+            <Width>11.95cm</Width>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
               <VerticalAlign>Middle</VerticalAlign>
@@ -340,9 +341,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>9.504cm</Left>
+            <Left>13.75cm</Left>
             <Height>0.56cm</Height>
-            <Width>8.26cm</Width>
+            <Width>11.95cm</Width>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
               <VerticalAlign>Middle</VerticalAlign>
@@ -355,25 +356,7 @@
           </Textbox>
           <Tablix Name="ServiceWiseSalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn>
-                  <Width>1.16cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>2.1cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>3.37cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.55cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>2.46cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>2cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.9cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>2.56cm</Width>
-                </TablixColumn><TablixColumn>
-                  <Width>1.7cm</Width>
-                </TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.30cm</Width></TablixColumn><TablixColumn><Width>2.30cm</Width></TablixColumn><TablixColumn><Width>6.00cm</Width></TablixColumn><TablixColumn><Width>4.10cm</Width></TablixColumn><TablixColumn><Width>1.70cm</Width></TablixColumn><TablixColumn><Width>2.50cm</Width></TablixColumn><TablixColumn><Width>2.40cm</Width></TablixColumn><TablixColumn><Width>2.20cm</Width></TablixColumn><TablixColumn><Width>2.70cm</Width></TablixColumn><TablixColumn><Width>2.00cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>0.98cm</Height>
@@ -466,6 +449,44 @@
                               <TextRuns>
                                 <TextRun>
                                   <Value>=IIF(Parameters!IsRtl.Value, "الموظف" &amp; vbCrLf &amp; "Staff Name", "Staff Name" &amp; vbCrLf &amp; "الموظف")</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <FontWeight>Bold</FontWeight>
+                                    <Color>#FFFFFF</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <BackgroundColor>#214C74</BackgroundColor>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="ServiceWiseSales_Branch_Header">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=IIF(Parameters!IsRtl.Value, "الفرع" &amp; vbCrLf &amp; "Branch", "Branch" &amp; vbCrLf &amp; "الفرع")</Value>
                                   <Style>
                                     <FontFamily>Arial</FontFamily>
                                     <FontSize>8.5pt</FontSize>
@@ -844,6 +865,42 @@
                           </Style>
                         </Textbox>
                       </CellContents>
+                    </TablixCell><TablixCell>
+                      <CellContents>
+                        <Textbox Name="ServiceWiseSales_Branch_Value">
+                          <CanGrow>true</CanGrow>
+                          <KeepTogether>true</KeepTogether>
+                          <Paragraphs>
+                            <Paragraph>
+                              <TextRuns>
+                                <TextRun>
+                                  <Value>=Fields!BranchText.Value</Value>
+                                  <Style>
+                                    <FontFamily>Arial</FontFamily>
+                                    <FontSize>8.5pt</FontSize>
+                                    <Color>#111827</Color>
+                                  </Style>
+                                </TextRun>
+                              </TextRuns>
+                              <Style>
+                                <TextAlign>Center</TextAlign>
+                              </Style>
+                            </Paragraph>
+                          </Paragraphs>
+                          <Style>
+                            <Border>
+                              <Color>#bbddec</Color>
+                              <Style>Solid</Style>
+                              <Width>0.5pt</Width>
+                            </Border>
+                            <VerticalAlign>Middle</VerticalAlign>
+                            <PaddingLeft>3pt</PaddingLeft>
+                            <PaddingRight>3pt</PaddingRight>
+                            <PaddingTop>2pt</PaddingTop>
+                            <PaddingBottom>2pt</PaddingBottom>
+                          </Style>
+                        </Textbox>
+                      </CellContents>
                     </TablixCell>
                     <TablixCell>
                       <CellContents>
@@ -1074,45 +1131,6 @@
                   <TablixCells>
                     <TablixCell>
                       <CellContents>
-                        <Textbox Name="ServiceWiseSalesTable_Serial_2">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value>=""</Value>
-                                  <Style>
-                                    <FontFamily>Arial</FontFamily>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#F1F5F9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
                         <Textbox Name="ServiceWiseSales_0_Total">
                           <CanGrow>true</CanGrow>
                           <KeepTogether>true</KeepTogether>
@@ -1130,7 +1148,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Center</TextAlign>
+                                <TextAlign>Right</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -1148,47 +1166,8 @@
                             <PaddingBottom>2pt</PaddingBottom>
                           </Style>
                         </Textbox>
-                      </CellContents>
-                    </TablixCell>
-                    <TablixCell>
-                      <CellContents>
-                        <Textbox Name="ServiceWiseSales_1_Total">
-                          <CanGrow>true</CanGrow>
-                          <KeepTogether>true</KeepTogether>
-                          <Paragraphs>
-                            <Paragraph>
-                              <TextRuns>
-                                <TextRun>
-                                  <Value />
-                                  <Style>
-                                    <FontFamily>Arial</FontFamily>
-                                    <FontSize>9pt</FontSize>
-                                    <FontWeight>Bold</FontWeight>
-                                    <Color>#111827</Color>
-                                  </Style>
-                                </TextRun>
-                              </TextRuns>
-                              <Style>
-                                <TextAlign>Center</TextAlign>
-                              </Style>
-                            </Paragraph>
-                          </Paragraphs>
-                          <Style>
-                            <Border>
-                              <Color>#bbddec</Color>
-                              <Style>Solid</Style>
-                              <Width>0.5pt</Width>
-                            </Border>
-                            <BackgroundColor>#F1F5F9</BackgroundColor>
-                            <VerticalAlign>Middle</VerticalAlign>
-                            <PaddingLeft>3pt</PaddingLeft>
-                            <PaddingRight>3pt</PaddingRight>
-                            <PaddingTop>2pt</PaddingTop>
-                            <PaddingBottom>2pt</PaddingBottom>
-                          </Style>
-                        </Textbox>
-                      </CellContents>
-                    </TablixCell>
+                      <ColSpan>4</ColSpan></CellContents>
+                    </TablixCell><TablixCell /><TablixCell /><TablixCell />
                     <TablixCell>
                       <CellContents>
                         <Textbox Name="ServiceWiseSales_2_Total">
@@ -1431,7 +1410,7 @@
               <TablixMembers>
                 <TablixMember />
                 <TablixMember />
-                <TablixMember />
+                <TablixMember /><TablixMember />
                 <TablixMember />
                 <TablixMember />
                 <TablixMember />
@@ -1458,14 +1437,14 @@
             <Top>4.75cm</Top>
             <Left>0cm</Left>
             <Height>2.32cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <Style />
           </Tablix>
         </ReportItems>
         <Height>7.2cm</Height>
         <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
       </Body>
-      <Width>18.8cm</Width>
+      <Width>27.2cm</Width>
       <Page>
         <PageFooter>
           <Height>0.7cm</Height>
@@ -1501,7 +1480,7 @@
                 </Paragraph>
               </Paragraphs>
               <Top>0cm</Top>
-              <Left>14.515cm</Left>
+              <Left>22.915cm</Left>
               <Height>0.5cm</Height>
               <Width>4.285cm</Width>
               <Style>
@@ -1515,10 +1494,10 @@
           </ReportItems>
           <Style />
         </PageFooter>
-        <PageHeight>29.7cm</PageHeight>
-        <PageWidth>21cm</PageWidth>
-        <LeftMargin>1.09cm</LeftMargin>
-        <RightMargin>1.09cm</RightMargin>
+        <PageHeight>21cm</PageHeight>
+        <PageWidth>29.7cm</PageWidth>
+        <LeftMargin>1.24cm</LeftMargin>
+        <RightMargin>1.24cm</RightMargin>
         <TopMargin>0.5cm</TopMargin>
         <BottomMargin>0.5cm</BottomMargin>
         <ColumnSpacing>0.13cm</ColumnSpacing>

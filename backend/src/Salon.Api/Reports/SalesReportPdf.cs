@@ -129,7 +129,11 @@ public static class SalesReportPdf
         localReport.SetParameters(new ReportParameter("GeneratedByText", generatedByText));
         localReport.SetParameters(new ReportParameter("SelectedFiltersText", selectedFiltersText));
 
-        var deviceInfo = CreatePdfDeviceInfo(report);
+        // Invoice-wise Summary has eleven bilingual columns; render it on A4
+        // landscape so dates, invoice numbers and monetary headers remain complete.
+        var deviceInfo = CreatePdfDeviceInfo(
+            report, landscape: report.ReportKey is
+                "invoice-wise-sales" or "service-performance" or "staff-wise-sales");
         return localReport.Render("PDF", deviceInfo);
     }
 
@@ -623,6 +627,7 @@ public static class SalesReportPdf
 
         table.Columns.Add("StaffCode", typeof(string));
         table.Columns.Add("StaffName", typeof(string));
+        table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("ServiceQuantity", typeof(decimal));
         table.Columns.Add("GrossSales", typeof(decimal));
         table.Columns.Add("Discounts", typeof(decimal));
@@ -635,6 +640,7 @@ public static class SalesReportPdf
             table.Rows.Add(
                 row.ItemCode,
                 row.ItemName,
+                BuildBranchValue(row.BranchCode, row.BranchName),
                 row.Quantity,
                 row.GrossSales,
                 row.Discounts,
@@ -664,6 +670,7 @@ public static class SalesReportPdf
         table.Columns.Add("CustomerMobile", typeof(string));
         table.Columns.Add("ItemCode", typeof(string));
         table.Columns.Add("ItemName", typeof(string));
+        table.Columns.Add("BranchText", typeof(string));
         table.Columns.Add("Quantity", typeof(decimal));
         table.Columns.Add("InvoiceCount", typeof(int));
         table.Columns.Add("GrossSales", typeof(decimal));
@@ -687,6 +694,7 @@ public static class SalesReportPdf
                 row.CustomerMobile,
                 row.ItemCode,
                 row.ItemName,
+                BuildBranchValue(row.BranchCode, row.BranchName),
                 row.Quantity,
                 row.InvoiceCount,
                 row.GrossSales,

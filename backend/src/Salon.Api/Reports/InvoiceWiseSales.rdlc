@@ -97,7 +97,7 @@
             <Top>1.55cm</Top>
             <Left>0cm</Left>
             <Height>0cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
           </Line>
           <Textbox Name="ReportSalonName">
@@ -124,7 +124,7 @@
             <Top>0.43cm</Top>
             <Left>0cm</Left>
             <Height>0.68cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
@@ -140,7 +140,7 @@
                 <Value>=Parameters!GeneratedByText.Value</Value>
                 <Style><FontSize>7.5pt</FontSize><Color>#334155</Color></Style>
               </TextRun></TextRuns><Style><TextAlign>Center</TextAlign></Style></Paragraph></Paragraphs>
-              <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>18.8cm</Width>
+              <Top>2.54cm</Top><Left>0cm</Left><Height>0.29cm</Height><Width>27.2cm</Width>
               <Style><VerticalAlign>Middle</VerticalAlign></Style>
             </Textbox>
             <Textbox Name="HeaderSelectedFilters">
@@ -149,7 +149,7 @@
                 <Value>="Currency / العملة: " &amp; Parameters!CurrencyCode.Value &amp; "   |   Filters / عوامل التصفية: " &amp; Parameters!SelectedFiltersText.Value</Value>
                 <Style><FontSize>8pt</FontSize><Color>#214C74</Color></Style>
               </TextRun></TextRuns><Style><TextAlign>Left</TextAlign></Style></Paragraph></Paragraphs>
-              <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>18.5cm</Width>
+              <Top>3.55cm</Top><Left>0.15cm</Left><Height>1.06cm</Height><Width>26.9cm</Width>
               <Style><VerticalAlign>Top</VerticalAlign></Style>
             </Textbox>
             <Textbox Name="ReportTitleText">
@@ -175,7 +175,7 @@
             <Top>1.73cm</Top>
             <Left>0cm</Left>
             <Height>0.80cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <Style>
               <VerticalAlign>Middle</VerticalAlign>
               <PaddingLeft>3pt</PaddingLeft>
@@ -204,9 +204,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>1.037cm</Left>
+            <Left>1.50cm</Left>
             <Height>0.56cm</Height>
-            <Width>8.26cm</Width>
+            <Width>11.95cm</Width>
             <ZIndex>1</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -238,9 +238,9 @@
               </Paragraph>
             </Paragraphs>
             <Top>2.86cm</Top>
-            <Left>9.504cm</Left>
+            <Left>13.75cm</Left>
             <Height>0.56cm</Height>
-            <Width>8.26cm</Width>
+            <Width>11.95cm</Width>
             <ZIndex>2</ZIndex>
             <Style>
               <BackgroundColor>#eff9fe</BackgroundColor>
@@ -254,7 +254,7 @@
           </Textbox>
           <Tablix Name="InvoiceWiseSalesTable">
             <TablixBody>
-              <TablixColumns><TablixColumn><Width>0.90cm</Width></TablixColumn><TablixColumn><Width>1.70cm</Width></TablixColumn><TablixColumn><Width>3.50cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn><TablixColumn><Width>1.40cm</Width></TablixColumn><TablixColumn><Width>1.35cm</Width></TablixColumn><TablixColumn><Width>1.10cm</Width></TablixColumn><TablixColumn><Width>1.35cm</Width></TablixColumn><TablixColumn><Width>1.55cm</Width></TablixColumn></TablixColumns>
+              <TablixColumns><TablixColumn><Width>1.30cm</Width></TablixColumn><TablixColumn><Width>2.40cm</Width></TablixColumn><TablixColumn><Width>4.15cm</Width></TablixColumn><TablixColumn><Width>2.85cm</Width></TablixColumn><TablixColumn><Width>2.95cm</Width></TablixColumn><TablixColumn><Width>2.55cm</Width></TablixColumn><TablixColumn><Width>2.25cm</Width></TablixColumn><TablixColumn><Width>1.80cm</Width></TablixColumn><TablixColumn><Width>1.45cm</Width></TablixColumn><TablixColumn><Width>2.15cm</Width></TablixColumn><TablixColumn><Width>3.35cm</Width></TablixColumn></TablixColumns>
               <TablixRows>
                 <TablixRow>
                   <Height>1.15cm</Height>
@@ -1076,7 +1076,7 @@
                                 </TextRun>
                               </TextRuns>
                               <Style>
-                                <TextAlign>Center</TextAlign>
+                                <TextAlign>Right</TextAlign>
                               </Style>
                             </Paragraph>
                           </Paragraphs>
@@ -1304,7 +1304,7 @@
             <Top>4.75cm</Top>
             <Left>0cm</Left>
             <Height>2.32cm</Height>
-            <Width>18.8cm</Width>
+            <Width>27.2cm</Width>
             <ZIndex>3</ZIndex>
             <Style />
           </Tablix>
@@ -1312,7 +1312,7 @@
         <Height>7.2cm</Height>
         <Style><Border><Color>#214C74</Color><Style>Solid</Style><Width>0.9pt</Width></Border></Style>
       </Body>
-      <Width>18.8cm</Width>
+      <Width>27.2cm</Width>
       <Page>
         <PageFooter>
           <Height>0.7cm</Height>
@@ -1347,7 +1347,7 @@
                 </Paragraph>
               </Paragraphs>
               <Top>0cm</Top>
-              <Left>14.515cm</Left>
+              <Left>22.915cm</Left>
               <Height>0.5cm</Height>
               <Width>4.285cm</Width>
               <Style>
@@ -1357,10 +1357,10 @@
           </ReportItems>
           <Style />
         </PageFooter>
-        <PageHeight>29.7cm</PageHeight>
-        <PageWidth>21cm</PageWidth>
-        <LeftMargin>1.09cm</LeftMargin>
-        <RightMargin>1.09cm</RightMargin>
+        <PageHeight>21cm</PageHeight>
+        <PageWidth>29.7cm</PageWidth>
+        <LeftMargin>1.24cm</LeftMargin>
+        <RightMargin>1.24cm</RightMargin>
         <TopMargin>0.5cm</TopMargin>
         <BottomMargin>0.5cm</BottomMargin>
         <ColumnSpacing>0.13cm</ColumnSpacing>

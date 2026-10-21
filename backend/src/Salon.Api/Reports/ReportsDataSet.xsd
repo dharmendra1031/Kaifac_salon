@@ -241,6 +241,7 @@
               <xs:element name="ItemName"
                           type="xs:string"
                           minOccurs="0" />
+              <xs:element name="BranchText" type="xs:string" minOccurs="0" />
 
               <xs:element name="Quantity"
                           type="xs:decimal"
@@ -358,6 +359,7 @@
               <xs:element name="DateText" type="xs:string" minOccurs="0" />
               <xs:element name="InvoiceNumber" type="xs:string" minOccurs="0" />
               <xs:element name="PrimaryText" type="xs:string" minOccurs="0" />
+              <xs:element name="ProductText" type="xs:string" minOccurs="0" />
               <xs:element name="SecondaryText" type="xs:string" minOccurs="0" />
               <xs:element name="BranchText" type="xs:string" minOccurs="0" />
               <xs:element name="MobileText" type="xs:string" minOccurs="0" />
@@ -3491,6 +3493,7 @@
             <xs:sequence>
               <xs:element name="StaffCode" type="xs:string" minOccurs="0" />
               <xs:element name="StaffName" type="xs:string" minOccurs="0" />
+              <xs:element name="BranchText" type="xs:string" minOccurs="0" />
               <xs:element name="ServiceQuantity" type="xs:decimal" minOccurs="0" />
               <xs:element name="GrossSales" type="xs:decimal" minOccurs="0" />
               <xs:element name="Discounts" type="xs:decimal" minOccurs="0" />

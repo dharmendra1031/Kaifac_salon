@@ -1,0 +1,327 @@
+using System.Data;
+using System.Globalization;
+using System.Xml.Linq;
+using Microsoft.Reporting.NETCore;
+using Salon.Application.Features.Reports;
+
+namespace Salon.Api.Reports;
+
+/// <summary>
+/// Separate, in-memory RDLC layout for structured Dashboard / Management reports.
+/// The existing embedded Sales and generic report RDLC files are never modified.
+/// </summary>
+public static class DashboardStructuredPdf
+{
+    private static readonly HashSet<string> Keys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "daily-sales-summary", "monthly-sales-summary",
+        "branch-wise-sales-comparison", "daily-collection-report",
+        "cash-card-knet-online-summary", "top-performing-branches",
+        "top-performing-staff", "top-selling-services",
+        "branch-wise-profitability"
+    };
+    public static bool Supports(string key) => Keys.Contains(key);
+
+    private const string Template = "Salon.Api.Reports.TabularReport.rdlc";
+    private static readonly XNamespace Rdl =
+        "http://schemas.microsoft.com/sqlserver/reporting/2016/01/reportdefinition";
+    private static readonly XNamespace Designer =
+        "http://schemas.microsoft.com/SQLServer/reporting/reportdesigner";
+
+    private static XElement Child(XElement element, string name) =>
+        element.Element(Rdl + name) ??
+        throw new InvalidOperationException("Management RDLC missing " + name);
+
+    private static XElement CloneCell(XElement template, string name, string expression)
+    {
+        var cell = new XElement(template);
+        foreach (var span in cell.Descendants(Rdl + "ColSpan").ToArray())
+            span.Remove();
+        var textbox = cell.Descendants(Rdl + "Textbox").First();
+        textbox.SetAttributeValue("Name", name);
+        var value = cell.Descendants(Rdl + "TextRun").First().Element(Rdl + "Value")
+            ?? throw new InvalidOperationException("RDLC cell value missing.");
+        value.Value = expression;
+        return cell;
+    }
+
+    public static byte[] Render(TabularReportResult report,
+        IReadOnlyCollection<TabularReportRowResult> rows, string title,
+        ReportBrandingData branding, string? language, string printedBy)
+    {
+        var first = rows.FirstOrDefault()?.Dashboard ??
+            throw new InvalidOperationException("Structured Dashboard rows were not supplied.");
+        var count = first.Cells.Length;
+        // The Total label spans all non-numeric columns, including S.No.
+        // Example: Date, Invoice, Customer, Mobile, Cashier => ColSpan=6.
+        var firstNumericIndex = Array.FindIndex(first.Totals, amount => amount.HasValue);
+        if (firstNumericIndex < 0)
+            throw new InvalidOperationException("Dashboard report has no summable column.");
+        if (count is < 1 or > 10 || first.HeadingsEnglish.Length != count ||
+            first.HeadingsArabic.Length != count || first.Totals.Length != count ||
+            rows.Any(r => r.Dashboard?.Cells.Length != count))
+            throw new InvalidOperationException("Invalid Management report column schema.");
+
+        using var templateStream = typeof(DashboardStructuredPdf).Assembly
+            .GetManifestResourceStream(Template)
+            ?? throw new InvalidOperationException("Management print template missing.");
+        var document = XDocument.Load(templateStream);
+        var section = document.Descendants(Rdl + "ReportSection").Single();
+        var body = Child(section, "Body");
+        var reportItems = Child(body, "ReportItems");
+        var table = reportItems.Elements(Rdl + "Tablix").Single();
+        var tblBody = Child(table, "TablixBody");
+        var columns = Child(tblBody, "TablixColumns");
+        var tblRows = Child(tblBody, "TablixRows").Elements(Rdl + "TablixRow").ToArray();
+        var header = tblRows[0];
+        var detail = tblRows[1];
+        var total = tblRows[2];
+
+        var sampleHeader = Child(header, "TablixCells").Elements(Rdl + "TablixCell").First();
+        var sampleDetail = Child(detail, "TablixCells").Elements(Rdl + "TablixCell").Skip(2).First();
+        var sampleTotal = Child(total, "TablixCells").Elements(Rdl + "TablixCell").Last();
+
+        var colCount = count + 1; // S.No is a real separate column.
+        const decimal width = 27.2m; // A4 landscape, margins 1.25cm each.
+        const decimal serialWidth = 1.10m;
+        // Give invoice, employee and service names more room so they do not
+        // wrap unnecessarily. The total table width stays unchanged.
+        decimal ColumnWeight(string heading) => heading switch
+        {
+            "Invoice No." => 1.6m,
+            "Employee Name" or "Service Name" => 1.5m,
+            "Customer" or "Customer Name" or "Cashier" or "Branch" => 1.3m,
+            "Recorded Contribution" => 1.35m,
+            "Branch Code" => 0.9m,
+            "Cost Coverage" => 1.2m,
+            "Date" => 0.85m,
+            "Tax" or "Discount" or "Quantity" => 0.85m,
+            _ => 1m
+        };
+        var weights = first.HeadingsEnglish.Select(ColumnWeight).ToArray();
+        // Scope widths to this management report; other RDLCs stay unchanged.
+        if (report.ReportKey == "branch-wise-profitability")
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Date" => 0.85m,
+                "Branch Code" or "Invoice Count" => 0.85m,
+                "Branch Name" => 1.4m,
+                "Net Sales" or "Product Cost" or "Commission" => 1.1m,
+                "Other Expenses" => 1.2m,
+                "Net Profit" or "Profit %" => 0.9m,
+                _ => 1m
+            }).ToArray();
+        var totalWeight = weights.Sum();
+        var widths = new decimal[colCount];
+        widths[0] = serialWidth;
+        for (var i = 1; i < colCount; i++)
+            widths[i] = Math.Round((width - serialWidth) * weights[i - 1] /
+                totalWeight, 4, MidpointRounding.AwayFromZero);
+        // Exact remainder correction avoids RDLC's common extra-blank-page fault.
+        widths[^1] = width - widths.Take(colCount - 1).Sum();
+
+        columns.RemoveNodes();
+        foreach (var w in widths)
+            columns.Add(new XElement(Rdl + "TablixColumn",
+                new XElement(Rdl + "Width",
+                    w.ToString("0.####", CultureInfo.InvariantCulture) + "cm")));
+
+        void Cells(XElement row, XElement sample, Func<int, string> value,
+            string prefix)
+        {
+            var cellSet = Child(row, "TablixCells");
+            cellSet.RemoveNodes();
+            for (var i = 0; i < colCount; i++)
+                cellSet.Add(CloneCell(sample, prefix + i, value(i)));
+        }
+
+        Cells(header, sampleHeader, i => i == 0
+            ? "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")"
+            : "=Parameters!MgmtHeading" + (i - 1) + ".Value", "MgmtH");
+        Cells(detail, sampleDetail, i => i == 0
+            ? "=RowNumber(Nothing)"
+            : "=Fields!MgmtCell" + (i - 1) + ".Value", "MgmtD");
+        // Build a real RDLC merged Total cell, not a sequence of blank cells.
+        // RDL requires placeholder TablixCell elements after a ColSpan.
+        var totalCells = Child(total, "TablixCells");
+        totalCells.RemoveNodes();
+        var labelSpan = firstNumericIndex + 1; // +1 for S.No.
+        var label = CloneCell(sampleTotal, "MgmtTotalLabel",
+            "=IIF(Parameters!IsRtl.Value, \"الإجمالي\", \"Total\")");
+        if (labelSpan > 1)
+            Child(label, "CellContents").Add(new XElement(Rdl + "ColSpan", labelSpan));
+        totalCells.Add(label);
+        for (var i = 1; i < labelSpan; i++)
+            totalCells.Add(new XElement(Rdl + "TablixCell"));
+        // Full operating expenses are not available. Product-cost totals also
+        // cannot be trusted when any sold product has no saved cost snapshot.
+        var productCostIndex = Array.IndexOf(first.HeadingsEnglish, "Product Cost");
+        var missingProductCost = report.ReportKey == "branch-wise-profitability" &&
+            productCostIndex >= 0 && rows.Any(r =>
+                r.Dashboard!.Cells[productCostIndex] == "N/A");
+        for (var i = firstNumericIndex; i < count; i++)
+        {
+            var unavailableField = report.ReportKey == "branch-wise-profitability" &&
+                ((first.HeadingsEnglish[i] is "Other Expenses" or "Net Profit" or "Profit %") ||
+                    (missingProductCost && i == productCostIndex));
+            var expression = unavailableField
+                ? "=\"N/A\""
+                : "=IIF(Parameters!MgmtSum" + i +
+                    ".Value, FormatNumber(Sum(Fields!MgmtAmount" + i +
+                    ".Value), Parameters!MgmtDigits" + i + ".Value), \"\")";
+            totalCells.Add(CloneCell(sampleTotal, "MgmtTotalAmount" + i, expression));
+        }
+
+        var memberSet = Child(Child(table, "TablixColumnHierarchy"), "TablixMembers");
+        memberSet.RemoveNodes();
+        for (var i = 0; i < colCount; i++)
+            memberSet.Add(new XElement(Rdl + "TablixMember"));
+
+        Child(table, "Width").Value = "27.2cm";
+        Child(section, "Width").Value = "27.2cm";
+        var page = Child(section, "Page");
+        Child(page, "PageWidth").Value = "29.7cm";
+        Child(page, "PageHeight").Value = "21cm";
+        Child(page, "LeftMargin").Value = "1.25cm";
+        Child(page, "RightMargin").Value = "1.25cm";
+
+        void WidthOf(string name, string newWidth)
+        {
+            var item = reportItems.Descendants()
+                .FirstOrDefault(x => (string?)x.Attribute("Name") == name);
+            if (item is not null) Child(item, "Width").Value = newWidth;
+        }
+        WidthOf("ReportSalonName", "27.2cm");
+        WidthOf("ReportTitleText", "27.2cm");
+        WidthOf("SalonHeaderRule", "27.2cm");
+        var branchLabel = reportItems.Descendants(Rdl + "Textbox")
+            .First(x => (string?)x.Attribute("Name") == "BranchInfoText");
+        Child(branchLabel, "Left").Value = "1cm";
+        Child(branchLabel, "Width").Value = "12cm";
+        var dates = reportItems.Descendants(Rdl + "Textbox")
+            .First(x => (string?)x.Attribute("Name") == "PeriodInfoText");
+        Child(dates, "Left").Value = "14cm";
+        Child(dates, "Width").Value = "12cm";
+        var footerPage = page.Descendants(Rdl + "Textbox")
+            .FirstOrDefault(x => (string?)x.Attribute("Name") == "PageNumberText");
+        if (footerPage is not null)
+            Child(footerPage, "Left").Value = "22.8cm";
+
+        var dataSet = document.Descendants(Rdl + "DataSet")
+            .Single(x => (string?)x.Attribute("Name") == "TabularReportRows");
+        var fields = Child(dataSet, "Fields");
+        var parameterRoot = document.Descendants(Rdl + "ReportParameters").Single();
+        for (var i = 0; i < count; i++)
+        {
+            fields.Add(new XElement(Rdl + "Field",
+                new XAttribute("Name", "MgmtCell" + i),
+                new XElement(Rdl + "DataField", "MgmtCell" + i),
+                new XElement(Designer + "TypeName", "System.String")));
+            fields.Add(new XElement(Rdl + "Field",
+                new XAttribute("Name", "MgmtAmount" + i),
+                new XElement(Rdl + "DataField", "MgmtAmount" + i),
+                new XElement(Designer + "TypeName", "System.Decimal")));
+            foreach (var (name, dataType) in new[]
+            {
+                ("MgmtHeading" + i, "String"), ("MgmtSum" + i, "Boolean"),
+                ("MgmtDigits" + i, "Integer")
+            })
+                parameterRoot.Add(new XElement(Rdl + "ReportParameter",
+                    new XAttribute("Name", name),
+                    new XElement(Rdl + "DataType", dataType),
+                    new XElement(Rdl + "Prompt", name)));
+        }
+
+        var dataset = new DataTable("TabularReportRows") { Locale = CultureInfo.InvariantCulture };
+        // Preserve the existing template datasource contract.
+        dataset.Columns.Add("KeyText", typeof(string));
+        dataset.Columns.Add("LabelText", typeof(string));
+        dataset.Columns.Add("DetailText", typeof(string));
+        dataset.Columns.Add("CountText", typeof(int));
+        dataset.Columns.Add("AuxiliaryText", typeof(string));
+        dataset.Columns.Add("Value", typeof(decimal));
+        dataset.Columns.Add("SecondaryValue", typeof(decimal));
+        dataset.Columns.Add("CurrencyCode", typeof(string));
+        for (var i = 0; i < count; i++)
+        {
+            dataset.Columns.Add("MgmtCell" + i, typeof(string));
+            dataset.Columns.Add("MgmtAmount" + i, typeof(decimal));
+        }
+        foreach (var r in rows)
+        {
+            var values = new List<object> { r.Key, r.Label, r.Detail,
+                r.Count, "", r.Value, r.SecondaryValue, report.CurrencyCode };
+            for (var i = 0; i < count; i++)
+            {
+                values.Add(r.Dashboard!.Cells[i]);
+                values.Add(r.Dashboard.Totals[i] ?? 0m);
+            }
+            dataset.Rows.Add(values.ToArray());
+        }
+
+        using var output = new MemoryStream();
+        document.Save(output);
+        output.Position = 0;
+        using var local = new LocalReport();
+        local.LoadReportDefinition(output);
+        branding.AddTo(local);
+        local.DataSources.Add(new ReportDataSource("TabularReportRows", dataset));
+
+        var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+        var arabicTitle = report.ReportKey switch
+        {
+            "daily-sales-summary" => "ملخص المبيعات اليومية",
+            "monthly-sales-summary" => "ملخص المبيعات الشهرية",
+            "branch-wise-sales-comparison" => "مقارنة المبيعات حسب الفرع",
+            "daily-collection-report" => "تقرير التحصيل اليومي",
+            "cash-card-knet-online-summary" => "ملخص المدفوعات النقدية والبطاقات وكي نت والإلكترونية",
+            "top-performing-branches" => "الفروع الأعلى أداءً",
+            "top-performing-staff" => "الموظفون الأعلى أداءً",
+            "top-selling-services" => "الخدمات الأكثر مبيعاً",
+            "branch-wise-profitability" => "الربحية حسب الفرع",
+            _ => ""
+        };
+        var englishTitle = title;
+        var bilingualTitle = englishTitle + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
+        var digits = Math.Clamp(report.CurrencyDecimalDigits, 0, 4);
+        var parameters = new List<ReportParameter>();
+        foreach (var param in parameterRoot.Elements(Rdl + "ReportParameter"))
+        {
+            var name = (string?)param.Attribute("Name") ?? "";
+            var value = name switch
+            {
+                "ReportTitle" => bilingualTitle + " - " + (report.ViewMode == "details"
+                    ? "Details / تفاصيل" : "Summary / ملخص"),
+                "KeyHeading" => "Date / التاريخ",
+                "BranchLabel" => "Branch / الفرع",
+                "BranchValue" => report.BranchDisplay ?? "All Branches",
+                "FromLabel" => "From / من",
+                "FromValue" => report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                "ToLabel" => "To / إلى",
+                "ToValue" => report.To.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                "GeneratedByText" => printedBy,
+                "CurrencyDecimalDigits" => digits.ToString(CultureInfo.InvariantCulture),
+                "CurrencyCode" => report.CurrencyCode,
+                "IsRtl" => isArabic ? "True" : "False",
+                "Language" => isArabic ? "ar" : "en",
+                _ => " "
+            };
+            if (name.StartsWith("MgmtHeading", StringComparison.Ordinal) &&
+                int.TryParse(name["MgmtHeading".Length..], out var headingIndex))
+                value = (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex] +
+                    "\n" + (isArabic ? first.HeadingsEnglish : first.HeadingsArabic)[headingIndex];
+            if (name.StartsWith("MgmtSum", StringComparison.Ordinal) &&
+                int.TryParse(name["MgmtSum".Length..], out var sumIndex))
+                value = first.Totals[sumIndex].HasValue ? "True" : "False";
+            if (name.StartsWith("MgmtDigits", StringComparison.Ordinal) &&
+                int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
+                value = first.HeadingsEnglish[digitsIndex] is
+                    "Invoice Count" or "Invoices" or
+                    "Transactions" or "Records" or "Service Lines"
+                    ? "0" : digits.ToString(CultureInfo.InvariantCulture);
+            parameters.Add(new ReportParameter(name, value));
+        }
+        local.SetParameters(parameters);
+        return local.Render("PDF");
+    }
+}

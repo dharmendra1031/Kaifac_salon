@@ -1,21 +1,11 @@
 import { apiBaseUrl } from './apiBaseUrl';
+import { ApiError } from './apiError';
+export { ApiError } from './apiError';
 
 const defaultTimeoutMilliseconds = 30_000;
 
 export const unauthorizedSessionEvent = 'SALON:pos-unauthorized-session';
 export const forbiddenSessionEvent = 'SALON:pos-forbidden-session';
-
-export class ApiError extends Error {
-  constructor(
-    public readonly status: number,
-    public readonly title: string,
-    message: string,
-    public readonly fieldErrors: Record<string, string[]> = {},
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-}
 
 function isLegacyCustomerSearchPath(path: string): boolean {
   return path.startsWith('/api/customers/?');

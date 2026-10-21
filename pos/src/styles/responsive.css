@@ -18,8 +18,6 @@
   }
 
   .figma-pos-title div,
-  .modern-pos-session,
-  .pos-header-meta,
   .pos-header-meta > span {
     min-width: 0;
   }
@@ -35,12 +33,14 @@
   }
 
   .modern-pos-session {
+    min-width: 0;
     grid-column: 2;
     grid-row: 1;
     justify-self: end;
   }
 
   .pos-header-meta {
+    min-width: 0;
     grid-column: 1;
     grid-row: 2;
     gap: var(--pos-space-3);
@@ -88,8 +88,6 @@
   .modern-cart-lines {
     scrollbar-gutter: stable;
   }
-
-
 }
 
 /* Hold + service cards stay compact at 100% and scaled Windows touch resolutions. */
@@ -103,19 +101,40 @@
     padding: 6px 10px;
   }
 
-  .held-customers-bar__heading { flex: 0 0 auto; gap: 8px; flex-wrap: nowrap; }
-  .held-customers-bar__heading > span { display: none; }
-  .held-customers-bar__heading button { min-height: 44px; padding: 0 8px; }
-  .held-customers-bar__list { flex: 1 1 0; min-width: 0; padding: 0; }
-  .held-customers-bar__card { min-width: 144px; min-height: 52px; padding: 6px 10px; }
-  .held-customers-bar > .modern-pos-alert { flex-basis: 100%; }
+  .held-customers-bar__heading {
+    flex: 0 0 auto;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .held-customers-bar__heading > span {
+    display: none;
+  }
+  .held-customers-bar__heading button {
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .held-customers-bar__list {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 0;
+  }
+  .held-customers-bar__card {
+    min-width: 144px;
+    min-height: 52px;
+    padding: 6px 10px;
+  }
+  .held-customers-bar > .modern-pos-alert {
+    flex-basis: 100%;
+  }
 
   /* More visible service names; images no longer dominate the checkout. */
   .modern-catalog-card {
     min-height: 172px;
     grid-template-rows: 78px minmax(40px, 1fr) auto;
   }
-  .modern-catalog-card__visual { height: 78px; }
+  .modern-catalog-card__visual {
+    height: 78px;
+  }
 }
 
 @media (max-width: 1500px) {

@@ -11,13 +11,13 @@ public static class ReportCatalog
         new(key, title, $"{title} with screen, export and PDF support.", true,
             SupportsDetails: ReportKeys.SupportsDetails(key));
 
-    private static ReportDefinitionResult Setup(string key, string title) =>
+    private static ReportDefinitionResult Setup(string key, string title, string? reason = null) =>
         new(
             key,
             title,
             $"{title} is part of the planned reporting scope.",
             false,
-            "Report query, filters and RDLC dataset are being completed against the available business data.");
+            reason ?? "Report query, filters and RDLC dataset are being completed against the available business data.");
 
     public static IReadOnlyCollection<ReportCategoryResult> All { get; } =
     [
@@ -28,17 +28,20 @@ public static class ReportCatalog
                 Ready("daily-sales-summary", "Daily Sales Summary"),
                 Ready("monthly-sales-summary", "Monthly Sales Summary"),
                 Ready("branch-wise-sales-comparison", "Branch-wise Sales Comparison"),
-                Setup("branch-wise-profitability", "Branch-wise Profitability"),
+                Ready("branch-wise-profitability", "Branch-wise Profitability"),
                 Ready("daily-collection-report", "Daily Collection Report"),
                 Ready("cash-card-knet-online-summary", "Cash / Card / KNET / Online Payment Summary"),
-                Setup("sales-target-vs-achievement", "Sales Target vs Achievement"),
+                Ready("sales-target-vs-achievement", "Sales Target vs Achievement"),
                 Ready("top-performing-branches", "Top Performing Branches"),
                 Ready("top-performing-staff", "Top Performing Staff"),
                 Ready("top-selling-services", "Top Selling Services"),
                 Ready("top-selling-products", "Top Selling Products"),
-                Setup("expense-summary", "Expense Summary"),
-                Ready("outstanding-receivable-summary", "Outstanding / Receivable Summary"),
-                Setup("management-kpi-report", "Management KPI Report"),
+                Ready("expense-summary", "Expense Summary"),
+                // Posted invoices are constrained to zero BalanceDueAmount.
+                // Do not advertise receivables until a genuine source is verified.
+                Setup("outstanding-receivable-summary", "Outstanding / Receivable Summary",
+                    "Credit / partial-payment invoicing is not supported yet. Posted invoices must be paid in full, so the current database has no valid receivable balance to report."),
+                Ready("management-kpi-report", "Management KPI Report"),
             ]),
 
         new(

@@ -607,9 +607,7 @@ public sealed partial class ReportService
                                 "Walk-in Customer";
 
                             var mobile =
-                                item.CustomerMobileSnapshot ??
-                                item.GuestMobileNormalized ??
-                                string.Empty;
+                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
 
                             var customerText = string.IsNullOrWhiteSpace(mobile)
                                 ? customerName
@@ -648,9 +646,9 @@ public sealed partial class ReportService
                                 item.GuestName ??
                                 "Walk-in Customer",
                             Mobile =
-                                item.CustomerMobileSnapshot ??
-                                item.GuestMobileNormalized ??
-                                string.Empty
+                                (item.CustomerMobileSnapshot != null && item.CustomerMobileSnapshot.Trim() != ""
+                                    ? item.CustomerMobileSnapshot
+                                    : item.GuestMobileNormalized ?? string.Empty)
                         });
 
                     totalCount = await customerOutstandingQuery.CountAsync(token);
@@ -1033,9 +1031,7 @@ public sealed partial class ReportService
                                 ?? "Walk-in Customer";
 
                             var customerMobile =
-                                item.CustomerMobileSnapshot
-                                ?? item.GuestMobileNormalized
-                                ?? string.Empty;
+                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized);
 
                             var employeeText =
                                 employeeNamesByInvoice.TryGetValue(
@@ -1087,9 +1083,9 @@ public sealed partial class ReportService
                                     ?? "Walk-in Customer",
 
                                 Mobile =
-                                    item.CustomerMobileSnapshot
-                                    ?? item.GuestMobileNormalized
-                                    ?? ""
+                                    (item.CustomerMobileSnapshot != null && item.CustomerMobileSnapshot.Trim() != ""
+                                        ? item.CustomerMobileSnapshot
+                                        : item.GuestMobileNormalized ?? string.Empty)
                             });
 
                     totalCount =

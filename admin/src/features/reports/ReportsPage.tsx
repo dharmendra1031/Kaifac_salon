@@ -281,6 +281,15 @@ function monthStart(): string {
   return new Date(value.getTime() - value.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 }
 
+// Calendar-month default for Monthly Sales Summary; manual From/To edits stay available.
+function calendarMonth(value: string): { from: string; to: string } {
+  const month = value.slice(0, 7);
+  const year = Number(month.slice(0, 4));
+  const monthNumber = Number(month.slice(5, 7));
+  const lastDay = new Date(year, monthNumber, 0).getDate();
+  return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
+}
+
 function emptyReportFilterOptions(): ReportFilterOptions {
   return {
     invoices: [],
@@ -788,6 +797,8 @@ export function ReportsPage() {
         activeTabularReport?.currencyDecimalDigits ?? report?.currencyDecimalDigits ?? 3,
     }).format(value);
   const totalRows = activeTabularReport?.totalCount ?? 0;
+  const dashboardFirstNumericIndex = activeTabularReport?.rows[0]?.dashboard?.totals
+    .findIndex((total) => total !== null) ?? -1;
   const formatCount = (value: number) => new Intl.NumberFormat(numberLocale).format(value);
   const hasActiveReportData = activeTabularReport !== null && totalRows > 0;
   const totalPages = Math.max(1, Math.ceil(totalRows / pageSize));
@@ -917,6 +928,11 @@ export function ReportsPage() {
   }
   async function printPdf() {
     if (!token || printLock.current || !activeTabularReport || loading) return;
+    if (activeTabularReport.totalCount === 0) {
+      setError(null);
+      setPrintNotice(t('No report data found for the selected filters.'));
+      return;
+    }
     setPrintNotice(null);
 
     printLock.current = true;
@@ -1052,6 +1068,12 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
+              if (nextReportKey === 'daily-sales-summary') {
+                const date = from || today();
+                setFrom(date);
+                setTo(date);
+                setRange({ from: date, to: date });
+              }
               setCategoryKey(item.key);
               setReportKey(nextReportKey);
             }}
@@ -1080,6 +1102,18 @@ export function ReportsPage() {
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
+              if (nextReportKey === 'monthly-sales-summary') {
+                const dates = calendarMonth(from || today());
+                setFrom(dates.from);
+                setTo(dates.to);
+                setRange(dates);
+                setPageSize(50);
+              } else if (nextReportKey === 'daily-sales-summary') {
+                const date = from || today();
+                setFrom(date);
+                setTo(date);
+                setRange({ from: date, to: date });
+              }
               setReportKey(nextReportKey);
             }}
           >
@@ -1141,6 +1175,27 @@ export function ReportsPage() {
               />
             </label>
           ))}
+        {reportKey === 'monthly-sales-summary' && (
+          <label className="reports-filter-control reports-filter-control--date">
+            {t('Month')}{' '}
+            <InputControl
+              type="month"
+              value={from.slice(0, 7)}
+              onChange={(event) => {
+                if (!event.target.value) return;
+                const dates = calendarMonth(event.target.value);
+                setFrom(dates.from);
+                setTo(dates.to);
+                setTabularReport(null);
+                setPage(1);
+                setReportFilters({});
+                setReportFilterOptions(emptyReportFilterOptions());
+                reportSnapshotUtc.current = new Date().toISOString();
+                setRange(dates);
+              }}
+            />
+          </label>
+        )}
         <label className="reports-filter-control reports-filter-control--date">
           {/*//{t('From')}{' '}*/}
           {t(isSingleDateReport ? 'Date' : 'From')}{' '}
@@ -1378,12 +1433,125 @@ export function ReportsPage() {
                       : 'Detailed transactions for the active filters',
                   )}
                 </p>
+                {reportKey === 'branch-wise-profitability' && (
+                  <p>
+                    {locale === 'ar'
+                      ? 'صافي الربح ونسبته غير متاحين حتى تتوفر بيانات الرواتب وتكاليف الخدمات وجميع المصاريف التشغيلية. تظهر فقط التكاليف والعمولات المسجلة.'
+                      : 'Net Profit and Profit % are unavailable until payroll, service costs and other operating expenses are accounted for. Only recorded product costs and commissions are shown.'}
+                  </p>
+                )}
               </div>
               <span>
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {customerInsightHeadings[reportKey] && hasActiveReportData ? (
+            {categoryKey === 'dashboard-management' &&
+              (activeTabularReport?.rows ?? []).some((row) => row.dashboard) && hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table">
+                  <thead>
+                    <tr>
+                      <th>{t('S.No.')}</th>
+                      {(activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? []).map((heading, index) => {
+                        const arabic = activeTabularReport?.rows[0]?.dashboard?.headingsArabic[index] ?? '';
+                        return (
+                          <th key={index}>
+                            <div>{locale === 'ar' ? arabic : heading}</div>
+                            <div>{locale === 'ar' ? heading : arabic}</div>
+                          </th>
+                        );
+                      })}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((row, index) => (
+                      <tr key={row.key + ':' + index}>
+                        <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                        {(row.dashboard?.cells ?? []).map((cell, cellIndex) => (
+                          <td key={cellIndex}>{cell}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                  {dashboardFirstNumericIndex >= 0 && (
+                    <tfoot><tr>
+                      <td colSpan={dashboardFirstNumericIndex + 1} className="number">
+                        <strong>{t('Page Total')}</strong>
+                      </td>
+                      {(activeTabularReport?.rows[0]?.dashboard?.totals ?? [])
+                        .slice(dashboardFirstNumericIndex)
+                        .map((total, offset) => {
+                          const cellIndex = dashboardFirstNumericIndex + offset;
+                          const values = (activeTabularReport?.rows ?? [])
+                            .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
+                            .filter((value): value is number => value !== null);
+                          const heading = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish[cellIndex] ?? '';
+                          const unavailableProfitTotal = reportKey === 'branch-wise-profitability' && (
+                            ['Other Expenses', 'Net Profit', 'Profit %'].includes(heading) ||
+                            (heading === 'Product Cost' && (activeTabularReport?.rows ?? [])
+                              .some((row) => row.dashboard?.cells[cellIndex] === 'N/A'))
+                          );
+                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines'].includes(heading);
+                          const quantity = heading.toLowerCase().includes('quantity');
+                          const decimals = wholeCount ? 0 : quantity ? 0 :
+                            (activeTabularReport?.currencyDecimalDigits ?? 3);
+                          return (
+                            <td key={cellIndex} className="number">
+                              <strong>{unavailableProfitTotal ? 'N/A' : total === null || values.length === 0 ? '—'
+                                : new Intl.NumberFormat(numberLocale, {
+                                  minimumFractionDigits: quantity ? 0 : decimals,
+                                  maximumFractionDigits: quantity ? 3 : decimals,
+                                }).format(values.reduce((a, b) => a + b, 0))}</strong>
+                            </td>
+                          );
+                        })}
+                    </tr></tfoot>
+                  )}
+                </table>
+              </div>
+            ) : categoryKey === 'dashboard-management' &&
+              ['branch-wise-profitability', 'sales-target-vs-achievement', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
+              hasActiveReportData ? (
+              <div className="reports-sales-table-wrap">
+                <table className="reports-sales-table">
+                  <thead>
+                    <tr>
+                      <th>{t('S.No.')}</th>
+                      <th>{t(reportKey === 'sales-target-vs-achievement' ? 'Staff / Branch' : 'Branch / Date')}</th>
+                      <th>{t('Details')}</th>
+                      <th className="number">{t(reportKey === 'expense-summary' ? 'Records' : reportKey === 'sales-target-vs-achievement' ? 'Service Lines' : 'Invoices')}</th>
+                      <th className="number">{t(reportKey === 'expense-summary' ? 'Direct Cost' : reportKey === 'sales-target-vs-achievement' ? 'Service Sales' : 'Net Sales')}</th>
+                      <th className="number">{t(reportKey === 'branch-wise-profitability' ? 'Provisional Contribution' : reportKey === 'sales-target-vs-achievement' ? 'Staff Target' : reportKey === 'expense-summary' ? 'Other' : 'Refunds')}</th>
+                      <th>{t('Currency')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(activeTabularReport?.rows ?? []).map((item, index) => (
+                      <tr key={item.key + ':' + index}>
+                        <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
+                        <td>{item.label}</td>
+                        <td className="details">{item.detail}</td>
+                        <td className="number">{formatCount(item.count)}</td>
+                        <td className="number">{money(item.value)}</td>
+                        <td className="number">{reportKey === 'expense-summary' ? '—' : money(item.secondaryValue)}</td>
+                        <td>{activeTabularReport?.currencyCode ?? 'KWD'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  {viewMode === 'summary' && (
+                    <tfoot>
+                      <tr>
+                        <td colSpan={3}>{t('Page Total')}</td>
+                        <td className="number">{formatCount((activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.count, 0))}</td>
+                        <td className="number">{money((activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.value, 0))}</td>
+                        <td className="number">{reportKey === 'expense-summary' ? '—' : money((activeTabularReport?.rows ?? []).reduce((sum, item) => sum + item.secondaryValue, 0))}</td>
+                        <td>{activeTabularReport?.currencyCode ?? 'KWD'}</td>
+                      </tr>
+                    </tfoot>
+                  )}
+                </table>
+              </div>
+            ) : customerInsightHeadings[reportKey] && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">
                   <thead>
@@ -1425,7 +1593,9 @@ export function ReportsPage() {
                     <tr>
                       <th>{t('S.No.')}</th>
                       {activeSalesDetailColumns.map(([heading, field]) => (
-                        <th key={field}>{t(heading)}</th>
+                        <th key={field} style={field === 'date' ? { minWidth: 110, whiteSpace: 'nowrap' } : undefined}>
+                          {t(heading)}
+                        </th>
                       ))}
                       <th>{t('Currency')}</th>
                     </tr>
@@ -1439,6 +1609,7 @@ export function ReportsPage() {
                             key={field}
                             className={field === 'value' || field === 'secondaryValue' || field === 'quantity'
                               ? 'number' : undefined}
+                            style={field === 'date' ? { minWidth: 110, whiteSpace: 'nowrap', overflowWrap: 'normal' } : undefined}
                           >
                             {field === 'value'
                               ? money(item.value)

@@ -70,22 +70,8 @@ public sealed partial class ReportService
                         };
                     }).ToArray();
             }
-            else
-            {
-                // An ungrouped PDF row must identify its originating branch.
-                combined = combined.Select(item => item with
-                {
-                    ItemName = string.IsNullOrWhiteSpace(item.ItemName)
-                        ? item.ItemName
-                        : item.BranchCode + " · " + item.ItemName,
-                    // Invoice numbers already carry their branch code. Keep
-                    // Customer Name limited to the actual customer, not branch text.
-                    CustomerName = reportKey == "invoice-wise-sales" ||
-                        string.IsNullOrWhiteSpace(item.CustomerName)
-                            ? item.CustomerName
-                            : item.BranchCode + " · " + item.CustomerName
-                }).ToArray();
-            }
+            // Other summary rows retain their original service, employee and
+            // customer names; source BranchCode/BranchName stay on each row.
 
             // Multi-branch invoice summaries must follow business-date order
             // rather than restarting dates when the next branch is appended.
@@ -93,7 +79,7 @@ public sealed partial class ReportService
             {
                 combined = combined
                     .OrderBy(item => DateOnly.ParseExact(
-                        item.Date, "dd/MM/yyyy",
+                        item.Date, "yyyy-MM-dd",
                         System.Globalization.CultureInfo.InvariantCulture))
                     .ThenBy(item => item.InvoiceNumber, StringComparer.Ordinal)
                     .ToArray();
@@ -584,14 +570,6 @@ public sealed partial class ReportService
                 branch,
                 token);
 
-        var employeeNames =
-            await GetPrimaryEmployeeNamesByServiceAsync(
-                branch,
-                from,
-                to,
-                asOfUtc,
-                token);
-
         var data = await _dbContext.InvoiceLines
             .AsNoTracking()
             .Where(item =>
@@ -667,10 +645,7 @@ public sealed partial class ReportService
                     string.Empty,
 
                     item.ItemCode,
-                    FormatLocalizedReportName(item.ItemName, item.ItemNameArabic) +
-                    (employeeNames.TryGetValue(item.ItemCode, out var names)
-                        ? Environment.NewLine + "Employee / الموظف: " + names
-                        : string.Empty),
+                    FormatLocalizedReportName(item.ItemName, item.ItemNameArabic),
 
                     item.Quantity,
 

@@ -8,6 +8,67 @@ namespace Salon.Infrastructure.Features.Reports;
 
 public sealed partial class ReportService
 {
+    // Invoice snapshots are the historical source of truth. An empty snapshot
+    // is not a usable number: fall back only to a saved guest/mobile value.
+    // Never manufacture a phone number from a name, employee or branch field.
+    private static string ReportCustomerMobile(string? snapshot, string? guest, string? linkedCustomer = null)
+    {
+        if (!string.IsNullOrWhiteSpace(snapshot)) return snapshot.Trim();
+        if (!string.IsNullOrWhiteSpace(guest)) return guest.Trim();
+        return string.IsNullOrWhiteSpace(linkedCustomer) ? string.Empty : linkedCustomer.Trim();
+    }
+
+    // Read the saved invoice lines once per printed page. Keep invoice totals
+    // on the invoice row; do not multiply them by the number of sold items.
+    private sealed record InvoiceLinePrintDetails(
+        string Services, string Products, decimal TotalQuantity);
+
+    private async Task<Dictionary<long, InvoiceLinePrintDetails>> GetInvoiceLinePrintDetailsAsync(
+        long salonId, long[] invoiceIds, DateTime asOfUtc, CancellationToken token)
+    {
+        if (invoiceIds.Length == 0)
+            return new Dictionary<long, InvoiceLinePrintDetails>();
+
+        var lines = await _dbContext.InvoiceLines.AsNoTracking()
+            .Where(line => line.SalonId == salonId &&
+                invoiceIds.Contains(line.InvoiceId) &&
+                line.CreatedAtUtc <= asOfUtc)
+            .OrderBy(line => line.InvoiceId)
+            .ThenBy(line => line.DisplayOrder)
+            .ThenBy(line => line.Id)
+            .Select(line => new
+            {
+                line.InvoiceId,
+                line.LineType,
+                line.ItemNameEnglishSnapshot,
+                line.ItemNameArabicSnapshot,
+                line.ItemCodeSnapshot,
+                line.Quantity
+            })
+            .ToArrayAsync(token);
+
+        return lines.GroupBy(line => line.InvoiceId).ToDictionary(
+            group => group.Key,
+            group => new InvoiceLinePrintDetails(
+                string.Join(Environment.NewLine,
+                    group.Where(line => line.LineType == InvoiceLineTypes.Service)
+                        .Select(line =>
+                            (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
+                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
+                string.Join(Environment.NewLine,
+                    group.Where(line => line.LineType == InvoiceLineTypes.Product)
+                        .Select(line =>
+                            (string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot) +
+                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                ? string.Empty : " / " + line.ItemNameArabicSnapshot))),
+                group.Where(line => line.LineType == InvoiceLineTypes.Service ||
+                                    line.LineType == InvoiceLineTypes.Product)
+                    .Sum(line => line.Quantity)));
+    }
+
     private async Task<TabularCaseResult?> GetSalesDetailSalesAsync(SalesDetailContext context)
     {
         var reportKey = context.ReportKey;
@@ -87,12 +148,15 @@ public sealed partial class ReportService
                             item.Invoice.GuestName,
                             item.Invoice.CustomerMobileSnapshot,
                             item.Invoice.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Invoice.Customer != null
+                                ? item.Invoice.Customer.MobileNormalized : null,
                             item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot,
                             item.ItemCodeSnapshot,
                             item.LineType,
                             item.ChargedUnitPriceSnapshot,
                             item.Quantity,
+                            item.GrossAmount,
                             item.LineTotalAmount
                         })
                         .ToArrayAsync(token);
@@ -106,17 +170,16 @@ public sealed partial class ReportService
                             ? item.CustomerNameSnapshot
                             : !string.IsNullOrWhiteSpace(item.GuestName)
                                 ? item.GuestName : "Walk-in Customer";
-                        var customerMobile = item.CustomerMobileSnapshot ??
-                            item.GuestMobileNormalized ?? string.Empty;
+                        var customerMobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized, item.CustomerRecordMobile);
                         var localizedItemName = FormatLocalizedReportName(
                             string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
                                 ? item.ItemCodeSnapshot
                                 : item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot);
-                        var serviceName = reportKey == "sales-summary"
-                            ? (item.LineType == InvoiceLineTypes.Product
-                                ? "Product / منتج: " : "Service / خدمة: ") + localizedItemName
-                            : localizedItemName;
+                        var isDateWiseProduct = reportKey == "sales-summary" &&
+                            item.LineType == InvoiceLineTypes.Product;
+                        var serviceName = isDateWiseProduct ? string.Empty : localizedItemName;
+                        var productName = isDateWiseProduct ? localizedItemName : string.Empty;
 
                         // Never attribute an unassigned line to a cashier.
                         var employeeNames = employees.TryGetValue(item.Id, out var assigned)
@@ -125,9 +188,10 @@ public sealed partial class ReportService
                         return new TabularReportRowResult(
                             item.Id.ToString(),
                             item.InvoiceNumber ?? item.Id.ToString(),
-                            $"{item.LocalBusinessDate:dd/MM/yyyy} | {customerName} | {customerMobile} | {serviceName} | {employeeNames}",
+                            $"{item.LocalBusinessDate:dd/MM/yyyy} | {customerName} | {customerMobile} | {localizedItemName} | {employeeNames}",
                             1,
-                            item.LineTotalAmount,
+                            reportKey == "sales-summary"
+                                ? item.GrossAmount : item.LineTotalAmount,
                             item.ChargedUnitPriceSnapshot)
                         {
                             Sales = new(
@@ -136,7 +200,8 @@ public sealed partial class ReportService
                                 customerName, customerMobile, serviceName, employeeNames,
                                 item.Quantity.ToString("0.###"))
                             {
-                                Branch = item.BranchCode + " - " + item.BranchName
+                                Branch = item.BranchCode + " - " + item.BranchName,
+                                Product = productName
                             }
                         };
                     }).ToArray();
@@ -251,6 +316,7 @@ public sealed partial class ReportService
                             item.CustomerMobileSnapshot,
                             item.GuestName,
                             item.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Customer != null ? item.Customer.MobileNormalized : null,
                             item.GrossAmount,
                             item.GrandTotalAmount,
                             item.RefundedAmount
@@ -261,13 +327,19 @@ public sealed partial class ReportService
                         await GetPrimaryEmployeeNamesByInvoiceAsync(
                             invoicePage.Select(item => item.Id).ToArray(),
                             token);
+                    var invoiceLineDetails = reportKey == "customer-wise-sales"
+                        ? await GetInvoiceLinePrintDetailsAsync(
+                            branch.SalonId,
+                            invoicePage.Select(item => item.Id).ToArray(),
+                            asOfUtc, token)
+                        : new Dictionary<long, InvoiceLinePrintDetails>();
 
                     rows = invoicePage
                         .Select(item =>
                         {
                             var invoiceNumber = item.InvoiceNumber ?? item.Id.ToString();
                             var customerName = item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer";
-                            var mobile = item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty;
+                            var mobile = ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized, item.CustomerRecordMobile);
                             var employeeText =
                                 employeeNamesByInvoice.TryGetValue(
                                     item.Id,
@@ -309,11 +381,17 @@ public sealed partial class ReportService
                             {
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
-                                    invoiceNumber, customerName, mobile, string.Empty,
+                                    invoiceNumber, customerName, mobile,
+                                    invoiceLineDetails.TryGetValue(item.Id, out var serviceLines)
+                                        ? serviceLines.Services : string.Empty,
                                     employeeNamesByInvoice.TryGetValue(item.Id, out var assignedStaff)
-                                        ? assignedStaff : string.Empty, "1")
+                                        ? assignedStaff : string.Empty,
+                                    invoiceLineDetails.TryGetValue(item.Id, out var quantityLines)
+                                        ? quantityLines.TotalQuantity.ToString("0.###") : "0")
                                 {
-                                    Branch = item.BranchCode + " - " + item.BranchName
+                                    Branch = item.BranchCode + " - " + item.BranchName,
+                                    Product = invoiceLineDetails.TryGetValue(item.Id, out var productLines)
+                                        ? productLines.Products : string.Empty
                                 }
                             };
                         })
@@ -365,6 +443,7 @@ public sealed partial class ReportService
                             item.CustomerMobileSnapshot,
                             item.GuestName,
                             item.GuestMobileNormalized,
+                            CustomerRecordMobile = item.Customer != null ? item.Customer.MobileNormalized : null,
                             item.GrandTotalAmount,
                             item.RefundedAmount
                         })
@@ -390,6 +469,7 @@ public sealed partial class ReportService
                             item.ItemCodeSnapshot,
                             item.ItemNameEnglishSnapshot,
                             item.ItemNameArabicSnapshot,
+                            item.LineType,
                             item.Quantity
                         })
                         .ToArrayAsync(token);
@@ -412,26 +492,37 @@ public sealed partial class ReportService
                                             ? line.ItemCodeSnapshot
                                             : line.ItemNameEnglishSnapshot;
 
-                                    var employeeText =
-                                        employeeNamesByLine.TryGetValue(
-                                            line.Id,
-                                            out var employeeNames)
-                                            ? $" · Employee: {employeeNames}"
-                                            : " · Employee: —";
-
                                     var bilingualName = string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
                                         ? itemName : itemName + Environment.NewLine + line.ItemNameArabicSnapshot;
-                                    return $"{bilingualName} x {line.Quantity:0.###}{employeeText}";
+                                    return bilingualName;
                                 })));
 
                     var invoiceItems = detailLines
                         .GroupBy(line => line.InvoiceId)
                         .ToDictionary(group => group.Key, group => new
                         {
-                            Items = string.Join(Environment.NewLine, group.Select(line =>
-                                string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
-                                    ? line.ItemNameEnglishSnapshot
-                                    : line.ItemNameEnglishSnapshot + Environment.NewLine + line.ItemNameArabicSnapshot)),
+                            // One compact bilingual line per sold item, without
+                            // mixing any staff or branch text into item names.
+                            Items = string.Join(Environment.NewLine,
+                                group.Where(line => line.LineType != InvoiceLineTypes.Product)
+                                    .Select(line =>
+                                    {
+                                        var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                            ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
+                                        return english +
+                                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                                ? string.Empty : " / " + line.ItemNameArabicSnapshot);
+                                    })),
+                            Products = string.Join(Environment.NewLine,
+                                group.Where(line => line.LineType == InvoiceLineTypes.Product)
+                                    .Select(line =>
+                                    {
+                                        var english = string.IsNullOrWhiteSpace(line.ItemNameEnglishSnapshot)
+                                            ? line.ItemCodeSnapshot : line.ItemNameEnglishSnapshot;
+                                        return english +
+                                            (string.IsNullOrWhiteSpace(line.ItemNameArabicSnapshot)
+                                                ? string.Empty : " / " + line.ItemNameArabicSnapshot);
+                                    })),
                             Staff = string.Join(", ", group.Select(line =>
                                 employeeNamesByLine.TryGetValue(line.Id, out var names)
                                     ? names : string.Empty)
@@ -452,9 +543,7 @@ public sealed partial class ReportService
                                 ?? "Walk-in Customer";
 
                             var mobile =
-                                item.CustomerMobileSnapshot
-                                ?? item.GuestMobileNormalized
-                                ?? string.Empty;
+                                ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized, item.CustomerRecordMobile);
 
                             var itemDetails =
                                 detailByInvoice.TryGetValue(
@@ -483,7 +572,9 @@ public sealed partial class ReportService
                                     invoiceItems.TryGetValue(item.Id, out var quantityInfo)
                                         ? quantityInfo.Quantity.ToString("0.###") : "")
                                 {
-                                    Branch = item.BranchCode + " - " + item.BranchName
+                                    Branch = item.BranchCode + " - " + item.BranchName,
+                                    Product = invoiceItems.TryGetValue(item.Id, out var productInfo)
+                                        ? productInfo.Products : ""
                                 }
                             };
                         })
@@ -533,6 +624,8 @@ public sealed partial class ReportService
                             item.TaxAmount,
                             item.Invoice.InvoiceNumber,
                             item.Invoice.LocalBusinessDate,
+                            BranchCode = item.Invoice.Branch.Code,
+                            BranchName = item.Invoice.Branch.Name,
                             item.Invoice.CustomerNameSnapshot,
                             item.Invoice.GuestName,
                             item.Invoice.CustomerMobileSnapshot,
@@ -587,11 +680,14 @@ public sealed partial class ReportService
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty,
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     FormatLocalizedReportName(
                                     item.ItemNameEnglishSnapshot,
                                     item.ItemNameArabicSnapshot),
                                     employeeName, item.Quantity.ToString("0.###"))
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
                             };
                         })
                         .ToArray();
@@ -639,6 +735,8 @@ public sealed partial class ReportService
                             item.InvoiceLine.AllocatedInvoiceAdjustmentAmount,
                             item.InvoiceLine.Invoice.InvoiceNumber,
                             item.InvoiceLine.Invoice.LocalBusinessDate,
+                            BranchCode = item.InvoiceLine.Invoice.Branch.Code,
+                            BranchName = item.InvoiceLine.Invoice.Branch.Name,
                             item.InvoiceLine.Invoice.CustomerNameSnapshot,
                             item.InvoiceLine.Invoice.GuestName,
                             item.InvoiceLine.Invoice.CustomerMobileSnapshot,
@@ -672,12 +770,15 @@ public sealed partial class ReportService
                                 Sales = new(
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? string.Empty,
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     serviceName,
                                     FormatLocalizedReportName(
                                     item.EmployeeNameEnglishSnapshot,
                                     item.EmployeeNameArabicSnapshot),
                                     item.Quantity.ToString("0.###"))
+                                {
+                                    Branch = item.BranchCode + " - " + item.BranchName
+                                }
                             };
                         })
                         .ToArray();
@@ -722,6 +823,8 @@ public sealed partial class ReportService
                                 item.ProductTotalCostSnapshot,
                                 item.Invoice.InvoiceNumber,
                                 item.Invoice.LocalBusinessDate,
+                                BranchCode = item.Invoice.Branch.Code,
+                                BranchName = item.Invoice.Branch.Name,
                                 item.Invoice.CustomerNameSnapshot,
                                 item.Invoice.GuestName
                             })
@@ -765,6 +868,9 @@ public sealed partial class ReportService
                                         employeeNamesByLine.TryGetValue(item.Id, out var staff)
                                             ? staff : string.Empty,
                                         item.Quantity.ToString("0.###"))
+                                    {
+                                        Branch = item.BranchCode + " - " + item.BranchName
+                                    }
                                 };
                             })
                             .ToArray();
@@ -910,7 +1016,7 @@ public sealed partial class ReportService
                                     item.LocalBusinessDate.ToString("dd/MM/yyyy"),
                                     item.InvoiceNumber ?? "", item.CustomerNameSnapshot
                                         ?? item.GuestName ?? "Walk-in Customer",
-                                    item.CustomerMobileSnapshot ?? item.GuestMobileNormalized ?? "",
+                                    ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     item.AdjustmentType, employeeText.Replace(" · Employee: ", ""),
                                     "1")
                                 {
