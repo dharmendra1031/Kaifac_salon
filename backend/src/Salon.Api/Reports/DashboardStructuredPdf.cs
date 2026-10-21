@@ -18,7 +18,7 @@ public static class DashboardStructuredPdf
         "branch-wise-sales-comparison", "daily-collection-report",
         "cash-card-knet-online-summary", "top-performing-branches",
         "top-performing-staff", "top-selling-services",
-        "branch-wise-profitability"
+        "branch-wise-profitability", "sales-target-vs-achievement"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -111,6 +111,16 @@ public static class DashboardStructuredPdf
                 "Other Expenses" => 1.07m,
                 "Net Profit" => 0.95m,
                 "Profit %" => 0.75m,
+                _ => 1m
+            }).ToArray();
+        if (report.ReportKey == "sales-target-vs-achievement")
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Branch Code" or "Staff Code" => 0.9m,
+                "Branch Name" => 1.9m,
+                "Staff Name" => 1.6m,
+                "Target Status" => 1.45m,
+                "Service Sales" => 1.2m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -324,6 +334,7 @@ public static class DashboardStructuredPdf
             "top-performing-staff" => "الموظفون الأعلى أداءً",
             "top-selling-services" => "الخدمات الأكثر مبيعاً",
             "branch-wise-profitability" => "الربحية حسب الفرع",
+            "sales-target-vs-achievement" => "مقارنة أهداف المبيعات بالإنجاز",
             _ => ""
         };
         var englishTitle = title;
@@ -362,7 +373,8 @@ public static class DashboardStructuredPdf
                 int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
                 value = first.HeadingsEnglish[digitsIndex] is
                     "Invoice Count" or "Invoices" or
-                    "Transactions" or "Records" or "Service Lines"
+                    "Transactions" or "Records" or "Service Lines" or
+                    "Staff Count" or "Staff Target"
                     ? "0" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));
         }
