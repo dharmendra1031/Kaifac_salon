@@ -27,7 +27,7 @@ public sealed partial class ReportService
     private sealed record StaffTarget(long BranchId, long EmployeeId,
         string Code, string Name, int Target);
     private sealed record StaffSales(long BranchId, long EmployeeId,
-        int Lines, decimal Amount);
+        string Code, string Name, decimal Quantity, decimal Amount);
 
     private async Task<TabularReportResult> GetManagementReportAsync(
         string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc,
@@ -175,12 +175,15 @@ public sealed partial class ReportService
                 .Select(g => new
                 {
                     g.Key.BranchId, g.Key.EmployeeId,
-                    Lines = g.Count(),
+                    Code = g.Max(a => a.EmployeeCodeSnapshot),
+                    Name = g.Max(a => a.EmployeeNameSnapshot),
+                    Quantity = g.Sum(a => a.InvoiceLine.Quantity),
                     Amount = g.Sum(a => a.InvoiceLine.LineTotalAmount)
                 })
                 .ToArrayAsync(token);
             staffSales = achievements.Select(x => new StaffSales(
-                x.BranchId, x.EmployeeId, x.Lines, x.Amount)).ToArray();
+                x.BranchId, x.EmployeeId, x.Code, x.Name,
+                x.Quantity, x.Amount)).ToArray();
         }
 
         var rows = new List<TabularReportRowResult>();
@@ -296,34 +299,89 @@ public sealed partial class ReportService
 
             if (reportKey == "sales-target-vs-achievement")
             {
-                var activeStaff = targets.Where(x => x.BranchId == branch.BranchId)
-                    .OrderBy(x => x.Name).ThenBy(x => x.EmployeeId).ToArray();
-                var staffIds = activeStaff.Select(x => x.EmployeeId).ToHashSet();
-                var staffRevenue = staffSales.Where(x => x.BranchId == branch.BranchId &&
-                    staffIds.Contains(x.EmployeeId)).ToArray();
+                // Employee.Target has no period, currency or unit in the current
+                // schema. Report it as a configured value, not a comparable KWD
+                // sales goal. Do not invent achievement percentages.
+                // Historical primary-staff sales must remain visible even when
+                // an employee is no longer active in this branch.
+                var configured = targets.Where(x => x.BranchId == branch.BranchId)
+                    .GroupBy(x => x.EmployeeId)
+                    .Select(g => g.First())
+                    .ToArray();
+                var salesStaff = staffSales.Where(x => x.BranchId == branch.BranchId)
+                    .ToArray();
+                var configuredById = configured.ToDictionary(x => x.EmployeeId);
+                var salesById = salesStaff.ToDictionary(x => x.EmployeeId);
+                var staffIds = configuredById.Keys.Concat(salesById.Keys)
+                    .Distinct().ToArray();
+
+                var headings = details
+                    ? new[] { "Branch Code", "Branch Name", "Staff Code", "Staff Name",
+                        "Service Qty", "Service Sales", "Staff Target", "Target Status" }
+                    : new[] { "Branch Code", "Branch Name", "Staff Count",
+                        "Service Qty", "Service Sales", "Staff Target", "Target Status" };
+                var headingsArabic = details
+                    ? new[] { "رمز الفرع", "اسم الفرع", "رمز الموظف", "اسم الموظف",
+                        "كمية الخدمات", "مبيعات الخدمات", "هدف الموظف", "حالة الهدف" }
+                    : new[] { "رمز الفرع", "اسم الفرع", "عدد الموظفين",
+                        "كمية الخدمات", "مبيعات الخدمات", "أهداف الموظفين", "حالة الأهداف" };
+
+                string Qty(decimal value) =>
+                    value.ToString("0.###", CultureInfo.InvariantCulture);
+                string TargetStatus(int value) =>
+                    value <= 0 ? "Not set" : "Period/unit not specified";
+
                 if (!details)
                 {
-                    var target = activeStaff.Sum(x => (decimal)x.Target);
-                    var achieved = staffRevenue.Sum(x => x.Amount);
-                    var pct = target > 0 ? (100m * achieved / target).ToString("0.##", CultureInfo.InvariantCulture) + "%" : "N/A";
+                    var qty = salesStaff.Sum(x => x.Quantity);
+                    var revenue = salesStaff.Sum(x => x.Amount);
+                    var targetSum = configured.Sum(x => (decimal)x.Target);
+                    var configuredCount = configured.Count(x => x.Target > 0);
+                    var status = configuredCount == 0 ? "Not set" :
+                        configuredCount < staffIds.Length ? "Partially set" :
+                        "Period/unit not specified";
+                    var cells = new[] { branch.Code, branch.Name,
+                        staffIds.Length.ToString(CultureInfo.InvariantCulture),
+                        Qty(qty), Money(revenue),
+                        configuredCount == 0 ? "Not set" : Qty(targetSum), status };
+                    decimal?[] totals = [null, null, staffIds.Length, qty,
+                        revenue, targetSum, null];
                     rows.Add(new TabularReportRowResult(branch.BranchId.ToString(),
-                        code, $"Staff service target (configured period unspecified) | Achievement {pct}",
-                        staffRevenue.Sum(x => x.Lines), achieved, target));
+                        branch.Name,
+                        "Service sales from posted invoices (primary staff); targets have no defined period or unit.",
+                        staffIds.Length, revenue, targetSum)
+                    {
+                        Dashboard = new DashboardRowColumns(headings, headingsArabic, cells, totals)
+                    });
                 }
                 else
                 {
-                    foreach (var employee in activeStaff)
+                    foreach (var employeeId in staffIds.OrderBy(id =>
+                        configuredById.TryGetValue(id, out var c) ? c.Name :
+                        salesById[id].Name))
                     {
-                        var achieved = staffRevenue.FirstOrDefault(x => x.EmployeeId == employee.EmployeeId);
-                        var revenue = achieved?.Amount ?? 0m;
-                        var pct = employee.Target > 0
-                            ? (100m * revenue / employee.Target).ToString("0.##", CultureInfo.InvariantCulture) + "%"
-                            : "N/A";
+                        configuredById.TryGetValue(employeeId, out var employee);
+                        salesById.TryGetValue(employeeId, out var actual);
+                        var qty = actual?.Quantity ?? 0m;
+                        var revenue = actual?.Amount ?? 0m;
+                        var target = employee?.Target ?? 0;
+                        var cells = new[] { branch.Code, branch.Name,
+                            employee?.Code ?? actual?.Code ?? "",
+                            employee?.Name ?? actual?.Name ?? "",
+                            Qty(qty), Money(revenue),
+                            target > 0 ? target.ToString(CultureInfo.InvariantCulture) : "Not set",
+                            TargetStatus(target) };
+                        decimal?[] totals = [null, null, null, null, qty,
+                            revenue, target, null];
                         rows.Add(new TabularReportRowResult(
-                            branch.BranchId + ":" + employee.EmployeeId,
-                            employee.Code + " - " + employee.Name,
-                            code + " | Staff target (period unspecified) | Achievement " + pct,
-                            achieved?.Lines ?? 0, revenue, employee.Target));
+                            branch.BranchId + ":" + employeeId,
+                            employee?.Name ?? actual?.Name ?? "",
+                            "Primary staff service sales; target period/unit is not configured.",
+                            (int)qty, revenue, target)
+                        {
+                            Dashboard = new DashboardRowColumns(headings, headingsArabic,
+                                cells, totals)
+                        });
                     }
                 }
                 continue;
