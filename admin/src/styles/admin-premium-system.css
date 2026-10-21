@@ -130,6 +130,12 @@ textarea {
   display: none !important;
 }
 
+/* Extra database branch label is only needed when the RTL mobile select
+   cannot fit a long English/Arabic name in one native select line. */
+.sidebar__branch-full-name {
+  display: none;
+}
+
 .sidebar__workspace {
   min-width: 0;
   margin: 16px 14px 8px !important;
@@ -1446,6 +1452,67 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
 @media (max-width: 600px) {
   :root {
     --admin-content-gutter: 10px;
+  }
+
+  /* Fix RTL navigation internals only; English and desktop grids keep their
+     existing rules. The company name and branch come from database records. */
+  [dir='rtl'] .sidebar__header {
+    height: auto !important;
+    min-height: 88px;
+    padding: 12px 10px !important;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  [dir='rtl'] .figma-admin-brand {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 0;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  [dir='rtl'] .figma-admin-brand img:not([hidden]) {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+  }
+
+  [dir='rtl'] .figma-admin-brand__text {
+    min-width: 0;
+    flex: 1 1 0;
+    width: 0;
+  }
+
+  [dir='rtl'] .figma-admin-brand__text strong {
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+
+  [dir='rtl'] .sidebar__close {
+    flex: 0 0 32px;
+    min-width: 32px;
+    padding: 5px !important;
+  }
+
+  [dir='rtl'] .sidebar__branch-selector .select-shell__control {
+    min-width: 0;
+    text-align: start;
+    font-size: 12px;
+  }
+
+  [dir='rtl'] .sidebar__branch-full-name {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    color: #dce5ed;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-transform: none;
   }
 
   /* On phones, use a second row for search instead of hiding account actions. */
