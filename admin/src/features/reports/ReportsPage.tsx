@@ -1440,6 +1440,13 @@ export function ReportsPage() {
                       : 'Calculated Profit = Net Sales - Product Cost - Commission - Other Expenses. Other Expenses are currently 0 until expense records are connected; missing product cost shows N/A.'}
                   </p>
                 )}
+                {reportKey === 'sales-target-vs-achievement' && (
+                  <p>
+                    {locale === 'ar'
+                      ? 'مبيعات الخدمات مأخوذة من فواتير الخدمات المسندة للموظف الأساسي. هدف الموظف المسجل لا يحدد الفترة أو وحدة القياس، لذلك لا يتم عرض نسبة إنجاز غير دقيقة.'
+                      : 'Service sales come from posted invoice lines assigned to primary staff. Employee targets have no defined period or unit, so an unreliable achievement percentage is not shown.'}
+                  </p>
+                )}
               </div>
               <span>
                 {formatCount(totalRows)} {t('rows')}
