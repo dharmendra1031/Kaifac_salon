@@ -103,12 +103,14 @@ public static class DashboardStructuredPdf
         if (report.ReportKey == "branch-wise-profitability")
             weights = first.HeadingsEnglish.Select(h => h switch
             {
-                "Date" => 0.85m,
-                "Branch Code" or "Invoice Count" => 0.85m,
-                "Branch Name" => 1.4m,
-                "Net Sales" or "Product Cost" or "Commission" => 1.1m,
-                "Other Expenses" => 1.2m,
-                "Net Profit" or "Profit %" => 0.9m,
+                "Date" => 0.80m,
+                "Branch Code" => 0.62m,
+                "Branch Name" => 2.65m,
+                "Invoice Count" => 0.72m,
+                "Net Sales" or "Product Cost" or "Commission" => 0.96m,
+                "Other Expenses" => 1.07m,
+                "Net Profit" => 0.95m,
+                "Profit %" => 0.75m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -141,6 +143,34 @@ public static class DashboardStructuredPdf
         Cells(detail, sampleDetail, i => i == 0
             ? "=RowNumber(Nothing)"
             : "=Fields!MgmtCell" + (i - 1) + ".Value", "MgmtD");
+
+        if (report.ReportKey == "branch-wise-profitability")
+        {
+            // Scope compact layout to profitability only. A wider name cell
+            // accommodates the full Arabic name and the English branch ID.
+            // Reducing excessive base row height keeps the Total on the same
+            // page when the actual content fits, rather than a mostly empty P2.
+            Child(detail, "Height").Value = "0.57cm";
+            Child(total, "Height").Value = "0.57cm";
+            foreach (var cell in Child(detail, "TablixCells").Elements(Rdl + "TablixCell"))
+            {
+                var textbox = cell.Descendants(Rdl + "Textbox").FirstOrDefault();
+                if (textbox is null) continue;
+                var style = Child(textbox, "Style");
+                foreach (var padding in new[] { "PaddingTop", "PaddingBottom" })
+                    Child(style, padding).Value = "0.5pt";
+                foreach (var size in textbox.Descendants(Rdl + "FontSize"))
+                    size.Value = "7pt";
+            }
+            var branchNameIndex = Array.IndexOf(first.HeadingsEnglish, "Branch Name");
+            if (branchNameIndex >= 0)
+            {
+                var nameCell = Child(detail, "TablixCells")
+                    .Elements(Rdl + "TablixCell").ElementAt(branchNameIndex + 1);
+                foreach (var size in nameCell.Descendants(Rdl + "FontSize"))
+                    size.Value = "6.8pt";
+            }
+        }
         // Build a real RDLC merged Total cell, not a sequence of blank cells.
         // RDL requires placeholder TablixCell elements after a ColSpan.
         var totalCells = Child(total, "TablixCells");
