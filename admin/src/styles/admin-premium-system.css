@@ -1502,6 +1502,39 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
       flex: 1 1 0;
     }
 
+  /* Arabic titles and button labels take more space than English.
+     Keep dashboard actions and date filters inside the mobile viewport;
+     the existing English layout and all action handlers stay unchanged. */
+  [dir='rtl'] .live-dashboard .page-header__actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .live-dashboard .page-header__secondary-actions,
+  [dir='rtl'] .live-dashboard .page-header__actions :is(.button, .action-button) {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .live-dashboard .admin-filter-bar__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .live-dashboard .admin-filter-bar__controls > label,
+  [dir='rtl'] .live-dashboard .admin-filter-bar__controls :is(input[type='date'], select, .select-shell) {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
   .dashboard-kpis {
     grid-template-columns: 1fr !important;
   }
