@@ -3,6 +3,9 @@
 const admin = new Map<string, string>([
   // Admin dashboard and mobile header: don't leak English UI text in Arabic mode.
   ['Search admin', 'بحث في الإدارة'],
+  ['Employees', 'الموظفون'],
+  ['Branch Service Prices', 'أسعار خدمات الفرع'],
+  ['Salon Admin', 'إدارة الصالون'],
   ['Dashboard data by branch and date', 'بيانات لوحة المعلومات حسب الفرع والتاريخ'],
   ['Total net sales', 'إجمالي صافي المبيعات'],
   ['Unit Price', 'سعر الوحدة'],
