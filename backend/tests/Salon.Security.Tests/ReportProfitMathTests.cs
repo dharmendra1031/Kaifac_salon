@@ -73,7 +73,8 @@ public sealed class ReportProfitMathTests
         {
             var profit = ReportProfitMath.Profit(sales, productCost, commission, 0m);
             var margin = ReportProfitMath.MarginPercent(profit, sales);
-            var labels = new[] { "B1", "Branch 1", "1", sales.ToString(),
+            var labels = new[] { "101", "Branch 101 / صالون شمس الجابرية لحلاقة الرجال 1",
+                "1", sales.ToString(),
                 productCost.ToString(), commission.ToString(), "0",
                 profit.ToString(), margin + "%" };
             var amounts = new decimal?[] { null, null, 1m, sales,
@@ -89,11 +90,11 @@ public sealed class ReportProfitMathTests
             };
         }
 
-        var rows = new[]
-        {
-            Row("1", 100m, 0m, 0m),
-            Row("2", 200m, 25m, 25m)
-        };
+        // Reproduce the printable density of the real profitability PDF:
+        // 18 date/branch detail rows formerly pushed Total onto page 2.
+        var rows = Enumerable.Range(1, 18)
+            .Select(i => Row(i.ToString(), i == 1 ? 100m : 20m, 0m, 0m))
+            .ToArray();
         var report = new TabularReportResult(
             "branch-wise-profitability", mode, 1,
             new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 21),
