@@ -10,7 +10,7 @@ const premium = readFileSync(
 );
 
 function rule(source, selector) {
-  const start = source.indexOf(selector + ' {');
+  const start = source.lastIndexOf(selector + ' {');
   assert.notEqual(start, -1, `Missing CSS selector: ${selector}`);
   const close = source.indexOf('}', start);
   return source.slice(start, close + 1);
