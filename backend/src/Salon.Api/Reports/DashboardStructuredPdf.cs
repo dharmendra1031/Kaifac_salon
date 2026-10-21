@@ -153,20 +153,35 @@ public static class DashboardStructuredPdf
         totalCells.Add(label);
         for (var i = 1; i < labelSpan; i++)
             totalCells.Add(new XElement(Rdl + "TablixCell"));
-        // Full operating expenses are not available. Product-cost totals also
-        // cannot be trusted when any sold product has no saved cost snapshot.
+        // Profit totals sum recorded amounts; a margin must be recomputed
+        // from grand profit / grand net sales, never by summing row percentages.
         var productCostIndex = Array.IndexOf(first.HeadingsEnglish, "Product Cost");
-        var missingProductCost = report.ReportKey == "branch-wise-profitability" &&
-            productCostIndex >= 0 && rows.Any(r =>
-                r.Dashboard!.Cells[productCostIndex] == "N/A");
+        var netSalesIndex = Array.IndexOf(first.HeadingsEnglish, "Net Sales");
+        var profitIndex = Array.IndexOf(first.HeadingsEnglish, "Net Profit");
+        var profitPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Profit %");
+        var isProfitability = report.ReportKey == "branch-wise-profitability";
+        var missingProductCost = isProfitability && productCostIndex >= 0 &&
+            rows.Any(r => r.Dashboard!.Cells[productCostIndex] == "N/A");
         for (var i = firstNumericIndex; i < count; i++)
         {
-            var unavailableField = report.ReportKey == "branch-wise-profitability" &&
-                ((first.HeadingsEnglish[i] is "Other Expenses" or "Net Profit" or "Profit %") ||
-                    (missingProductCost && i == productCostIndex));
-            var expression = unavailableField
-                ? "=\"N/A\""
-                : "=IIF(Parameters!MgmtSum" + i +
+            var unavailableField = missingProductCost &&
+                (i == productCostIndex || i == profitIndex || i == profitPercentIndex);
+            string expression;
+            if (unavailableField)
+                expression = "=\"N/A\"";
+            else if (isProfitability && i == profitPercentIndex &&
+                     netSalesIndex >= 0 && profitIndex >= 0)
+            {
+                var netTotal = "Sum(Fields!MgmtAmount" + netSalesIndex + ".Value)";
+                var profitTotal = "Sum(Fields!MgmtAmount" + profitIndex + ".Value)";
+                // The inner guard also prevents eager IIF division-by-zero.
+                expression = "=IIF(" + netTotal + " = 0, \"N/A\", " +
+                    "FormatNumber(100 * " + profitTotal + " / " +
+                    "IIF(" + netTotal + " = 0, 1, " + netTotal +
+                    "), 2) & \"%\")";
+            }
+            else
+                expression = "=IIF(Parameters!MgmtSum" + i +
                     ".Value, FormatNumber(Sum(Fields!MgmtAmount" + i +
                     ".Value), Parameters!MgmtDigits" + i + ".Value), \"\")";
             totalCells.Add(CloneCell(sampleTotal, "MgmtTotalAmount" + i, expression));
