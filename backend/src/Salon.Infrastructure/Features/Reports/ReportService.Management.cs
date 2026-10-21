@@ -176,7 +176,7 @@ public sealed partial class ReportService
                 {
                     g.Key.BranchId, g.Key.EmployeeId,
                     Code = g.Max(a => a.EmployeeCodeSnapshot),
-                    Name = g.Max(a => a.EmployeeNameSnapshot),
+                    Name = g.Max(a => a.EmployeeNameEnglishSnapshot),
                     Quantity = g.Sum(a => a.InvoiceLine.Quantity),
                     Amount = g.Sum(a => a.InvoiceLine.LineTotalAmount)
                 })
