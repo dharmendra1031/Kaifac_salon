@@ -186,14 +186,27 @@ body,
   }
 
   [dir='rtl'] .sidebar {
-    inset-inline-start: auto !important;
-    inset-inline-end: 0 !important;
+    /* inline-start is the RIGHT edge in RTL. Keeping the old inline-end
+       offset anchored the closed drawer from the left, leaving a dark strip
+       over the dashboard even when the navigation was closed. */
+    inset-inline-start: 0 !important;
+    inset-inline-end: auto !important;
     transform: translateX(105%) !important;
+  }
+
+  [dir='rtl'] .sidebar:not(.is-open) {
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .sidebar.is-open,
   [dir='rtl'] .sidebar.is-open {
     transform: translateX(0) !important;
+  }
+
+  [dir='rtl'] .sidebar.is-open {
+    visibility: visible;
+    pointer-events: auto;
   }
 
   .sidebar__nav {
