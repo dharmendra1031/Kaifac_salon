@@ -119,7 +119,9 @@ public sealed partial class ReportService
             var commissionData = await _dbContext.EmployeeCommissions.AsNoTracking()
                 .Where(c => c.SalonId == salonId &&
                     authorizedIds.Contains(c.BranchId) &&
-                    c.Status == EmployeeCommissionStatuses.Earned &&
+                    (c.Status == EmployeeCommissionStatuses.Earned ||
+                        (reportKey == "branch-wise-profitability" &&
+                         c.Status == EmployeeCommissionStatuses.Reversed)) &&
                     c.CreatedAtUtc <= asOfUtc &&
                     c.LocalBusinessDate >= from &&
                     c.LocalBusinessDate <= to)
@@ -207,10 +209,10 @@ public sealed partial class ReportService
 
             if (reportKey == "branch-wise-profitability")
             {
-                // A net profit figure is not available without all operating expenses,
-                // service consumables, and cost reversals. The only verified cost
-                // columns are saved product-sale costs and earned commissions.
-                // Never present Net Sales minus those two costs as Net Profit.
+                // Calculated profit uses recorded product cost, net commission and
+                // recorded expenses. No operating-expense ledger is currently
+                // connected to this report, so that input is 0 until integrated.
+                // Missing product cost is unknown, not a recorded zero.
                 var english = details
                     ? new[] { "Date", "Branch Code", "Branch Name", "Invoice Count",
                         "Net Sales", "Product Cost", "Commission",
@@ -227,23 +229,35 @@ public sealed partial class ReportService
                         "مصاريف أخرى", "صافي الربح", "نسبة الربح" };
 
                 void AddProfitRow(string rowKey, string dateText, int invoices,
-                    decimal salesAmount, decimal cogs, decimal commission, int missingCosts)
+                    decimal salesAmount, decimal cogs, decimal commission,
+                    decimal otherExpenses, int missingCosts)
                 {
+                    decimal? profit = missingCosts == 0
+                        ? ReportProfitMath.Profit(salesAmount, cogs, commission, otherExpenses)
+                        : null;
+                    decimal? margin = profit.HasValue
+                        ? ReportProfitMath.MarginPercent(profit.Value, salesAmount)
+                        : null;
                     var cells = new List<string>();
                     if (details) cells.Add(dateText);
                     cells.AddRange([branch.Code, branch.Name,
                         invoices.ToString(CultureInfo.InvariantCulture),
                         Money(salesAmount), missingCosts > 0 ? "N/A" : Money(cogs),
-                        Money(commission),
-                        "N/A", "N/A", "N/A"]);
+                        Money(commission), Money(otherExpenses),
+                        profit.HasValue ? Money(profit.Value) : "N/A",
+                        margin.HasValue
+                            ? margin.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%"
+                            : "N/A"]);
                     var totals = new List<decimal?>();
                     if (details) totals.Add(null);
                     totals.AddRange([null, null, invoices, salesAmount,
                         missingCosts > 0 ? null : cogs,
-                        commission, null, null, null]);
+                        commission, otherExpenses, profit, margin]);
+                    var note = "Calculated from recorded values; operating expenses not yet linked (0 assumed).";
+                    if (missingCosts > 0)
+                        note += $" Missing product cost on {missingCosts} line(s); profit unavailable.";
                     rows.Add(new TabularReportRowResult(rowKey, branch.Name,
-                        "Net profit unavailable: full operating costs are not recorded.",
-                        invoices, salesAmount, 0m)
+                        note, invoices, salesAmount, profit ?? 0m)
                     {
                         Dashboard = new DashboardRowColumns(english, arabic,
                             cells.ToArray(), totals.ToArray())
@@ -252,7 +266,8 @@ public sealed partial class ReportService
 
                 if (!details)
                     AddProfitRow(branch.BranchId.ToString(CultureInfo.InvariantCulture), "",
-                        count, net, productCost, earnedCommission, missingProductCosts);
+                        count, net, productCost, earnedCommission,
+                        otherExpenses: 0m, missingProductCosts);
                 else
                 {
                     var profitDates = branchSales.Select(x => x.Date)
@@ -271,7 +286,7 @@ public sealed partial class ReportService
                         AddProfitRow(rowKey, Date(profitDate),
                             profitSale?.Invoices ?? 0, profitSale?.Net ?? 0m,
                             profitCost?.Amount ?? 0m, profitCommission?.Amount ?? 0m,
-                            profitCost?.MissingCosts ?? 0);
+                            otherExpenses: 0m, profitCost?.MissingCosts ?? 0);
                     }
                 }
                 continue;
