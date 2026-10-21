@@ -53,13 +53,39 @@ public sealed partial class ReportService
             {
                 g.Key.BranchId, Date = g.Key.LocalBusinessDate,
                 Invoices = g.Count(),
-                Net = g.Sum(i => i.GrandTotalAmount - i.RefundedAmount),
-                Refunds = g.Sum(i => i.RefundedAmount)
+                BeforeRefunds = g.Sum(i => i.GrandTotalAmount)
             })
             .ToArrayAsync(token);
+
+        // RefundedAmount on SalonInvoice is mutable and reflects NOW, not the
+        // requested historical snapshot. Rebuild refunds from completed
+        // payment events up to asOfUtc for the same invoice business date.
+        var refundData = await ReportFinancialTime.SucceededAsOf(
+                _dbContext.InvoicePayments.AsNoTracking(), asOfUtc)
+            .Where(p => p.SalonId == salonId &&
+                authorizedIds.Contains(p.BranchId) &&
+                p.Direction == InvoicePaymentDirections.Refund &&
+                p.CreatedAtUtc <= asOfUtc &&
+                p.Invoice.SalonId == salonId &&
+                p.Invoice.Status == InvoiceStatuses.Posted &&
+                p.Invoice.CreatedAtUtc <= asOfUtc &&
+                p.Invoice.LocalBusinessDate >= from &&
+                p.Invoice.LocalBusinessDate <= to)
+            .GroupBy(p => new { p.Invoice.BranchId, p.Invoice.LocalBusinessDate })
+            .Select(g => new
+            {
+                g.Key.BranchId, Date = g.Key.LocalBusinessDate,
+                Refunded = g.Sum(p => p.Amount)
+            })
+            .ToArrayAsync(token);
+        var refundsByDay = refundData.ToDictionary(
+            r => (r.BranchId, r.Date), r => r.Refunded);
         var sales = salesData.Select(x =>
-            new DailySales(x.BranchId, x.Date, x.Invoices, x.Net, x.Refunds))
-            .ToArray();
+        {
+            var refunds = refundsByDay.GetValueOrDefault((x.BranchId, x.Date));
+            return new DailySales(x.BranchId, x.Date, x.Invoices,
+                x.BeforeRefunds - refunds, refunds);
+        }).ToArray();
 
         DailyCost[] costs = [];
         DailyCommission[] commissions = [];
