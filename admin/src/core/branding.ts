@@ -83,12 +83,19 @@ function applyBranding(branding: PublicBranding): void {
       .querySelectorAll<HTMLElement>('.brand-mark__text small, [data-brand-subtitle]')
       .forEach((element) => setText(element, 'Salon Admin'));
     brand.querySelectorAll<HTMLImageElement>('img').forEach((image) => {
-      image.hidden = !logoUrl;
-      if (logoUrl && image.src !== logoUrl) image.src = logoUrl;
+      // The stored salon logo may be unreachable from another LAN device.
+      // Never render the browser's broken-image placeholder while loading or
+      // after an error. Keep the actual database logo if it loads successfully.
+      const changesSource = Boolean(logoUrl && image.src !== logoUrl);
       image.alt = logoUrl ? salonName : '';
+      image.hidden = !logoUrl || changesSource || !image.complete || image.naturalWidth === 0;
+      image.onload = () => {
+        image.hidden = false;
+      };
       image.onerror = () => {
         image.hidden = true;
       };
+      if (changesSource && logoUrl) image.src = logoUrl;
     });
   });
 
