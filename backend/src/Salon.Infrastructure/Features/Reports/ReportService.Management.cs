@@ -27,7 +27,7 @@ public sealed partial class ReportService
     private sealed record StaffTarget(long BranchId, long EmployeeId,
         string Code, string Name, int Target);
     private sealed record StaffSales(long BranchId, long EmployeeId,
-        string Code, string Name, decimal Quantity, decimal Amount);
+        string Code, string Name, int Lines, decimal Quantity, decimal Amount);
 
     private async Task<TabularReportResult> GetManagementReportAsync(
         string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc,
@@ -177,13 +177,14 @@ public sealed partial class ReportService
                     g.Key.BranchId, g.Key.EmployeeId,
                     Code = g.Max(a => a.EmployeeCodeSnapshot),
                     Name = g.Max(a => a.EmployeeNameEnglishSnapshot),
+                    Lines = g.Count(),
                     Quantity = g.Sum(a => a.InvoiceLine.Quantity),
                     Amount = g.Sum(a => a.InvoiceLine.LineTotalAmount)
                 })
                 .ToArrayAsync(token);
             staffSales = achievements.Select(x => new StaffSales(
                 x.BranchId, x.EmployeeId, x.Code, x.Name,
-                x.Quantity, x.Amount)).ToArray();
+                x.Lines, x.Quantity, x.Amount)).ToArray();
         }
 
         var rows = new List<TabularReportRowResult>();
@@ -377,7 +378,7 @@ public sealed partial class ReportService
                             branch.BranchId + ":" + employeeId,
                             employee?.Name ?? actual?.Name ?? "",
                             "Primary staff service sales; target period/unit is not configured.",
-                            (int)qty, revenue, target)
+                            actual?.Lines ?? 0, revenue, target)
                         {
                             Dashboard = new DashboardRowColumns(headings, headingsArabic,
                                 cells, totals)
