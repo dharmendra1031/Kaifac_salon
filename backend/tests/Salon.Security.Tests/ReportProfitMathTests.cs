@@ -67,7 +67,6 @@ public sealed class ReportProfitMathTests
         };
         if (detail) headings = new[] { "Date" }.Concat(headings).ToArray();
         var arabic = headings.Select(x => "اختبار " + x).ToArray();
-        var numericStart = detail ? 3 : 2;
 
         TabularReportRowResult Row(string key, decimal sales, decimal productCost,
             decimal commission)
