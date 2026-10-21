@@ -1,4 +1,6 @@
 using Salon.Infrastructure.Features.Reports;
+using Salon.Api.Reports;
+using Salon.Application.Features.Reports;
 using Xunit;
 
 namespace Salon.Security.Tests;
@@ -50,4 +52,60 @@ public sealed class ReportProfitMathTests
         Assert.Equal(-20m, profit);
         Assert.Equal(-20m, ReportProfitMath.MarginPercent(profit, 100m));
     }
+    [Theory]
+    [InlineData("summary")]
+    [InlineData("details")]
+    public void CalculatedProfitabilityPdfRendersWithNumericTotals(string mode)
+    {
+        if (!OperatingSystem.IsWindows()) return;
+
+        var detail = mode == "details";
+        var headings = new[]
+        {
+            "Branch Code", "Branch Name", "Invoice Count", "Net Sales",
+            "Product Cost", "Commission", "Other Expenses", "Net Profit", "Profit %"
+        };
+        if (detail) headings = new[] { "Date" }.Concat(headings).ToArray();
+        var arabic = headings.Select(x => "اختبار " + x).ToArray();
+        var numericStart = detail ? 3 : 2;
+
+        TabularReportRowResult Row(string key, decimal sales, decimal productCost,
+            decimal commission)
+        {
+            var profit = ReportProfitMath.Profit(sales, productCost, commission, 0m);
+            var margin = ReportProfitMath.MarginPercent(profit, sales);
+            var labels = new[] { "B1", "Branch 1", "1", sales.ToString(),
+                productCost.ToString(), commission.ToString(), "0",
+                profit.ToString(), margin + "%" };
+            var amounts = new decimal?[] { null, null, 1m, sales,
+                productCost, commission, 0m, profit, margin };
+            if (detail)
+            {
+                labels = new[] { "21/10/2026" }.Concat(labels).ToArray();
+                amounts = new decimal?[] { null }.Concat(amounts).ToArray();
+            }
+            return new TabularReportRowResult(key, "Branch 1", "Recorded costs only", 1, sales, profit)
+            {
+                Dashboard = new DashboardRowColumns(headings, arabic, labels, amounts)
+            };
+        }
+
+        var rows = new[]
+        {
+            Row("1", 100m, 0m, 0m),
+            Row("2", 200m, 25m, 25m)
+        };
+        var report = new TabularReportResult(
+            "branch-wise-profitability", mode, 1,
+            new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 21),
+            new DateTime(2026, 10, 21, 8, 0, 0, DateTimeKind.Utc),
+            "KWD", 3, 1, 50, rows.Length, rows, "Branch 1");
+        var pdf = DashboardStructuredPdf.Render(
+            report, rows, "Branch-wise Profitability",
+            ReportBrandingData.Create("Test Salon", null, null), "en", "Printed By: Test");
+
+        Assert.True(pdf.Length > 1024);
+        Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
+    }
+
 }
