@@ -1436,8 +1436,8 @@ export function ReportsPage() {
                 {reportKey === 'branch-wise-profitability' && (
                   <p>
                     {locale === 'ar'
-                      ? 'صافي الربح ونسبته غير متاحين حتى تتوفر بيانات الرواتب وتكاليف الخدمات وجميع المصاريف التشغيلية. تظهر فقط التكاليف والعمولات المسجلة.'
-                      : 'Net Profit and Profit % are unavailable until payroll, service costs and other operating expenses are accounted for. Only recorded product costs and commissions are shown.'}
+                      ? 'الربح المحسوب = صافي المبيعات − تكلفة المنتجات − العمولات − المصاريف الأخرى. المصاريف الأخرى حالياً صفر حتى يتم ربط سجلاتها، وأي تكلفة منتج مفقودة تظهر كغير متاح.'
+                      : 'Calculated Profit = Net Sales - Product Cost - Commission - Other Expenses. Other Expenses are currently 0 until expense records are connected; missing product cost shows N/A.'}
                   </p>
                 )}
               </div>
@@ -1486,18 +1486,33 @@ export function ReportsPage() {
                             .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
                             .filter((value): value is number => value !== null);
                           const heading = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish[cellIndex] ?? '';
-                          const unavailableProfitTotal = reportKey === 'branch-wise-profitability' && (
-                            ['Other Expenses', 'Net Profit', 'Profit %'].includes(heading) ||
-                            (heading === 'Product Cost' && (activeTabularReport?.rows ?? [])
-                              .some((row) => row.dashboard?.cells[cellIndex] === 'N/A'))
-                          );
+                          const profitHeadings = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? [];
+                          const costIndex = profitHeadings.indexOf('Product Cost');
+                          const hasMissingProductCost = costIndex >= 0 && (activeTabularReport?.rows ?? [])
+                            .some((row) => row.dashboard?.cells[costIndex] === 'N/A');
+                          const unavailableProfitTotal = reportKey === 'branch-wise-profitability' &&
+                            hasMissingProductCost && ['Product Cost', 'Net Profit', 'Profit %'].includes(heading);
+                          let profitMarginTotal: string | null = null;
+                          if (reportKey === 'branch-wise-profitability' && heading === 'Profit %' && !unavailableProfitTotal) {
+                            const salesIndex = profitHeadings.indexOf('Net Sales');
+                            const profitIndex = profitHeadings.indexOf('Net Profit');
+                            const reportRows = activeTabularReport?.rows ?? [];
+                            const totalSales = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[salesIndex] ?? 0), 0);
+                            const totalProfit = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[profitIndex] ?? 0), 0);
+                            profitMarginTotal = totalSales === 0 || salesIndex < 0 || profitIndex < 0
+                              ? 'N/A'
+                              : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
+                                .format(100 * totalProfit / totalSales) + '%';
+                          }
                           const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines'].includes(heading);
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{unavailableProfitTotal ? 'N/A' : total === null || values.length === 0 ? '—'
+                              <strong>{unavailableProfitTotal ? 'N/A' : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
                                 : new Intl.NumberFormat(numberLocale, {
                                   minimumFractionDigits: quantity ? 0 : decimals,
                                   maximumFractionDigits: quantity ? 3 : decimals,
