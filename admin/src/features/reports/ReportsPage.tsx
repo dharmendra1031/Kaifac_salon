@@ -1513,13 +1513,16 @@ export function ReportsPage() {
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * totalProfit / totalSales) + '%';
                           }
-                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines'].includes(heading);
+                          const unsetTargetTotal = reportKey === 'sales-target-vs-achievement' &&
+                            heading === 'Staff Target' && (activeTabularReport?.rows ?? [])
+                              .every((row) => row.dashboard?.cells[cellIndex] === 'Not set');
+                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines', 'Staff Count', 'Staff Target'].includes(heading);
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{unavailableProfitTotal ? 'N/A' : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                              <strong>{unavailableProfitTotal ? 'N/A' : unsetTargetTotal ? 'Not set' : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
                                 : new Intl.NumberFormat(numberLocale, {
                                   minimumFractionDigits: quantity ? 0 : decimals,
                                   maximumFractionDigits: quantity ? 3 : decimals,
