@@ -238,9 +238,16 @@ public sealed partial class ReportService
                     decimal? margin = profit.HasValue
                         ? ReportProfitMath.MarginPercent(profit.Value, salesAmount)
                         : null;
+                    // Branch master currently stores a single Name value. Preserve
+                    // an Arabic name verbatim and add an unambiguous English
+                    // identifier without inventing a translated business name.
+                    var nameHasArabic = branch.Name.Any(ch => ch >= '\u0600' && ch <= '\u06FF');
+                    var printableName = nameHasArabic
+                        ? "Branch " + branch.Code + " / " + branch.Name
+                        : branch.Name;
                     var cells = new List<string>();
                     if (details) cells.Add(dateText);
-                    cells.AddRange([branch.Code, branch.Name,
+                    cells.AddRange([branch.Code, printableName,
                         invoices.ToString(CultureInfo.InvariantCulture),
                         Money(salesAmount), missingCosts > 0 ? "N/A" : Money(cogs),
                         Money(commission), Money(otherExpenses),
