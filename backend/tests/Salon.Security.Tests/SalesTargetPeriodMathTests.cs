@@ -39,4 +39,13 @@ public sealed class SalesTargetPeriodMathTests
         Assert.Equal("Achieved", SalesTargetPeriodMath.Status(80m, 100m));
         Assert.Equal("Below target", SalesTargetPeriodMath.Status(80m, 60m));
     }
+
+    [Fact]
+    public void DetailRowsSkipOnlyDaysWithoutSalesAndWithoutASavedGoal()
+    {
+        Assert.False(SalesTargetPeriodMath.IncludeDailyDetail(0, null));
+        Assert.False(SalesTargetPeriodMath.IncludeDailyDetail(0, 0m));
+        Assert.True(SalesTargetPeriodMath.IncludeDailyDetail(1, null));
+        Assert.True(SalesTargetPeriodMath.IncludeDailyDetail(0, 100m));
+    }
 }
