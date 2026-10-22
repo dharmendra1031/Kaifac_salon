@@ -6,13 +6,14 @@ using System.Globalization;
 namespace Salon.Infrastructure.Features.Reports;
 
 // Read-only financial views for Dashboard / Management only.
-// No database migrations, new tables, or modifications to Sales report queries.
+// Management report read models only; Sales report queries remain untouched.
 public sealed partial class ReportService
 {
     private static readonly IReadOnlySet<string> ManagementKeys =
         new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "branch-wise-profitability", "sales-target-vs-achievement",
+            "sales-target-vs-achievement-staff-wise",
             "expense-summary", "management-kpi-report"
         };
 
@@ -26,7 +27,7 @@ public sealed partial class ReportService
         int Entries, decimal Amount);
     private sealed record StaffTarget(long BranchId, long EmployeeId,
         string Code, string Name, int Target);
-    private sealed record StaffSales(long BranchId, long EmployeeId,
+    private sealed record StaffSales(long BranchId, long EmployeeId, DateOnly Date,
         string Code, string Name, int Lines, decimal Quantity, decimal Amount);
 
     private async Task<TabularReportResult> GetManagementReportAsync(
@@ -138,10 +139,11 @@ public sealed partial class ReportService
 
         StaffTarget[] targets = [];
         StaffSales[] staffSales = [];
-        if (reportKey == "sales-target-vs-achievement")
+        if (reportKey == "sales-target-vs-achievement-staff-wise")
         {
-            // The existing Employee.Target field is a snapshot target and has no
-            // period or branch date range. Never pro-rate it or fabricate periods.
+            // Employee.Target is the saved standing monthly KWD service-sales
+            // goal, approved for this management report. It is salon-wide and
+            // must be counted once per employee, not once per branch.
             var staffData = await _dbContext.EmployeeBranchAssignments.AsNoTracking()
                 .Where(a => a.SalonId == salonId &&
                     authorizedIds.Contains(a.BranchId) &&
@@ -155,7 +157,7 @@ public sealed partial class ReportService
                 })
                 .ToArrayAsync(token);
             targets = staffData.Select(x => new StaffTarget(x.BranchId,
-                x.EmployeeId, x.Code, x.Name, x.Target)).ToArray();
+                x.EmployeeId, x.Code ?? "", x.Name ?? "", x.Target)).ToArray();
 
             var achievements = await _dbContext.InvoiceLineEmployees.AsNoTracking()
                 .Where(a => a.SalonId == salonId &&
@@ -170,11 +172,13 @@ public sealed partial class ReportService
                     a.InvoiceLine.Invoice.LocalBusinessDate <= to)
                 .GroupBy(a => new
                 {
-                    a.InvoiceLine.Invoice.BranchId, a.EmployeeId
+                    a.InvoiceLine.Invoice.BranchId, a.EmployeeId,
+                    a.InvoiceLine.Invoice.LocalBusinessDate
                 })
                 .Select(g => new
                 {
                     g.Key.BranchId, g.Key.EmployeeId,
+                    Date = g.Key.LocalBusinessDate,
                     Code = g.Max(a => a.EmployeeCodeSnapshot),
                     Name = g.Max(a => a.EmployeeNameEnglishSnapshot),
                     Lines = g.Count(),
@@ -183,11 +187,167 @@ public sealed partial class ReportService
                 })
                 .ToArrayAsync(token);
             staffSales = achievements.Select(x => new StaffSales(
-                x.BranchId, x.EmployeeId, x.Code, x.Name,
+                x.BranchId, x.EmployeeId, x.Date, x.Code ?? "", x.Name ?? "",
                 x.Lines, x.Quantity, x.Amount)).ToArray();
         }
 
+        var branchMonthlyTargets = await _dbContext.Branches.AsNoTracking()
+            .Where(b => b.SalonId == salonId && authorizedIds.Contains(b.Id) &&
+                reportKey == "sales-target-vs-achievement")
+            .Select(b => new { b.Id, b.MonthlySalesTarget })
+            .ToArrayAsync(token);
+        var branchTargetById = branchMonthlyTargets.ToDictionary(
+            x => x.Id, x => x.MonthlySalesTarget);
+
         var rows = new List<TabularReportRowResult>();
+
+        TabularReportResult Complete()
+        {
+            var ordered = rows.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray();
+            return new TabularReportResult(reportKey, details ? "details" : "summary",
+                branchFilterId ?? 0, from, to, asOfUtc,
+                branches[0].CurrencyCode, branches[0].CurrencyDigits,
+                page, pageSize, ordered.Length,
+                ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
+                branchFilterId is null ? "All Branches" :
+                    branches[0].Code + " - " + branches[0].Name);
+        }
+
+        if (reportKey == "sales-target-vs-achievement-staff-wise")
+        {
+            // A staff target is salon-wide, so each EmployeeId appears once,
+            // even if the employee worked in more than one branch.
+            var staffById = targets.GroupBy(x => x.EmployeeId)
+                .ToDictionary(g => g.Key, g => g.First());
+            var salesById = staffSales.GroupBy(x => x.EmployeeId)
+                .ToDictionary(g => g.Key, g => g.ToArray());
+            var staffIds = staffById.Keys.Concat(salesById.Keys)
+                .Distinct().OrderBy(id => staffById.TryGetValue(id, out var t)
+                    ? t.Name : salesById[id][0].Name).ToArray();
+
+            // Never compare a salon-wide target against a partial branch scope:
+            // this can occur for a multi-branch employee or limited role access.
+            var allAssignments = await _dbContext.EmployeeBranchAssignments.AsNoTracking()
+                .Where(a => a.SalonId == salonId && staffIds.Contains(a.EmployeeId) &&
+                    a.IsActive && a.DeletedAtUtc == null)
+                .GroupBy(a => a.EmployeeId)
+                .Select(g => new { EmployeeId = g.Key, Count = g.Count() })
+                .ToArrayAsync(token);
+            var fullAssignmentCounts = allAssignments.ToDictionary(
+                x => x.EmployeeId, x => x.Count);
+            var assignedBranchCodes = targets.GroupBy(x => x.EmployeeId)
+                .ToDictionary(g => g.Key, g => string.Join(", ",
+                    g.Select(x => branches.First(b => b.BranchId == x.BranchId).Code)
+                        .Distinct().OrderBy(x => x)));
+
+            var english = details
+                ? new[] { "Date", "Branch", "Staff Code", "Staff Name",
+                    "Service Qty", "Target", "Achieved", "Balance",
+                    "Achievement %", "Target Status" }
+                : new[] { "Staff Code", "Staff Name", "Branches",
+                    "Service Qty", "Target", "Achieved", "Balance",
+                    "Achievement %", "Target Status" };
+            var arabic = details
+                ? new[] { "التاريخ", "الفرع", "رمز الموظف", "اسم الموظف",
+                    "كمية الخدمات", "الهدف", "المحقق", "المتبقي",
+                    "نسبة الإنجاز", "حالة الهدف" }
+                : new[] { "رمز الموظف", "اسم الموظف", "الفروع",
+                    "كمية الخدمات", "الهدف", "المحقق", "المتبقي",
+                    "نسبة الإنجاز", "حالة الهدف" };
+            var digits = Math.Clamp(branches[0].CurrencyDigits, 0, 4);
+            string Money(decimal amount) =>
+                amount.ToString("N" + digits, CultureInfo.InvariantCulture);
+            string Qty(decimal amount) =>
+                amount.ToString("0.###", CultureInfo.InvariantCulture);
+            string Percent(decimal? percent) =>
+                percent.HasValue
+                    ? percent.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%"
+                    : "N/A";
+
+            foreach (var id in staffIds)
+            {
+                staffById.TryGetValue(id, out var staff);
+                salesById.TryGetValue(id, out var employeeSales);
+                employeeSales ??= [];
+                var staffCode = staff?.Code ?? employeeSales.FirstOrDefault()?.Code ?? "";
+                var staffName = staff?.Name ?? employeeSales.FirstOrDefault()?.Name ?? "";
+                var branchesText = assignedBranchCodes.GetValueOrDefault(id) ?? "";
+                var monthly = staff?.Target ?? 0;
+                var scopeIsComplete = staff is not null &&
+                    fullAssignmentCounts.GetValueOrDefault(id) ==
+                    targets.Count(x => x.EmployeeId == id);
+                decimal? PeriodTarget(DateOnly start, DateOnly end) =>
+                    !scopeIsComplete || monthly <= 0 ? null :
+                    SalesTargetPeriodMath.ForPeriod(monthly, start, end, digits);
+                var target = PeriodTarget(from, to);
+
+                if (!details)
+                {
+                    var actual = employeeSales.Sum(x => x.Amount);
+                    var qty = employeeSales.Sum(x => x.Quantity);
+                    var percent = SalesTargetPeriodMath.AchievementPercent(target, actual);
+                    var status = !scopeIsComplete ? "Scope mismatch" :
+                        SalesTargetPeriodMath.Status(target, actual);
+                    var cells = new[] { staffCode, staffName, branchesText,
+                        Qty(qty), target.HasValue ? Money(target.Value) : "N/A",
+                        Money(actual), target.HasValue ? Money(target.Value - actual) : "N/A",
+                        Percent(percent), status };
+                    decimal?[] totals = [null, null, null, qty,
+                        target, actual, target.HasValue ? target.Value - actual : null,
+                        null, null];
+                    rows.Add(new TabularReportRowResult(
+                        id.ToString(CultureInfo.InvariantCulture),
+                        staffName, "Primary-assigned service revenue; monthly staff KWD target.",
+                        employeeSales.Sum(x => x.Lines), actual, target ?? 0m)
+                    {
+                        Dashboard = new DashboardRowColumns(english, arabic, cells, totals)
+                    });
+                }
+                else
+                {
+                    for (var day = from; day <= to;)
+                    {
+                        var daySales = employeeSales.Where(x => x.Date == day).ToArray();
+                        var qty = daySales.Sum(x => x.Quantity);
+                        var actual = daySales.Sum(x => x.Amount);
+                        var dayTarget = !scopeIsComplete || monthly <= 0 ? (decimal?)null
+                            : SalesTargetPeriodMath.ForDay(monthly, from, day, digits);
+                        var branchesWorked = string.Join(", ",
+                            daySales.Select(x => branches.First(b =>
+                                b.BranchId == x.BranchId).Code)
+                                .Distinct().OrderBy(x => x));
+                        var percent = SalesTargetPeriodMath.AchievementPercent(dayTarget, actual);
+                        var status = !scopeIsComplete ? "Scope mismatch" :
+                            monthly <= 0 ? "Not set" :
+                            dayTarget == 0m ? "Target below 1 unit" :
+                            SalesTargetPeriodMath.Status(dayTarget, actual);
+                        var cells = new[] {
+                            day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                            branchesWorked, staffCode, staffName, Qty(qty),
+                            dayTarget.HasValue ? Money(dayTarget.Value) : "N/A",
+                            Money(actual), dayTarget.HasValue
+                                ? Money(dayTarget.Value - actual) : "N/A",
+                            Percent(percent), status };
+                        decimal?[] totals = [null, null, null, null, qty,
+                            dayTarget, actual,
+                            dayTarget.HasValue ? dayTarget.Value - actual : null,
+                            null, null];
+                        rows.Add(new TabularReportRowResult(
+                            day.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
+                            ":" + id.ToString("D12", CultureInfo.InvariantCulture),
+                            staffName, "Date-wise service sales grouped by employee across branches.",
+                            daySales.Sum(x => x.Lines), actual, dayTarget ?? 0m)
+                        {
+                            Dashboard = new DashboardRowColumns(english, arabic, cells, totals)
+                        });
+                        if (day == to) break;
+                        day = day.AddDays(1);
+                    }
+                }
+            }
+            return Complete();
+        }
+
         foreach (var branch in branches)
         {
             var code = branch.Code + " - " + branch.Name;
@@ -300,89 +460,75 @@ public sealed partial class ReportService
 
             if (reportKey == "sales-target-vs-achievement")
             {
-                // Employee.Target has no period, currency or unit in the current
-                // schema. Report it as a configured value, not a comparable KWD
-                // sales goal. Do not invent achievement percentages.
-                // Historical primary-staff sales must remain visible even when
-                // an employee is no longer active in this branch.
-                var configured = targets.Where(x => x.BranchId == branch.BranchId)
-                    .GroupBy(x => x.EmployeeId)
-                    .Select(g => g.First())
-                    .ToArray();
-                var salesStaff = staffSales.Where(x => x.BranchId == branch.BranchId)
-                    .ToArray();
-                var configuredById = configured.ToDictionary(x => x.EmployeeId);
-                var salesById = salesStaff.ToDictionary(x => x.EmployeeId);
-                var staffIds = configuredById.Keys.Concat(salesById.Keys)
-                    .Distinct().ToArray();
+                // Each branch uses its own saved monthly sales goal.
+                // Staff targets are never added to (or substituted for) it.
+                var monthly = branchTargetById.GetValueOrDefault(branch.BranchId);
+                var digits = Math.Clamp(branch.CurrencyDigits, 0, 4);
+                var english = details
+                    ? new[] { "Date", "Branch Code", "Branch Name", "Invoices",
+                        "Target", "Achieved", "Balance", "Achievement %", "Status" }
+                    : new[] { "Branch Code", "Branch Name", "Invoices",
+                        "Target", "Achieved", "Balance", "Achievement %", "Status" };
+                var arabic = details
+                    ? new[] { "التاريخ", "رمز الفرع", "اسم الفرع", "الفواتير",
+                        "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "الحالة" }
+                    : new[] { "رمز الفرع", "اسم الفرع", "الفواتير",
+                        "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "الحالة" };
+                decimal? BranchTarget(DateOnly start, DateOnly end) =>
+                    monthly.HasValue && monthly.Value > 0m
+                        ? SalesTargetPeriodMath.ForPeriod(monthly.Value, start, end, digits)
+                        : null;
+                string Percent(decimal? value) =>
+                    value.HasValue
+                        ? value.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%"
+                        : "N/A";
 
-                var headings = details
-                    ? new[] { "Branch Code", "Branch Name", "Staff Code", "Staff Name",
-                        "Service Qty", "Service Sales", "Staff Target", "Target Status" }
-                    : new[] { "Branch Code", "Branch Name", "Staff Count",
-                        "Service Qty", "Service Sales", "Staff Target", "Target Status" };
-                var headingsArabic = details
-                    ? new[] { "رمز الفرع", "اسم الفرع", "رمز الموظف", "اسم الموظف",
-                        "كمية الخدمات", "مبيعات الخدمات", "هدف الموظف", "حالة الهدف" }
-                    : new[] { "رمز الفرع", "اسم الفرع", "عدد الموظفين",
-                        "كمية الخدمات", "مبيعات الخدمات", "أهداف الموظفين", "حالة الأهداف" };
-
-                string Qty(decimal value) =>
-                    value.ToString("0.###", CultureInfo.InvariantCulture);
-                string TargetStatus(int value) =>
-                    value <= 0 ? "Not set" : "Period/unit not specified";
-
-                if (!details)
+                void AddBranchTargetRow(DateOnly? date, int invoices,
+                    decimal actual, decimal? target)
                 {
-                    var qty = salesStaff.Sum(x => x.Quantity);
-                    var revenue = salesStaff.Sum(x => x.Amount);
-                    var targetSum = configured.Sum(x => (decimal)x.Target);
-                    var configuredCount = configured.Count(x => x.Target > 0);
-                    var status = configuredCount == 0 ? "Not set" :
-                        configuredCount < staffIds.Length ? "Partially set" :
-                        "Period/unit not specified";
-                    var cells = new[] { branch.Code, branch.Name,
-                        staffIds.Length.ToString(CultureInfo.InvariantCulture),
-                        Qty(qty), Money(revenue),
-                        configuredCount == 0 ? "Not set" : Qty(targetSum), status };
-                    decimal?[] totals = [null, null, staffIds.Length, qty,
-                        revenue, targetSum, null];
-                    rows.Add(new TabularReportRowResult(branch.BranchId.ToString(),
-                        branch.Name,
-                        "Service sales from posted invoices (primary staff); targets have no defined period or unit.",
-                        staffIds.Length, revenue, targetSum)
+                    var percent = SalesTargetPeriodMath.AchievementPercent(target, actual);
+                    var cells = new List<string>();
+                    if (date.HasValue)
+                        cells.Add(Date(date.Value));
+                    cells.AddRange([branch.Code, branch.Name,
+                        invoices.ToString(CultureInfo.InvariantCulture),
+                        target.HasValue ? Money(target.Value) : "N/A",
+                        Money(actual),
+                        target.HasValue ? Money(target.Value - actual) : "N/A",
+                        Percent(percent), SalesTargetPeriodMath.Status(target, actual)]);
+                    var totals = new List<decimal?>();
+                    if (date.HasValue)
+                        totals.Add(null);
+                    totals.AddRange([null, null, invoices,
+                        target, actual,
+                        target.HasValue ? target.Value - actual : null,
+                        null, null]);
+                    var key = date.HasValue
+                        ? date.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
+                          ":" + branch.BranchId.ToString("D12", CultureInfo.InvariantCulture)
+                        : branch.BranchId.ToString("D12", CultureInfo.InvariantCulture);
+                    rows.Add(new TabularReportRowResult(key, branch.Name,
+                        "Actual posted branch net sales; independent monthly KWD target.",
+                        invoices, actual, target ?? 0m)
                     {
-                        Dashboard = new DashboardRowColumns(headings, headingsArabic, cells, totals)
+                        Dashboard = new DashboardRowColumns(english, arabic,
+                            cells.ToArray(), totals.ToArray())
                     });
                 }
+
+                if (!details)
+                    AddBranchTargetRow(null, count, net, BranchTarget(from, to));
                 else
                 {
-                    foreach (var employeeId in staffIds.OrderBy(id =>
-                        configuredById.TryGetValue(id, out var c) ? c.Name :
-                        salesById[id].Name))
+                    for (var day = from; day <= to;)
                     {
-                        configuredById.TryGetValue(employeeId, out var employee);
-                        salesById.TryGetValue(employeeId, out var actual);
-                        var qty = actual?.Quantity ?? 0m;
-                        var revenue = actual?.Amount ?? 0m;
-                        var target = employee?.Target ?? 0;
-                        var cells = new[] { branch.Code, branch.Name,
-                            employee?.Code ?? actual?.Code ?? "",
-                            employee?.Name ?? actual?.Name ?? "",
-                            Qty(qty), Money(revenue),
-                            target > 0 ? target.ToString(CultureInfo.InvariantCulture) : "Not set",
-                            TargetStatus(target) };
-                        decimal?[] totals = [null, null, null, null, qty,
-                            revenue, target, null];
-                        rows.Add(new TabularReportRowResult(
-                            branch.BranchId + ":" + employeeId,
-                            employee?.Name ?? actual?.Name ?? "",
-                            "Primary staff service sales; target period/unit is not configured.",
-                            actual?.Lines ?? 0, revenue, target)
-                        {
-                            Dashboard = new DashboardRowColumns(headings, headingsArabic,
-                                cells, totals)
-                        });
+                        var sale = branchSales.FirstOrDefault(x => x.Date == day);
+                        AddBranchTargetRow(day, sale?.Invoices ?? 0, sale?.Net ?? 0m,
+                            monthly.HasValue && monthly.Value > 0m
+                                ? SalesTargetPeriodMath.ForDay(monthly.Value, from, day, digits)
+                                : null);
+                        if (day == to) break;
+                        day = day.AddDays(1);
                     }
                 }
                 continue;
@@ -448,14 +594,6 @@ public sealed partial class ReportService
             }
         }
 
-        // Explicit deterministic ordering gives stable pagination and CSV/PDF parity.
-        var ordered = rows.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray();
-        return new TabularReportResult(reportKey, details ? "details" : "summary",
-            branchFilterId ?? 0, from, to, asOfUtc,
-            branches[0].CurrencyCode, branches[0].CurrencyDigits,
-            page, pageSize, ordered.Length,
-            ordered.Skip((page - 1) * pageSize).Take(pageSize).ToArray(),
-            branchFilterId is null ? "All Branches" :
-                branches[0].Code + " - " + branches[0].Name);
+        return Complete();
     }
 }
