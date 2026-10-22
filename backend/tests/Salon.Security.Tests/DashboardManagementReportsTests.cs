@@ -10,6 +10,7 @@ public sealed class DashboardManagementReportsTests
     {
         yield return ["branch-wise-profitability"];
         yield return ["sales-target-vs-achievement"];
+        yield return ["sales-target-vs-achievement-staff-wise"];
         yield return ["expense-summary"];
         yield return ["management-kpi-report"];
     }
