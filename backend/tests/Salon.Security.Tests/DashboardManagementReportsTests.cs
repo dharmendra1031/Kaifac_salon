@@ -76,9 +76,9 @@ public sealed class DashboardManagementReportsTests
             var staff = key.EndsWith("-staff-wise", StringComparison.Ordinal);
             var headings = staff
                 ? (details
-                    ? new[] { "Date", "Branch", "Staff Code", "Staff Name", "Service Qty",
+                    ? new[] { "Date", "Branch Code(s)", "Staff Code", "Staff Name", "Service Qty",
                         "Target", "Achieved", "Balance", "Achievement %", "Target Status" }
-                    : new[] { "Staff Code", "Staff Name", "Branches", "Service Qty",
+                    : new[] { "Staff Code", "Staff Name", "Branch Code(s)", "Service Qty",
                         "Target", "Achieved", "Balance", "Achievement %", "Target Status" })
                 : (details
                     ? new[] { "Date", "Branch Code", "Branch Name", "Invoices", "Target",
@@ -87,9 +87,9 @@ public sealed class DashboardManagementReportsTests
                         "Achieved", "Balance", "Achievement %", "Status" });
             var headingsArabic = staff
                 ? (details
-                    ? new[] { "التاريخ", "الفرع", "رمز الموظف", "اسم الموظف", "كمية الخدمات",
+                    ? new[] { "التاريخ", "رموز الفروع", "رمز الموظف", "اسم الموظف", "كمية الخدمات",
                         "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "حالة الهدف" }
-                    : new[] { "رمز الموظف", "اسم الموظف", "الفروع", "كمية الخدمات",
+                    : new[] { "رمز الموظف", "اسم الموظف", "رموز الفروع", "كمية الخدمات",
                         "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "حالة الهدف" })
                 : (details
                     ? new[] { "التاريخ", "رمز الفرع", "اسم الفرع", "الفواتير", "الهدف",
