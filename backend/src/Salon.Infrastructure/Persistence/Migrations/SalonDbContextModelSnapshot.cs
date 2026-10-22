@@ -737,6 +737,11 @@ namespace Salon.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(30)")
                         .HasColumnName("phone");
 
+                    b.Property<decimal?>("MonthlySalesTarget")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasColumnName("monthly_sales_target");
+
                     b.Property<int>("PosNo")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
@@ -785,6 +790,8 @@ namespace Salon.Infrastructure.Persistence.Migrations
 
                     b.ToTable("branches", t =>
                         {
+                            t.HasCheckConstraint("ck_branches_monthly_sales_target", "[monthly_sales_target] IS NULL OR [monthly_sales_target] >= 0");
+
                             t.HasCheckConstraint("ck_branches_pos_no", "[pos_no] > 0");
                         });
                 });
