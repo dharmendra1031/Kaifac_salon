@@ -83,7 +83,8 @@ public sealed class AdministrationOverviewReader(
                     item.CountryCode,
                     item.TimeZoneId,
                     item.IsActive,
-                    item.VersionNumber))
+                    item.VersionNumber,
+                    item.MonthlySalesTarget))
                 .ToListAsync(cancellationToken)
             : Array.Empty<AdministrationBranchResult>();
 
