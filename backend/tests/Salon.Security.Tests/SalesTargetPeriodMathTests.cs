@@ -31,10 +31,12 @@ public sealed class SalesTargetPeriodMathTests
     }
 
     [Fact]
-    public void MissingTargetHasNoFabricatedPercentageOrBalance()
+    public void MissingOrZeroTargetDisplaysZeroPercentAndZeroTargetStatus()
     {
-        Assert.Null(SalesTargetPeriodMath.AchievementPercent(null, 100m));
-        Assert.Equal("Not set", SalesTargetPeriodMath.Status(null, 100m));
+        Assert.Equal(0m, SalesTargetPeriodMath.AchievementPercent(null, 100m));
+        Assert.Equal(0m, SalesTargetPeriodMath.AchievementPercent(0m, 100m));
+        Assert.Equal("Zero Target", SalesTargetPeriodMath.Status(null, 100m));
+        Assert.Equal("Zero Target", SalesTargetPeriodMath.Status(0m, 100m));
         Assert.Equal(125m, SalesTargetPeriodMath.AchievementPercent(80m, 100m));
         Assert.Equal("Achieved", SalesTargetPeriodMath.Status(80m, 100m));
         Assert.Equal("Below target", SalesTargetPeriodMath.Status(80m, 60m));
