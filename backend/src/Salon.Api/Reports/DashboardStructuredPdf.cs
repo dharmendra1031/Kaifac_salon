@@ -212,11 +212,7 @@ public static class DashboardStructuredPdf
             "sales-target-vs-achievement-staff-wise";
         var targetIndex = Array.IndexOf(first.HeadingsEnglish, "Target");
         var achievedIndex = Array.IndexOf(first.HeadingsEnglish, "Achieved");
-        var balanceIndex = Array.IndexOf(first.HeadingsEnglish, "Balance");
         var targetPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Achievement %");
-        // Unknown goals must not be silently converted to zero in totals.
-        var someTargetsMissing = isSalesTarget && targetIndex >= 0 &&
-            rows.Any(r => !r.Dashboard!.Totals[targetIndex].HasValue);
         for (var i = firstNumericIndex; i < count; i++)
         {
             var unavailableField = missingProductCost &&
@@ -224,15 +220,12 @@ public static class DashboardStructuredPdf
             string expression;
             if (unavailableField)
                 expression = "=\"N/A\"";
-            else if (someTargetsMissing && (i == targetIndex ||
-                     i == balanceIndex || i == targetPercentIndex))
-                expression = "=\"N/A\"";
             else if (isSalesTarget && i == targetPercentIndex &&
                      achievedIndex >= 0 && targetIndex >= 0)
             {
                 var totalTarget = "Sum(Fields!MgmtAmount" + targetIndex + ".Value)";
                 var totalAchieved = "Sum(Fields!MgmtAmount" + achievedIndex + ".Value)";
-                expression = "=IIF(" + totalTarget + " = 0, \"N/A\", " +
+                expression = "=IIF(" + totalTarget + " = 0, \"0%\", " +
                     "FormatNumber(100 * " + totalAchieved + " / " +
                     "IIF(" + totalTarget + " = 0, 1, " + totalTarget +
                     "), 2) & \"%\")";
@@ -344,7 +337,7 @@ public static class DashboardStructuredPdf
                     {
                         "Achieved" => "محقق",
                         "Below target" => "أقل من الهدف",
-                        "Not set" => "غير محدد",
+                        "Zero Target" => "الهدف صفر",
                         "Scope mismatch" => "نطاق الفروع غير مكتمل",
                         "Target below 1 unit" => "الهدف اليومي ضئيل",
                         _ => cell
