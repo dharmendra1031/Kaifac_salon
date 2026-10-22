@@ -330,13 +330,26 @@ public static class DashboardStructuredPdf
             dataset.Columns.Add("MgmtCell" + i, typeof(string));
             dataset.Columns.Add("MgmtAmount" + i, typeof(decimal));
         }
+        var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         foreach (var r in rows)
         {
             var values = new List<object> { r.Key, r.Label, r.Detail,
                 r.Count, "", r.Value, r.SecondaryValue, report.CurrencyCode };
             for (var i = 0; i < count; i++)
             {
-                values.Add(r.Dashboard!.Cells[i]);
+                var cell = r.Dashboard!.Cells[i];
+                if (isArabic && isSalesTarget &&
+                    (first.HeadingsEnglish[i] is "Status" or "Target Status"))
+                    cell = cell switch
+                    {
+                        "Achieved" => "محقق",
+                        "Below target" => "أقل من الهدف",
+                        "Not set" => "غير محدد",
+                        "Scope mismatch" => "نطاق الفروع غير مكتمل",
+                        "Target below 1 unit" => "الهدف اليومي ضئيل",
+                        _ => cell
+                    };
+                values.Add(cell);
                 values.Add(r.Dashboard.Totals[i] ?? 0m);
             }
             dataset.Rows.Add(values.ToArray());
@@ -350,7 +363,6 @@ public static class DashboardStructuredPdf
         branding.AddTo(local);
         local.DataSources.Add(new ReportDataSource("TabularReportRows", dataset));
 
-        var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var arabicTitle = report.ReportKey switch
         {
             "daily-sales-summary" => "ملخص المبيعات اليومية",
