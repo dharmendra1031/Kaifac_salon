@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Salon.Infrastructure.Features.Reports;
 
 /// <summary>
@@ -50,6 +52,18 @@ public static class SalesTargetPeriodMath
             ? decimal.Round(100m * achieved / target.Value, 2,
                 MidpointRounding.AwayFromZero)
             : 0m;
+
+    // Positive = sales above target; negative = sales below target.
+    public static decimal SalesDifference(decimal achieved, decimal target) =>
+        achieved - target;
+
+    public static string SalesDifferenceText(decimal achieved, decimal target, int currencyDigits)
+    {
+        var difference = SalesDifference(achieved, target);
+        var digits = Math.Clamp(currencyDigits, 0, 4);
+        return (difference > 0m ? "+" : "") +
+            difference.ToString("N" + digits, CultureInfo.InvariantCulture);
+    }
 
     public static string Status(decimal? target, decimal achieved) =>
         !target.HasValue || target.Value <= 0m
