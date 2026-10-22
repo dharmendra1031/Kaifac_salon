@@ -43,6 +43,24 @@ public sealed class SalesTargetPeriodMathTests
     }
 
     [Fact]
+    public void SalesDifferenceIsPositiveForExcessAndNegativeForShortfall()
+    {
+        Assert.Equal(831.250m, SalesTargetPeriodMath.SalesDifference(831.250m, 0m));
+        Assert.Equal(200m, SalesTargetPeriodMath.SalesDifference(1200m, 1000m));
+        Assert.Equal(-200m, SalesTargetPeriodMath.SalesDifference(800m, 1000m));
+        Assert.Equal(0m, SalesTargetPeriodMath.SalesDifference(1000m, 1000m));
+    }
+
+    [Fact]
+    public void SalesDifferenceTextShowsExplicitPlusOnlyForPositiveAmounts()
+    {
+        Assert.Equal("+831.250", SalesTargetPeriodMath.SalesDifferenceText(831.250m, 0m, 3));
+        Assert.Equal("+200.000", SalesTargetPeriodMath.SalesDifferenceText(1200m, 1000m, 3));
+        Assert.Equal("-200.000", SalesTargetPeriodMath.SalesDifferenceText(800m, 1000m, 3));
+        Assert.Equal("0.000", SalesTargetPeriodMath.SalesDifferenceText(1000m, 1000m, 3));
+    }
+
+    [Fact]
     public void DetailRowsSkipOnlyDaysWithoutSalesAndWithoutASavedGoal()
     {
         Assert.False(SalesTargetPeriodMath.IncludeDailyDetail(0, null));
