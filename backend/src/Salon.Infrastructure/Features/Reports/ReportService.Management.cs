@@ -241,17 +241,17 @@ public sealed partial class ReportService
                         .Distinct().OrderBy(x => x)));
 
             var english = details
-                ? new[] { "Date", "Branch", "Staff Code", "Staff Name",
+                ? new[] { "Date", "Branch Code(s)", "Staff Code", "Staff Name",
                     "Service Qty", "Target", "Achieved", "Balance",
                     "Achievement %", "Target Status" }
-                : new[] { "Staff Code", "Staff Name", "Branches",
+                : new[] { "Staff Code", "Staff Name", "Branch Code(s)",
                     "Service Qty", "Target", "Achieved", "Balance",
                     "Achievement %", "Target Status" };
             var arabic = details
-                ? new[] { "التاريخ", "الفرع", "رمز الموظف", "اسم الموظف",
+                ? new[] { "التاريخ", "رموز الفروع", "رمز الموظف", "اسم الموظف",
                     "كمية الخدمات", "الهدف", "المحقق", "المتبقي",
                     "نسبة الإنجاز", "حالة الهدف" }
-                : new[] { "رمز الموظف", "اسم الموظف", "الفروع",
+                : new[] { "رمز الموظف", "اسم الموظف", "رموز الفروع",
                     "كمية الخدمات", "الهدف", "المحقق", "المتبقي",
                     "نسبة الإنجاز", "حالة الهدف" };
             var digits = Math.Clamp(branches[0].CurrencyDigits, 0, 4);
@@ -260,9 +260,7 @@ public sealed partial class ReportService
             string Qty(decimal amount) =>
                 amount.ToString("0.###", CultureInfo.InvariantCulture);
             string Percent(decimal? percent) =>
-                percent.HasValue
-                    ? percent.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%"
-                    : "N/A";
+                percent.GetValueOrDefault().ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
             foreach (var id in staffIds)
             {
@@ -279,7 +277,7 @@ public sealed partial class ReportService
                 decimal? PeriodTarget(DateOnly start, DateOnly end) =>
                     !scopeIsComplete || monthly <= 0 ? null :
                     SalesTargetPeriodMath.ForPeriod(monthly, start, end, digits);
-                var target = PeriodTarget(from, to);
+                var target = PeriodTarget(from, to) ?? 0m;
 
                 if (!details)
                 {
@@ -289,16 +287,16 @@ public sealed partial class ReportService
                     var status = !scopeIsComplete ? "Scope mismatch" :
                         SalesTargetPeriodMath.Status(target, actual);
                     var cells = new[] { staffCode, staffName, branchesText,
-                        Qty(qty), target.HasValue ? Money(target.Value) : "N/A",
-                        Money(actual), target.HasValue ? Money(target.Value - actual) : "N/A",
+                        Qty(qty), Money(target),
+                        Money(actual), Money(target - actual),
                         Percent(percent), status };
                     decimal?[] totals = [null, null, null, qty,
-                        target, actual, target.HasValue ? target.Value - actual : null,
+                        target, actual, target - actual,
                         null, null];
                     rows.Add(new TabularReportRowResult(
                         id.ToString(CultureInfo.InvariantCulture),
                         staffName, "Primary-assigned service revenue; monthly staff KWD target.",
-                        employeeSales.Sum(x => x.Lines), actual, target ?? 0m)
+                        employeeSales.Sum(x => x.Lines), actual, target)
                     {
                         Dashboard = new DashboardRowColumns(english, arabic, cells, totals)
                     });
@@ -317,7 +315,7 @@ public sealed partial class ReportService
                         }
                         var qty = daySales.Sum(x => x.Quantity);
                         var actual = daySales.Sum(x => x.Amount);
-                        var dayTarget = !scopeIsComplete || monthly <= 0 ? (decimal?)null
+                        var dayTarget = !scopeIsComplete || monthly <= 0 ? 0m
                             : SalesTargetPeriodMath.ForDay(monthly, from, day, digits);
                         var branchesWorked = string.Join(", ",
                             daySales.Select(x => branches.First(b =>
@@ -327,25 +325,24 @@ public sealed partial class ReportService
                             branchesWorked = branchesText; // Employee's assigned branches.
                         var percent = SalesTargetPeriodMath.AchievementPercent(dayTarget, actual);
                         var status = !scopeIsComplete ? "Scope mismatch" :
-                            monthly <= 0 ? "Not set" :
+                            monthly <= 0 ? "Zero Target" :
                             dayTarget == 0m ? "Target below 1 unit" :
                             SalesTargetPeriodMath.Status(dayTarget, actual);
                         var cells = new[] {
                             day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                             branchesWorked, staffCode, staffName, Qty(qty),
-                            dayTarget.HasValue ? Money(dayTarget.Value) : "N/A",
-                            Money(actual), dayTarget.HasValue
-                                ? Money(dayTarget.Value - actual) : "N/A",
+                            Money(dayTarget),
+                            Money(actual), Money(dayTarget - actual),
                             Percent(percent), status };
                         decimal?[] totals = [null, null, null, null, qty,
                             dayTarget, actual,
-                            dayTarget.HasValue ? dayTarget.Value - actual : null,
+                            dayTarget - actual,
                             null, null];
                         rows.Add(new TabularReportRowResult(
                             day.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
                             ":" + id.ToString("D12", CultureInfo.InvariantCulture),
                             staffName, "Date-wise service sales grouped by employee across branches.",
-                            daySales.Sum(x => x.Lines), actual, dayTarget ?? 0m)
+                            daySales.Sum(x => x.Lines), actual, dayTarget)
                         {
                             Dashboard = new DashboardRowColumns(english, arabic, cells, totals)
                         });
@@ -483,17 +480,15 @@ public sealed partial class ReportService
                         "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "الحالة" }
                     : new[] { "رمز الفرع", "اسم الفرع", "الفواتير",
                         "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "الحالة" };
-                decimal? BranchTarget(DateOnly start, DateOnly end) =>
+                decimal BranchTarget(DateOnly start, DateOnly end) =>
                     monthly.HasValue && monthly.Value > 0m
                         ? SalesTargetPeriodMath.ForPeriod(monthly.Value, start, end, digits)
-                        : null;
+                        : 0m;
                 string Percent(decimal? value) =>
-                    value.HasValue
-                        ? value.Value.ToString("0.##", CultureInfo.InvariantCulture) + "%"
-                        : "N/A";
+                    value.GetValueOrDefault().ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
                 void AddBranchTargetRow(DateOnly? date, int invoices,
-                    decimal actual, decimal? target)
+                    decimal actual, decimal target)
                 {
                     var percent = SalesTargetPeriodMath.AchievementPercent(target, actual);
                     var cells = new List<string>();
@@ -501,16 +496,16 @@ public sealed partial class ReportService
                         cells.Add(Date(date.Value));
                     cells.AddRange([branch.Code, branch.Name,
                         invoices.ToString(CultureInfo.InvariantCulture),
-                        target.HasValue ? Money(target.Value) : "N/A",
+                        Money(target),
                         Money(actual),
-                        target.HasValue ? Money(target.Value - actual) : "N/A",
+                        Money(target - actual),
                         Percent(percent), SalesTargetPeriodMath.Status(target, actual)]);
                     var totals = new List<decimal?>();
                     if (date.HasValue)
                         totals.Add(null);
                     totals.AddRange([null, null, invoices,
                         target, actual,
-                        target.HasValue ? target.Value - actual : null,
+                        target - actual,
                         null, null]);
                     var key = date.HasValue
                         ? date.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
@@ -518,7 +513,7 @@ public sealed partial class ReportService
                         : branch.BranchId.ToString("D12", CultureInfo.InvariantCulture);
                     rows.Add(new TabularReportRowResult(key, branch.Name,
                         "Actual posted branch net sales; independent monthly KWD target.",
-                        invoices, actual, target ?? 0m)
+                        invoices, actual, target)
                     {
                         Dashboard = new DashboardRowColumns(english, arabic,
                             cells.ToArray(), totals.ToArray())
@@ -537,7 +532,7 @@ public sealed partial class ReportService
                             AddBranchTargetRow(day, sale?.Invoices ?? 0, sale?.Net ?? 0m,
                                 monthly.HasValue && monthly.Value > 0m
                                     ? SalesTargetPeriodMath.ForDay(monthly.Value, from, day, digits)
-                                    : null);
+                                    : 0m);
                         if (day == to) break;
                         day = day.AddDays(1);
                     }
