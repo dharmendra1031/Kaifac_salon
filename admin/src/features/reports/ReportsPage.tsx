@@ -1633,13 +1633,17 @@ export function ReportsPage() {
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
+                          const sumValue = values.reduce((a, b) => a + b, 0);
+                          const numericTotal = new Intl.NumberFormat(numberLocale, {
+                            minimumFractionDigits: quantity ? 0 : decimals,
+                            maximumFractionDigits: quantity ? 3 : decimals,
+                          }).format(sumValue);
+                          const signedTotal = targetReport && heading === 'Difference' && sumValue > 0
+                            ? '+' + numericTotal : numericTotal;
                           return (
                             <td key={cellIndex} className="number">
                               <strong>{unavailableProfitTotal ? 'N/A' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
-                                : new Intl.NumberFormat(numberLocale, {
-                                  minimumFractionDigits: quantity ? 0 : decimals,
-                                  maximumFractionDigits: quantity ? 3 : decimals,
-                                }).format(values.reduce((a, b) => a + b, 0))}</strong>
+                                : signedTotal}</strong>
                             </td>
                           );
                         })}
