@@ -212,6 +212,7 @@ public static class DashboardStructuredPdf
             "sales-target-vs-achievement-staff-wise";
         var targetIndex = Array.IndexOf(first.HeadingsEnglish, "Target");
         var achievedIndex = Array.IndexOf(first.HeadingsEnglish, "Achieved");
+        var differenceIndex = Array.IndexOf(first.HeadingsEnglish, "Difference");
         var targetPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Achievement %");
         for (var i = firstNumericIndex; i < count; i++)
         {
@@ -220,6 +221,12 @@ public static class DashboardStructuredPdf
             string expression;
             if (unavailableField)
                 expression = "=\"N/A\"";
+            else if (isSalesTarget && i == differenceIndex)
+            {
+                var differenceSum = "Sum(Fields!MgmtAmount" + i + ".Value)";
+                expression = "=IIF(" + differenceSum + " > 0, \"+\", \"\") & " +
+                    "FormatNumber(" + differenceSum + ", Parameters!MgmtDigits" + i + ".Value)";
+            }
             else if (isSalesTarget && i == targetPercentIndex &&
                      achievedIndex >= 0 && targetIndex >= 0)
             {
