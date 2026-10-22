@@ -49,10 +49,10 @@ public static class SalesTargetPeriodMath
         target.HasValue && target.Value > 0m
             ? decimal.Round(100m * achieved / target.Value, 2,
                 MidpointRounding.AwayFromZero)
-            : null;
+            : 0m;
 
     public static string Status(decimal? target, decimal achieved) =>
         !target.HasValue || target.Value <= 0m
-            ? "Not set"
+            ? "Zero Target"
             : achieved >= target.Value ? "Achieved" : "Below target";
 }
