@@ -39,6 +39,12 @@ public static class SalesTargetPeriodMath
         return total;
     }
 
+    // If no goal was saved, rows with no business activity add noise only.
+    // A configured goal must still show on zero-sales days for a complete
+    // date-wise target allocation and matching summary/detail totals.
+    public static bool IncludeDailyDetail(int activityCount, decimal? monthlyTarget) =>
+        activityCount > 0 || monthlyTarget.GetValueOrDefault() > 0m;
+
     public static decimal? AchievementPercent(decimal? target, decimal achieved) =>
         target.HasValue && target.Value > 0m
             ? decimal.Round(100m * achieved / target.Value, 2,
