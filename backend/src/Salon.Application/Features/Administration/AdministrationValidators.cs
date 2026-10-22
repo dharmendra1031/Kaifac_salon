@@ -13,12 +13,12 @@ public static partial class AdministrationValidators
     public static void ValidateAndThrow(CreateAdministrationBranchCommand command) =>
         ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.PosNo, command.Phone, command.Email,
             command.AddressLine1, command.AddressLine2, command.Locality,
-            command.AdministrativeArea, command.PostalCode, command.TimeZoneId, null));
+            command.AdministrativeArea, command.PostalCode, command.TimeZoneId, command.MonthlySalesTarget, null));
 
     public static void ValidateAndThrow(UpdateAdministrationBranchCommand command) =>
         ThrowIfInvalid(ValidateBranch(command.Code, command.Name, command.PosNo, command.Phone, command.Email,
             command.AddressLine1, command.AddressLine2, command.Locality,
-            command.AdministrativeArea, command.PostalCode, command.TimeZoneId, command.VersionNumber));
+            command.AdministrativeArea, command.PostalCode, command.TimeZoneId, command.MonthlySalesTarget, command.VersionNumber));
 
     public static void ValidateAndThrow(ChangeAdministrationBranchStatusCommand command) =>
         ThrowIfInvalid(ValidateVersion(command.VersionNumber));
@@ -124,7 +124,7 @@ public static partial class AdministrationValidators
     private static Dictionary<string, string[]> ValidateBranch(
         string? code, string? name, int posNo, string? phone, string? email, string? addressLine1,
         string? addressLine2, string? locality, string? administrativeArea,
-        string? postalCode, string? timeZoneId, long? version)
+        string? postalCode, string? timeZoneId, decimal? monthlySalesTarget, long? version)
     {
         var errors = version.HasValue ? ValidateVersion(version.Value) : new(StringComparer.OrdinalIgnoreCase);
         Required(code, nameof(code), "Branch code", 50, errors);
@@ -142,6 +142,10 @@ public static partial class AdministrationValidators
         Optional(administrativeArea, nameof(administrativeArea), "Administrative area", 120, errors);
         Optional(postalCode, nameof(postalCode), "Postal code", 20, errors);
         Optional(timeZoneId, nameof(timeZoneId), "Timezone", 100, errors);
+        if (monthlySalesTarget.HasValue &&
+            (monthlySalesTarget < 0m || monthlySalesTarget > 999999999999999m ||
+             decimal.Round(monthlySalesTarget.Value, 3) != monthlySalesTarget.Value))
+            errors[nameof(monthlySalesTarget)] = ["Monthly sales target must be a non-negative KWD amount with up to three decimal places."];
         return errors;
     }
 
