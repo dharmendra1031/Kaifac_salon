@@ -308,6 +308,13 @@ public sealed partial class ReportService
                     for (var day = from; day <= to;)
                     {
                         var daySales = employeeSales.Where(x => x.Date == day).ToArray();
+                        if (!SalesTargetPeriodMath.IncludeDailyDetail(daySales.Length,
+                            scopeIsComplete ? monthly : null))
+                        {
+                            if (day == to) break;
+                            day = day.AddDays(1);
+                            continue;
+                        }
                         var qty = daySales.Sum(x => x.Quantity);
                         var actual = daySales.Sum(x => x.Amount);
                         var dayTarget = !scopeIsComplete || monthly <= 0 ? (decimal?)null
@@ -316,6 +323,8 @@ public sealed partial class ReportService
                             daySales.Select(x => branches.First(b =>
                                 b.BranchId == x.BranchId).Code)
                                 .Distinct().OrderBy(x => x));
+                        if (branchesWorked.Length == 0)
+                            branchesWorked = branchesText; // Employee's assigned branches.
                         var percent = SalesTargetPeriodMath.AchievementPercent(dayTarget, actual);
                         var status = !scopeIsComplete ? "Scope mismatch" :
                             monthly <= 0 ? "Not set" :
@@ -523,10 +532,12 @@ public sealed partial class ReportService
                     for (var day = from; day <= to;)
                     {
                         var sale = branchSales.FirstOrDefault(x => x.Date == day);
-                        AddBranchTargetRow(day, sale?.Invoices ?? 0, sale?.Net ?? 0m,
-                            monthly.HasValue && monthly.Value > 0m
-                                ? SalesTargetPeriodMath.ForDay(monthly.Value, from, day, digits)
-                                : null);
+                        if (SalesTargetPeriodMath.IncludeDailyDetail(
+                            sale?.Invoices ?? 0, monthly))
+                            AddBranchTargetRow(day, sale?.Invoices ?? 0, sale?.Net ?? 0m,
+                                monthly.HasValue && monthly.Value > 0m
+                                    ? SalesTargetPeriodMath.ForDay(monthly.Value, from, day, digits)
+                                    : null);
                         if (day == to) break;
                         day = day.AddDays(1);
                     }
