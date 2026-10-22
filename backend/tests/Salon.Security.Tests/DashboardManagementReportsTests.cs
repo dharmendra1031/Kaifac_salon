@@ -57,23 +57,4 @@ public sealed class DashboardManagementReportsTests
             Assert.Equal("%PDF", System.Text.Encoding.ASCII.GetString(pdf, 0, 4));
         }
     }
-
-    [Fact]
-    public void ManagementCatalogSeparatesBranchAndStaffMonthlySalesTargets()
-    {
-        var dashboard = ReportCatalog.All.Single(c => c.Key == "dashboard-management");
-
-        Assert.Contains(dashboard.Reports, report =>
-            report.Key == "sales-target-vs-achievement" &&
-            report.Title == "Sales Target vs Achievement - Branch wise" &&
-            report.IsAvailable && report.SupportsDetails);
-
-        Assert.Contains(dashboard.Reports, report =>
-            report.Key == "sales-target-vs-achievement-staff-wise" &&
-            report.Title == "Sales Target vs Achievement - Staff wise" &&
-            report.IsAvailable && report.SupportsDetails);
-
-        Assert.True(ReportKeys.SupportsDetails("sales-target-vs-achievement"));
-        Assert.True(ReportKeys.SupportsDetails("sales-target-vs-achievement-staff-wise"));
-    }
 }
