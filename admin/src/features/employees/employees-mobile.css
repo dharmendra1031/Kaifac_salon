@@ -200,3 +200,29 @@ select[aria-invalid='true'] {
     width: 100%;
   }
 }
+
+/* Employees-only Arabic mobile layout guard. */
+@media (max-width: 640px) {
+  [dir='rtl'] .employees-page .admin-filter-bar__controls {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .employees-page .admin-filter-bar__controls > * {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0 !important;
+  }
+
+  [dir='rtl'] .employees-page .admin-resource-editor,
+  [dir='rtl'] .employees-page .admin-resource-editor__index,
+  [dir='rtl'] .employees-page .admin-index__body,
+  [dir='rtl'] .employees-page .admin-index__body > .admin-index__row {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+}
