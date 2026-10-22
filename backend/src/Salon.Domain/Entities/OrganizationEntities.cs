@@ -71,6 +71,8 @@ public sealed class Branch : MasterEntity
     public required string Code { get; set; }
     public required string Name { get; set; }
     public int PosNo { get; set; } = 1;
+    // Independent monthly KWD revenue goal. Null means no branch target configured.
+    public decimal? MonthlySalesTarget { get; set; }
     public string? CoverImageUrl { get; set; }
     public string? GalleryImageUrlsJson { get; set; }
     public string? Phone { get; set; }
