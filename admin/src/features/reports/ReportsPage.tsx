@@ -1645,7 +1645,8 @@ export function ReportsPage() {
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * actualSum / targetSum) + '%';
                           }
-                          const wholeCount = ['Invoice Count', 'Invoices', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading);
+                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
+                            (targetReport && heading === 'Invoices');
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
