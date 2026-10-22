@@ -18,7 +18,8 @@ public static class DashboardStructuredPdf
         "branch-wise-sales-comparison", "daily-collection-report",
         "cash-card-knet-online-summary", "top-performing-branches",
         "top-performing-staff", "top-selling-services",
-        "branch-wise-profitability", "sales-target-vs-achievement"
+        "branch-wise-profitability", "sales-target-vs-achievement",
+        "sales-target-vs-achievement-staff-wise"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -113,14 +114,19 @@ public static class DashboardStructuredPdf
                 "Profit %" => 0.75m,
                 _ => 1m
             }).ToArray();
-        if (report.ReportKey == "sales-target-vs-achievement")
+        if (report.ReportKey is "sales-target-vs-achievement" or
+            "sales-target-vs-achievement-staff-wise")
             weights = first.HeadingsEnglish.Select(h => h switch
             {
-                "Branch Code" or "Staff Code" => 0.9m,
-                "Branch Name" => 1.9m,
-                "Staff Name" => 1.6m,
-                "Target Status" => 1.45m,
-                "Service Sales" => 1.2m,
+                "Date" => 0.9m,
+                "Branch Code" or "Staff Code" => 0.87m,
+                "Branch Name" => 2.1m,
+                "Staff Name" => 1.85m,
+                "Branches" => 1.15m,
+                "Service Qty" or "Invoices" => 0.75m,
+                "Target" or "Achieved" or "Balance" => 1.02m,
+                "Achievement %" => 1.05m,
+                "Target Status" or "Status" => 1.2m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -202,6 +208,15 @@ public static class DashboardStructuredPdf
         var isProfitability = report.ReportKey == "branch-wise-profitability";
         var missingProductCost = isProfitability && productCostIndex >= 0 &&
             rows.Any(r => r.Dashboard!.Cells[productCostIndex] == "N/A");
+        var isSalesTarget = report.ReportKey is "sales-target-vs-achievement" or
+            "sales-target-vs-achievement-staff-wise";
+        var targetIndex = Array.IndexOf(first.HeadingsEnglish, "Target");
+        var achievedIndex = Array.IndexOf(first.HeadingsEnglish, "Achieved");
+        var balanceIndex = Array.IndexOf(first.HeadingsEnglish, "Balance");
+        var targetPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Achievement %");
+        // Unknown goals must not be silently converted to zero in totals.
+        var someTargetsMissing = isSalesTarget && targetIndex >= 0 &&
+            rows.Any(r => !r.Dashboard!.Totals[targetIndex].HasValue);
         for (var i = firstNumericIndex; i < count; i++)
         {
             var unavailableField = missingProductCost &&
@@ -209,10 +224,19 @@ public static class DashboardStructuredPdf
             string expression;
             if (unavailableField)
                 expression = "=\"N/A\"";
-            else if (report.ReportKey == "sales-target-vs-achievement" &&
-                     first.HeadingsEnglish[i] == "Staff Target" &&
-                     rows.All(r => r.Dashboard!.Cells[i] == "Not set"))
-                expression = "=\"Not set\"";
+            else if (someTargetsMissing && (i == targetIndex ||
+                     i == balanceIndex || i == targetPercentIndex))
+                expression = "=\"N/A\"";
+            else if (isSalesTarget && i == targetPercentIndex &&
+                     achievedIndex >= 0 && targetIndex >= 0)
+            {
+                var totalTarget = "Sum(Fields!MgmtAmount" + targetIndex + ".Value)";
+                var totalAchieved = "Sum(Fields!MgmtAmount" + achievedIndex + ".Value)";
+                expression = "=IIF(" + totalTarget + " = 0, \"N/A\", " +
+                    "FormatNumber(100 * " + totalAchieved + " / " +
+                    "IIF(" + totalTarget + " = 0, 1, " + totalTarget +
+                    "), 2) & \"%\")";
+            }
             else if (isProfitability && i == profitPercentIndex &&
                      netSalesIndex >= 0 && profitIndex >= 0)
             {
@@ -338,7 +362,8 @@ public static class DashboardStructuredPdf
             "top-performing-staff" => "الموظفون الأعلى أداءً",
             "top-selling-services" => "الخدمات الأكثر مبيعاً",
             "branch-wise-profitability" => "الربحية حسب الفرع",
-            "sales-target-vs-achievement" => "مقارنة أهداف المبيعات بالإنجاز",
+            "sales-target-vs-achievement" => "أهداف المبيعات والإنجاز حسب الفرع",
+            "sales-target-vs-achievement-staff-wise" => "أهداف المبيعات والإنجاز حسب الموظف",
             _ => ""
         };
         var englishTitle = title;
@@ -378,7 +403,7 @@ public static class DashboardStructuredPdf
                 value = first.HeadingsEnglish[digitsIndex] is
                     "Invoice Count" or "Invoices" or
                     "Transactions" or "Records" or "Service Lines" or
-                    "Staff Count" or "Staff Target"
+                    "Staff Count" or "Service Qty"
                     ? "0" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));
         }
