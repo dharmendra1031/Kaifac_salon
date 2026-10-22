@@ -1617,20 +1617,15 @@ export function ReportsPage() {
                           const targetReport = ['sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise'].includes(reportKey);
                           const targetIndex = profitHeadings.indexOf('Target');
                           const achievedIndex = profitHeadings.indexOf('Achieved');
-                          const missingTarget = targetReport && targetIndex >= 0 &&
-                            (activeTabularReport?.rows ?? []).some((row) =>
-                              row.dashboard?.totals[targetIndex] == null);
-                          const unavailableTargetTotal = missingTarget &&
-                            ['Target', 'Balance', 'Achievement %'].includes(heading);
                           let targetPercentTotal: string | null = null;
-                          if (targetReport && heading === 'Achievement %' && !missingTarget) {
+                          if (targetReport && heading === 'Achievement %') {
                             const reportRows = activeTabularReport?.rows ?? [];
                             const targetSum = reportRows.reduce((sum, row) =>
                               sum + (row.dashboard?.totals[targetIndex] ?? 0), 0);
                             const actualSum = reportRows.reduce((sum, row) =>
                               sum + (row.dashboard?.totals[achievedIndex] ?? 0), 0);
                             targetPercentTotal = targetSum <= 0 || achievedIndex < 0
-                              ? 'N/A'
+                              ? '0%'
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * actualSum / targetSum) + '%';
                           }
@@ -1640,7 +1635,7 @@ export function ReportsPage() {
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{unavailableProfitTotal || unavailableTargetTotal ? 'N/A' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                              <strong>{unavailableProfitTotal ? 'N/A' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
                                 : new Intl.NumberFormat(numberLocale, {
                                   minimumFractionDigits: quantity ? 0 : decimals,
                                   maximumFractionDigits: quantity ? 3 : decimals,
