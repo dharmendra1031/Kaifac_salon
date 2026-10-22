@@ -1537,11 +1537,15 @@ export function ReportsPage() {
                       : 'Calculated Profit = Net Sales - Product Cost - Commission - Other Expenses. Other Expenses are currently 0 until expense records are connected; missing product cost shows N/A.'}
                   </p>
                 )}
-                {reportKey === 'sales-target-vs-achievement' && (
+                {['sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise'].includes(reportKey) && (
                   <p>
                     {locale === 'ar'
-                      ? 'مبيعات الخدمات مأخوذة من فواتير الخدمات المسندة للموظف الأساسي. هدف الموظف المسجل لا يحدد الفترة أو وحدة القياس، لذلك لا يتم عرض نسبة إنجاز غير دقيقة.'
-                      : 'Service sales come from posted invoice lines assigned to primary staff. Employee targets have no defined period or unit, so an unreliable achievement percentage is not shown.'}
+                      ? reportKey === 'sales-target-vs-achievement'
+                        ? 'هدف الفرع الشهري مستقل عن أهداف الموظفين. الإنجاز هو صافي مبيعات الفرع المسجلة، ويتم توزيع الهدف الشهري على أيام الفترة المختارة.'
+                        : 'هدف الموظف الشهري بالدينار الكويتي يُحسب مرة واحدة لكل موظف، والإنجاز هو مبيعات الخدمات المسندة إليه كموظف أساسي. الفترات الجزئية تُحسب بحسب أيام الشهر.'
+                      : reportKey === 'sales-target-vs-achievement'
+                        ? 'Independent branch monthly KWD target versus posted net branch sales. Targets are proportionally allocated for filtered dates; staff targets are not added.'
+                        : 'Saved monthly staff KWD target versus posted primary-assigned service sales. Each employee target is counted once across branches; partial dates are prorated.'}
                   </p>
                 )}
               </div>
@@ -1610,16 +1614,33 @@ export function ReportsPage() {
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * totalProfit / totalSales) + '%';
                           }
-                          const unsetTargetTotal = reportKey === 'sales-target-vs-achievement' &&
-                            heading === 'Staff Target' && (activeTabularReport?.rows ?? [])
-                              .every((row) => row.dashboard?.cells[cellIndex] === 'Not set');
-                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines', 'Staff Count', 'Staff Target'].includes(heading);
+                          const targetReport = ['sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise'].includes(reportKey);
+                          const targetIndex = profitHeadings.indexOf('Target');
+                          const achievedIndex = profitHeadings.indexOf('Achieved');
+                          const missingTarget = targetReport && targetIndex >= 0 &&
+                            (activeTabularReport?.rows ?? []).some((row) =>
+                              row.dashboard?.totals[targetIndex] == null);
+                          const unavailableTargetTotal = missingTarget &&
+                            ['Target', 'Balance', 'Achievement %'].includes(heading);
+                          let targetPercentTotal: string | null = null;
+                          if (targetReport && heading === 'Achievement %' && !missingTarget) {
+                            const reportRows = activeTabularReport?.rows ?? [];
+                            const targetSum = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[targetIndex] ?? 0), 0);
+                            const actualSum = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[achievedIndex] ?? 0), 0);
+                            targetPercentTotal = targetSum <= 0 || achievedIndex < 0
+                              ? 'N/A'
+                              : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
+                                .format(100 * actualSum / targetSum) + '%';
+                          }
+                          const wholeCount = ['Invoice Count', 'Invoices', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading);
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{unavailableProfitTotal ? 'N/A' : unsetTargetTotal ? 'Not set' : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                              <strong>{unavailableProfitTotal || unavailableTargetTotal ? 'N/A' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
                                 : new Intl.NumberFormat(numberLocale, {
                                   minimumFractionDigits: quantity ? 0 : decimals,
                                   maximumFractionDigits: quantity ? 3 : decimals,
@@ -1632,7 +1653,7 @@ export function ReportsPage() {
                 </table>
               </div>
             ) : categoryKey === 'dashboard-management' &&
-              ['branch-wise-profitability', 'sales-target-vs-achievement', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
+              ['branch-wise-profitability', 'sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
               hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">
