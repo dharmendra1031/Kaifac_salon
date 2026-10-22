@@ -22,6 +22,7 @@ public static class ReportKeys
         "new-customer-by-branch", "staff-wise-daily-collection",
         // Dashboard / Management only; Sales report contracts are unchanged.
         "branch-wise-profitability", "sales-target-vs-achievement",
+        "sales-target-vs-achievement-staff-wise",
         "expense-summary", "management-kpi-report"
     };
 
