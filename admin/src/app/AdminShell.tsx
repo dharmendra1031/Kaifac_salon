@@ -290,6 +290,7 @@ export function AdminShell() {
             <small>{t('Current branch')}</small>
             <SelectInput
               aria-label={t('Current branch')}
+              dir="auto"
               disabled={isSwitchingBranch || accessibleBranches.length <= 1}
               onChange={(event) => void handleBranchChange(event.target.value)}
               title={
@@ -305,6 +306,11 @@ export function AdminShell() {
                 </option>
               ))}
             </SelectInput>
+            {currentBranch && (
+              <span className="sidebar__branch-full-name" dir="auto">
+                {currentBranch.name} · {currentBranch.code}
+              </span>
+            )}
           </label>
           <span
             className={`status-dot ${isSwitchingBranch ? 'is-loading' : ''}`}

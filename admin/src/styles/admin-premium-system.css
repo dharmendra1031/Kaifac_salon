@@ -130,6 +130,12 @@ textarea {
   display: none !important;
 }
 
+/* Extra database branch label is only needed when the RTL mobile select
+   cannot fit a long English/Arabic name in one native select line. */
+.sidebar__branch-full-name {
+  display: none;
+}
+
 .sidebar__workspace {
   min-width: 0;
   margin: 16px 14px 8px !important;
@@ -1306,6 +1312,21 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
   }
 }
 
+/* Keep desktop search flexible so account actions never get squeezed offscreen. */
+@media (min-width: 1181px) and (max-width: 1380px) {
+  .admin-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+  }
+
+  .admin-topbar__search {
+    width: 100% !important;
+  }
+
+  .admin-topbar-user > span:last-child {
+    display: none !important;
+  }
+}
+
 @media (min-width: 901px) and (max-width: 1500px) {
   .inventory-line-row--order,
   .inventory-line-row--receipt,
@@ -1332,19 +1353,45 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
     display: inline-flex !important;
   }
 
-  .figma-admin-section-title,
-  .admin-topbar__trailing {
+  .figma-admin-section-title {
     display: none !important;
   }
 
+  /* Keep language and Sign out accessible on tablet/mobile. */
+  .admin-topbar__trailing {
+    display: flex !important;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 0 0 auto;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .admin-topbar-user > span:last-child {
+    display: none !important;
+  }
+
+  .admin-topbar .language-select {
+    flex: 0 0 86px;
+    min-width: 0;
+    width: 86px;
+  }
+
+  .admin-topbar .language-select select {
+    width: 100% !important;
+    min-width: 0;
+  }
+
   .admin-topbar {
-    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    gap: 8px !important;
     min-height: 64px !important;
     padding: 10px 12px !important;
   }
 
   .admin-topbar__search {
     width: 100% !important;
+    min-width: 0;
   }
 
   .dashboard-main {
@@ -1407,6 +1454,95 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
     --admin-content-gutter: 10px;
   }
 
+  /* Fix RTL navigation internals only; English and desktop grids keep their
+     existing rules. The company name and branch come from database records. */
+  [dir='rtl'] .sidebar__header {
+    height: auto !important;
+    min-height: 88px;
+    padding: 12px 10px !important;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  [dir='rtl'] .figma-admin-brand {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 0;
+    gap: 8px;
+    align-items: flex-start;
+  }
+
+  [dir='rtl'] .figma-admin-brand img:not([hidden]) {
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+  }
+
+  [dir='rtl'] .figma-admin-brand__text {
+    min-width: 0;
+    flex: 1 1 0;
+    width: 0;
+  }
+
+  [dir='rtl'] .figma-admin-brand__text strong {
+    white-space: normal;
+    text-overflow: clip;
+    overflow-wrap: anywhere;
+    font-size: 12px;
+  }
+
+  [dir='rtl'] .sidebar__close {
+    flex: 0 0 32px;
+    min-width: 32px;
+    padding: 5px !important;
+  }
+
+  [dir='rtl'] .sidebar__branch-selector .select-shell__control {
+    min-width: 0;
+    text-align: start;
+    font-size: 12px;
+  }
+
+  [dir='rtl'] .sidebar__branch-full-name {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    color: #dce5ed;
+    font-size: 11px;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    text-transform: none;
+  }
+
+  /* On phones, use a second row for search instead of hiding account actions. */
+  .admin-topbar {
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto;
+    row-gap: 6px !important;
+    padding: 8px 10px !important;
+  }
+
+  .admin-topbar__leading {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .admin-topbar__trailing {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .admin-topbar__search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 36px !important;
+  }
+
+  .admin-topbar-user {
+    display: none !important;
+  }
+
   .admin-filter-bar__controls > :is(.input-shell, .select-shell) {
     width: 100% !important;
     min-width: 0;
@@ -1432,6 +1568,39 @@ input:not(.input-shell__input):not(.employee-phone-input input):not(.phone-input
     .page-header__actions .button {
       flex: 1 1 0;
     }
+
+  /* Arabic titles and button labels take more space than English.
+     Keep dashboard actions and date filters inside the mobile viewport;
+     the existing English layout and all action handlers stay unchanged. */
+  [dir='rtl'] .live-dashboard .page-header__actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .live-dashboard .page-header__secondary-actions,
+  [dir='rtl'] .live-dashboard .page-header__actions :is(.button, .action-button) {
+    width: 100% !important;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .live-dashboard .admin-filter-bar__controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  [dir='rtl'] .live-dashboard .admin-filter-bar__controls > label,
+  [dir='rtl'] .live-dashboard .admin-filter-bar__controls :is(input[type='date'], select, .select-shell) {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
 
   .dashboard-kpis {
     grid-template-columns: 1fr !important;

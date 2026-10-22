@@ -185,14 +185,28 @@ public sealed partial class ReportService
         }
         else if (key is "daily-collection-report" or "cash-card-knet-online-summary")
         {
-            var payments = await _dbContext.InvoicePayments.AsNoTracking()
+            // A later refund belongs to its actual successful-payment day, not
+            // the original invoice day. Date boundaries use each branch's zone.
+            var branchZones = await _dbContext.Branches.AsNoTracking()
+                .Where(b => b.SalonId == salonId && ids.Contains(b.Id))
+                .Select(b => new { b.Id, TimeZoneId = b.Settings.TimeZoneId ?? b.TimeZoneId })
+                .ToArrayAsync(token);
+            var timeZones = branchZones.ToDictionary(
+                b => b.Id, b => TimeZoneInfo.FindSystemTimeZoneById(b.TimeZoneId));
+            var utcBounds = timeZones.Values
+                .Select(zone => ReportFinancialTime.UtcBounds(from, to, zone)).ToArray();
+            var earliestUtc = utcBounds.Min(bound => bound.StartUtc);
+            var latestUtcExclusive = utcBounds.Max(bound => bound.EndUtcExclusive);
+
+            // Successful transactions can belong to invoices that were voided
+            // later. Collection is a cash-flow ledger, not a posted-invoice sale.
+            var paymentEvents = await ReportFinancialTime.SucceededAsOf(
+                    _dbContext.InvoicePayments.AsNoTracking(), asOfUtc)
                 .Where(p => p.SalonId == salonId && ids.Contains(p.BranchId) &&
-                    p.Status == InvoicePaymentStatuses.Succeeded &&
                     p.CreatedAtUtc <= asOfUtc &&
-                    p.Invoice.Status == InvoiceStatuses.Posted &&
+                    p.SucceededAtUtc >= earliestUtc &&
+                    p.SucceededAtUtc < latestUtcExclusive &&
                     p.Invoice.CreatedAtUtc <= asOfUtc &&
-                    p.Invoice.LocalBusinessDate >= from &&
-                    p.Invoice.LocalBusinessDate <= to &&
                     (!filters.InvoiceId.HasValue || p.InvoiceId == filters.InvoiceId.Value) &&
                     (!filters.CustomerId.HasValue || p.Invoice.CustomerId == filters.CustomerId.Value) &&
                     (filters.PaymentMethodCode == null ||
@@ -200,12 +214,21 @@ public sealed partial class ReportService
                 .Select(p => new
                 {
                     p.Id, p.InvoiceId, p.BranchId,
-                    Date = p.Invoice.LocalBusinessDate,
+                    SucceededAtUtc = p.SucceededAtUtc!.Value,
                     p.Invoice.InvoiceNumber, p.Invoice.CashierNameSnapshot,
                     p.Invoice.CustomerNameSnapshot, p.Invoice.GuestName,
                     p.MethodCodeSnapshot, p.MethodNameSnapshot,
                     p.Amount, p.Direction
                 }).ToArrayAsync(token);
+            var payments = paymentEvents.Select(p => new
+            {
+                p.Id, p.InvoiceId, p.BranchId,
+                Date = ReportFinancialTime.LocalDate(p.SucceededAtUtc, timeZones[p.BranchId]),
+                p.InvoiceNumber, p.CashierNameSnapshot,
+                p.CustomerNameSnapshot, p.GuestName,
+                p.MethodCodeSnapshot, p.MethodNameSnapshot,
+                p.Amount, p.Direction
+            }).Where(p => p.Date >= from && p.Date <= to).ToArray();
             if (!details)
             {
                 var groups = key == "daily-collection-report"

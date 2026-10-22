@@ -290,6 +290,105 @@ function calendarMonth(value: string): { from: string; to: string } {
   return { from: `${month}-01`, to: `${month}-${String(lastDay).padStart(2, '0')}` };
 }
 
+// Report filters accept a typed DD/MM/YYYY date as well as the native calendar.
+// Keep the report API's YYYY-MM-DD format unchanged.
+function reportDateDisplay(iso: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+function reportDateIso(display: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(display.trim());
+  if (!match) return null;
+  const [, day, month, year] = match;
+  const parsed = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+  if (
+    parsed.getUTCFullYear() !== Number(year) ||
+    parsed.getUTCMonth() + 1 !== Number(month) ||
+    parsed.getUTCDate() !== Number(day)
+  ) return null;
+  return `${year}-${month}-${day}`;
+}
+
+function ReportDateField({
+  value,
+  label,
+  onChange,
+}: {
+  value: string;
+  label: string;
+  onChange: (iso: string) => void;
+}) {
+  const [typed, setTyped] = useState(() => reportDateDisplay(value));
+  const calendarRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setTyped(reportDateDisplay(value));
+  }, [value]);
+
+  return (
+    <span style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+      <InputControl
+        type="text"
+        className="date-input"
+        aria-label={`${label} (DD/MM/YYYY)`}
+        autoComplete="off"
+        inputMode="numeric"
+        maxLength={10}
+        placeholder="DD/MM/YYYY"
+        value={typed}
+        onChange={(event) => {
+          const next = event.target.value;
+          setTyped(next);
+          if (!next.trim()) onChange('');
+          else {
+            const iso = reportDateIso(next);
+            if (iso) onChange(iso);
+          }
+        }}
+        onBlur={() => {
+          // Don't leave an invalid typed date visible as an applied filter.
+          if (typed && !reportDateIso(typed)) setTyped(reportDateDisplay(value));
+        }}
+        style={{ flex: '1 1 0', minWidth: 0 }}
+      />
+      <span style={{ position: 'relative', flex: '0 0 auto' }}>
+        <ActionButton
+          type="button"
+          className="icon-button"
+          aria-label={`${label}: choose date from calendar`}
+          title={`${label}: calendar`}
+          onClick={() => {
+            const picker = calendarRef.current;
+            if (picker?.showPicker) picker.showPicker();
+            else picker?.focus();
+          }}
+        >
+          <Icon name="calendar" size={18} />
+        </ActionButton>
+        <input
+          ref={calendarRef}
+          type="date"
+          aria-label={`${label} native calendar`}
+          tabIndex={-1}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            width: 1,
+            height: 1,
+            opacity: 0,
+            pointerEvents: 'none',
+          }}
+        />
+      </span>
+    </span>
+  );
+}
+
 function emptyReportFilterOptions(): ReportFilterOptions {
   return {
     invoices: [],
@@ -1199,11 +1298,10 @@ export function ReportsPage() {
         <label className="reports-filter-control reports-filter-control--date">
           {/*//{t('From')}{' '}*/}
           {t(isSingleDateReport ? 'Date' : 'From')}{' '}
-          <InputControl
-            type="date"
+          <ReportDateField
+            label={t(isSingleDateReport ? 'Date' : 'From')}
             value={from}
-            onChange={(event) => {
-              const nextFrom = event.target.value;
+            onChange={(nextFrom) => {
               setFrom(nextFrom);
               setTabularReport(null);
               setPage(1);
@@ -1219,8 +1317,7 @@ export function ReportsPage() {
         {!isSingleDateReport && (
           <label className="reports-filter-control reports-filter-control--date">
             {t('To')}{' '}
-            <InputControl type="date" value={to} onChange={(event) => {
-              const nextTo = event.target.value;
+            <ReportDateField label={t('To')} value={to} onChange={(nextTo) => {
               setTo(nextTo);
               setTabularReport(null);
               setPage(1);
@@ -1436,8 +1533,19 @@ export function ReportsPage() {
                 {reportKey === 'branch-wise-profitability' && (
                   <p>
                     {locale === 'ar'
-                      ? 'صافي الربح ونسبته غير متاحين حتى تتوفر بيانات الرواتب وتكاليف الخدمات وجميع المصاريف التشغيلية. تظهر فقط التكاليف والعمولات المسجلة.'
-                      : 'Net Profit and Profit % are unavailable until payroll, service costs and other operating expenses are accounted for. Only recorded product costs and commissions are shown.'}
+                      ? 'الربح المحسوب = صافي المبيعات − تكلفة المنتجات − العمولات − المصاريف الأخرى. المصاريف الأخرى حالياً صفر حتى يتم ربط سجلاتها، وأي تكلفة منتج مفقودة تظهر كغير متاح.'
+                      : 'Calculated Profit = Net Sales - Product Cost - Commission - Other Expenses. Other Expenses are currently 0 until expense records are connected; missing product cost shows N/A.'}
+                  </p>
+                )}
+                {['sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise'].includes(reportKey) && (
+                  <p>
+                    {locale === 'ar'
+                      ? reportKey === 'sales-target-vs-achievement'
+                        ? 'هدف الفرع الشهري مستقل عن أهداف الموظفين. الإنجاز هو صافي مبيعات الفرع المسجلة، ويتم توزيع الهدف الشهري على أيام الفترة المختارة.'
+                        : 'هدف الموظف الشهري بالدينار الكويتي يُحسب مرة واحدة لكل موظف، والإنجاز هو مبيعات الخدمات المسندة إليه كموظف أساسي. الفترات الجزئية تُحسب بحسب أيام الشهر.'
+                      : reportKey === 'sales-target-vs-achievement'
+                        ? 'Independent branch monthly KWD target versus posted net branch sales. Targets are proportionally allocated for filtered dates; staff targets are not added.'
+                        : 'Saved monthly staff KWD target versus posted primary-assigned service sales. Each employee target is counted once across branches; partial dates are prorated.'}
                   </p>
                 )}
               </div>
@@ -1486,22 +1594,56 @@ export function ReportsPage() {
                             .map((row) => row.dashboard?.totals?.[cellIndex] ?? null)
                             .filter((value): value is number => value !== null);
                           const heading = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish[cellIndex] ?? '';
-                          const unavailableProfitTotal = reportKey === 'branch-wise-profitability' && (
-                            ['Other Expenses', 'Net Profit', 'Profit %'].includes(heading) ||
-                            (heading === 'Product Cost' && (activeTabularReport?.rows ?? [])
-                              .some((row) => row.dashboard?.cells[cellIndex] === 'N/A'))
-                          );
-                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines'].includes(heading);
+                          const profitHeadings = activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? [];
+                          const costIndex = profitHeadings.indexOf('Product Cost');
+                          const hasMissingProductCost = costIndex >= 0 && (activeTabularReport?.rows ?? [])
+                            .some((row) => row.dashboard?.cells[costIndex] === 'N/A');
+                          const unavailableProfitTotal = reportKey === 'branch-wise-profitability' &&
+                            hasMissingProductCost && ['Product Cost', 'Net Profit', 'Profit %'].includes(heading);
+                          let profitMarginTotal: string | null = null;
+                          if (reportKey === 'branch-wise-profitability' && heading === 'Profit %' && !unavailableProfitTotal) {
+                            const salesIndex = profitHeadings.indexOf('Net Sales');
+                            const profitIndex = profitHeadings.indexOf('Net Profit');
+                            const reportRows = activeTabularReport?.rows ?? [];
+                            const totalSales = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[salesIndex] ?? 0), 0);
+                            const totalProfit = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[profitIndex] ?? 0), 0);
+                            profitMarginTotal = totalSales === 0 || salesIndex < 0 || profitIndex < 0
+                              ? 'N/A'
+                              : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
+                                .format(100 * totalProfit / totalSales) + '%';
+                          }
+                          const targetReport = ['sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise'].includes(reportKey);
+                          const targetIndex = profitHeadings.indexOf('Target');
+                          const achievedIndex = profitHeadings.indexOf('Achieved');
+                          let targetPercentTotal: string | null = null;
+                          if (targetReport && heading === 'Achievement %') {
+                            const reportRows = activeTabularReport?.rows ?? [];
+                            const targetSum = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[targetIndex] ?? 0), 0);
+                            const actualSum = reportRows.reduce((sum, row) =>
+                              sum + (row.dashboard?.totals[achievedIndex] ?? 0), 0);
+                            targetPercentTotal = targetSum <= 0 || achievedIndex < 0
+                              ? '0%'
+                              : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
+                                .format(100 * actualSum / targetSum) + '%';
+                          }
+                          const wholeCount = ['Invoice Count', 'Invoices', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading);
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
+                          const sumValue = values.reduce((a, b) => a + b, 0);
+                          const numericTotal = new Intl.NumberFormat(numberLocale, {
+                            minimumFractionDigits: quantity ? 0 : decimals,
+                            maximumFractionDigits: quantity ? 3 : decimals,
+                          }).format(sumValue);
+                          const signedTotal = targetReport && heading === 'Difference' && sumValue > 0
+                            ? '+' + numericTotal : numericTotal;
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{unavailableProfitTotal ? 'N/A' : total === null || values.length === 0 ? '—'
-                                : new Intl.NumberFormat(numberLocale, {
-                                  minimumFractionDigits: quantity ? 0 : decimals,
-                                  maximumFractionDigits: quantity ? 3 : decimals,
-                                }).format(values.reduce((a, b) => a + b, 0))}</strong>
+                              <strong>{unavailableProfitTotal ? 'N/A' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                                : signedTotal}</strong>
                             </td>
                           );
                         })}
@@ -1510,7 +1652,7 @@ export function ReportsPage() {
                 </table>
               </div>
             ) : categoryKey === 'dashboard-management' &&
-              ['branch-wise-profitability', 'sales-target-vs-achievement', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
+              ['branch-wise-profitability', 'sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise', 'expense-summary', 'management-kpi-report'].includes(reportKey) &&
               hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">
