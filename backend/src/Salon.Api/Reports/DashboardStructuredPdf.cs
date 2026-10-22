@@ -214,6 +214,11 @@ public static class DashboardStructuredPdf
         var achievedIndex = Array.IndexOf(first.HeadingsEnglish, "Achieved");
         var differenceIndex = Array.IndexOf(first.HeadingsEnglish, "Difference");
         var targetPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Achievement %");
+        var statusIndex = Array.FindIndex(first.HeadingsEnglish,
+            h => h is "Status" or "Target Status");
+        var incompleteStaffScope = report.ReportKey == "sales-target-vs-achievement-staff-wise" &&
+            statusIndex >= 0 && rows.Any(r =>
+                r.Dashboard?.Cells[statusIndex] == "Scope mismatch");
         for (var i = firstNumericIndex; i < count; i++)
         {
             var unavailableField = missingProductCost &&
@@ -221,6 +226,9 @@ public static class DashboardStructuredPdf
             string expression;
             if (unavailableField)
                 expression = "=\"N/A\"";
+            else if (incompleteStaffScope &&
+                     (i == targetIndex || i == differenceIndex || i == targetPercentIndex))
+                expression = "=\"—\"";
             else if (isSalesTarget && i == differenceIndex)
             {
                 var differenceSum = "Sum(Fields!MgmtAmount" + i + ".Value)";
@@ -415,8 +423,9 @@ public static class DashboardStructuredPdf
                 value = first.HeadingsEnglish[digitsIndex] is
                     "Invoice Count" or "Invoices" or
                     "Transactions" or "Records" or "Service Lines" or
-                    "Staff Count" or "Service Qty"
-                    ? "0" : digits.ToString(CultureInfo.InvariantCulture);
+                    "Staff Count"
+                    ? "0" : first.HeadingsEnglish[digitsIndex] == "Service Qty"
+                        ? "3" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));
         }
         local.SetParameters(parameters);
