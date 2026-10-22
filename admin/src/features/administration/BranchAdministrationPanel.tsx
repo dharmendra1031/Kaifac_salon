@@ -41,6 +41,7 @@ const emptyDraft: BranchDraft = {
   code: '',
   name: '',
   posNo: 1,
+  monthlySalesTarget: null,
   coverImageUrl: '',
   galleryImageUrlsJson: null,
   phone: '',
@@ -59,6 +60,7 @@ const branchFieldIds = {
   code: 'branch-code',
   name: 'branch-name',
   posNo: 'branch-pos-no',
+  monthlySalesTarget: 'branch-monthly-sales-target',
   phone: 'branch-phone',
   email: 'branch-email',
   timeZoneId: 'branch-timezone',
@@ -83,7 +85,7 @@ export function BranchAdministrationPanel({
 }: BranchAdministrationPanelProps) {
   const navigate = useNavigate();
   const { session, signOut } = useAuth();
-  const { t } = useLocale();
+  const { t, locale } = useLocale();
   const [draft, setDraft] = useState<BranchDraft>(emptyDraft);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -102,6 +104,9 @@ export function BranchAdministrationPanel({
     Number.isInteger(draft.posNo) &&
     draft.posNo >= 1 &&
     draft.posNo <= 999999 &&
+    (draft.monthlySalesTarget == null ||
+      (Number.isFinite(draft.monthlySalesTarget) && draft.monthlySalesTarget >= 0 &&
+        Math.abs(draft.monthlySalesTarget * 1000 - Math.round(draft.monthlySalesTarget * 1000)) < 0.000001)) &&
     draft.timeZoneId.trim().length > 0 &&
     phoneLengthError(normalizedPhone, phoneRules) === null;
 
@@ -119,6 +124,7 @@ export function BranchAdministrationPanel({
       code: branch.code,
       name: branch.name,
       posNo: branch.posNo,
+      monthlySalesTarget: branch.monthlySalesTarget ?? null,
       coverImageUrl: branch.coverImageUrl ?? '',
       galleryImageUrlsJson: branch.galleryImageUrlsJson ?? null,
       phone: branch.phone ?? '',
@@ -158,6 +164,7 @@ export function BranchAdministrationPanel({
       code: draft.code.trim(),
       name: draft.name.trim(),
       posNo: draft.posNo,
+      monthlySalesTarget: draft.monthlySalesTarget ?? null,
       coverImageUrl: optionalText(draft.coverImageUrl),
       galleryImageUrlsJson: draft.galleryImageUrlsJson,
       phone: optionalText(draft.phone),
@@ -366,6 +373,19 @@ export function BranchAdministrationPanel({
                   value={Number.isNaN(draft.posNo) ? '' : draft.posNo}
                   onChange={(event) =>
                     setDraft({ ...draft, posNo: event.target.valueAsNumber })
+                  }
+                />
+              </Field>
+              <Field htmlFor="branch-monthly-sales-target" label={locale === 'ar' ? 'هدف المبيعات الشهري (د.ك)' : t('Monthly Sales Target (KWD)')} optional error={fieldError('monthlySalesTarget')}>
+                <TextInput
+                  id="branch-monthly-sales-target"
+                  type="number"
+                  inputMode="decimal"
+                  min={0}
+                  step={0.001}
+                  value={draft.monthlySalesTarget ?? ''}
+                  onChange={(event) =>
+                    setDraft({ ...draft, monthlySalesTarget: event.target.value === '' ? null : event.target.valueAsNumber })
                   }
                 />
               </Field>
