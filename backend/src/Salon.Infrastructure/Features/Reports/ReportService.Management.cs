@@ -242,17 +242,17 @@ public sealed partial class ReportService
 
             var english = details
                 ? new[] { "Date", "Branch Code(s)", "Staff Code", "Staff Name",
-                    "Service Qty", "Target", "Achieved", "Balance",
+                    "Service Qty", "Target", "Achieved", "Difference",
                     "Achievement %", "Target Status" }
                 : new[] { "Staff Code", "Staff Name", "Branch Code(s)",
-                    "Service Qty", "Target", "Achieved", "Balance",
+                    "Service Qty", "Target", "Achieved", "Difference",
                     "Achievement %", "Target Status" };
             var arabic = details
                 ? new[] { "التاريخ", "رموز الفروع", "رمز الموظف", "اسم الموظف",
-                    "كمية الخدمات", "الهدف", "المحقق", "المتبقي",
+                    "كمية الخدمات", "الهدف", "المحقق", "الفرق",
                     "نسبة الإنجاز", "حالة الهدف" }
                 : new[] { "رمز الموظف", "اسم الموظف", "رموز الفروع",
-                    "كمية الخدمات", "الهدف", "المحقق", "المتبقي",
+                    "كمية الخدمات", "الهدف", "المحقق", "الفرق",
                     "نسبة الإنجاز", "حالة الهدف" };
             var digits = Math.Clamp(branches[0].CurrencyDigits, 0, 4);
             string Money(decimal amount) =>
@@ -288,10 +288,10 @@ public sealed partial class ReportService
                         SalesTargetPeriodMath.Status(target, actual);
                     var cells = new[] { staffCode, staffName, branchesText,
                         Qty(qty), Money(target),
-                        Money(actual), Money(target - actual),
+                        Money(actual), SalesTargetPeriodMath.SalesDifferenceText(actual, target, digits),
                         Percent(percent), status };
                     decimal?[] totals = [null, null, null, qty,
-                        target, actual, target - actual,
+                        target, actual, SalesTargetPeriodMath.SalesDifference(actual, target),
                         null, null];
                     rows.Add(new TabularReportRowResult(
                         id.ToString(CultureInfo.InvariantCulture),
@@ -332,11 +332,11 @@ public sealed partial class ReportService
                             day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                             branchesWorked, staffCode, staffName, Qty(qty),
                             Money(dayTarget),
-                            Money(actual), Money(dayTarget - actual),
+                            Money(actual), SalesTargetPeriodMath.SalesDifferenceText(actual, dayTarget, digits),
                             Percent(percent), status };
                         decimal?[] totals = [null, null, null, null, qty,
                             dayTarget, actual,
-                            dayTarget - actual,
+                            SalesTargetPeriodMath.SalesDifference(actual, dayTarget),
                             null, null];
                         rows.Add(new TabularReportRowResult(
                             day.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
@@ -472,14 +472,14 @@ public sealed partial class ReportService
                 var digits = Math.Clamp(branch.CurrencyDigits, 0, 4);
                 var english = details
                     ? new[] { "Date", "Branch Code", "Branch Name", "Invoices",
-                        "Target", "Achieved", "Balance", "Achievement %", "Status" }
+                        "Target", "Achieved", "Difference", "Achievement %", "Status" }
                     : new[] { "Branch Code", "Branch Name", "Invoices",
-                        "Target", "Achieved", "Balance", "Achievement %", "Status" };
+                        "Target", "Achieved", "Difference", "Achievement %", "Status" };
                 var arabic = details
                     ? new[] { "التاريخ", "رمز الفرع", "اسم الفرع", "الفواتير",
-                        "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "الحالة" }
+                        "الهدف", "المحقق", "الفرق", "نسبة الإنجاز", "الحالة" }
                     : new[] { "رمز الفرع", "اسم الفرع", "الفواتير",
-                        "الهدف", "المحقق", "المتبقي", "نسبة الإنجاز", "الحالة" };
+                        "الهدف", "المحقق", "الفرق", "نسبة الإنجاز", "الحالة" };
                 decimal BranchTarget(DateOnly start, DateOnly end) =>
                     monthly.HasValue && monthly.Value > 0m
                         ? SalesTargetPeriodMath.ForPeriod(monthly.Value, start, end, digits)
@@ -498,14 +498,14 @@ public sealed partial class ReportService
                         invoices.ToString(CultureInfo.InvariantCulture),
                         Money(target),
                         Money(actual),
-                        Money(target - actual),
+                        SalesTargetPeriodMath.SalesDifferenceText(actual, target, digits),
                         Percent(percent), SalesTargetPeriodMath.Status(target, actual)]);
                     var totals = new List<decimal?>();
                     if (date.HasValue)
                         totals.Add(null);
                     totals.AddRange([null, null, invoices,
                         target, actual,
-                        target - actual,
+                        SalesTargetPeriodMath.SalesDifference(actual, target),
                         null, null]);
                     var key = date.HasValue
                         ? date.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
