@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { TabularReportRow } from '../reports/reportTypes';
 import { summarizeEmployeePerformance } from './employeePerformanceSummary.ts';
 
-function staffRow(key: string, name: string, quantity: number, netAmount: number): TabularReportRow {
+function staffRow(key, name, quantity, netAmount) {
   return {
     key, label: '', detail: '', count: 0, value: 0, secondaryValue: 0,
     dashboard: {
