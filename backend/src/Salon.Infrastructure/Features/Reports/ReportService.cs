@@ -142,7 +142,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                ((canonicalKey is "daily-sales" or "top-performing-staff") || item.IsPrimary) &&
+                (canonicalKey == "daily-sales" || canonicalKey == "top-performing-staff" || item.IsPrimary) &&
                 optionBranchIds.Contains(item.InvoiceLine.Invoice.BranchId) &&
                 item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
