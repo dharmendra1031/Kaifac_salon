@@ -36,3 +36,15 @@ test('keeps a zero-sale employee and ignores rows without a dashboard summary', 
   assert.equal(result.totalServices, 0);
   assert.equal(result.totalAmount, 0);
 });
+
+test('combines changed employee snapshots into one employee total', () => {
+  const result = summarizeEmployeePerformance([
+    staffRow('101', 'Amit', 2, 4.5),
+    staffRow('101', 'Amit Kumar', 3, 7.25),
+  ]);
+  assert.equal(result.employees.length, 1);
+  assert.equal(result.employees[0].services, 5);
+  assert.equal(result.employees[0].amount, 11.75);
+  assert.equal(result.totalServices, 5);
+  assert.equal(result.totalAmount, 11.75);
+});

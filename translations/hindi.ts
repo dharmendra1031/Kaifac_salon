@@ -17,6 +17,7 @@ const admin = new Map<string, string>([
   ['Total Services', 'कुल सेवाएँ'],
   ['Service Amount', 'सेवा राशि'],
   ['Data not found', 'डेटा नहीं मिला'],
+  ['Only services assigned to a primary employee are included.', 'केवल मुख्य कर्मचारी को सौंपी गई सेवाएँ शामिल हैं।'],
   ['Attendance', 'उपस्थिति'],
   ['Inventory', 'इन्वेंटरी'],
   ['Appointments', 'अपॉइंटमेंट'],

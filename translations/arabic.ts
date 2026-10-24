@@ -9,6 +9,7 @@ const admin = new Map<string, string>([
   ['Total Services', 'إجمالي الخدمات'],
   ['Service Amount', 'قيمة الخدمات'],
   ['Data not found', 'لا توجد بيانات'],
+  ['Only services assigned to a primary employee are included.', 'تُحتسب فقط الخدمات المسندة إلى الموظف الأساسي.'],
   ['Branch Service Prices', 'أسعار خدمات الفرع'],
   ['Salon Admin', 'إدارة الصالون'],
   ['Dashboard data by branch and date', 'بيانات لوحة المعلومات حسب الفرع والتاريخ'],

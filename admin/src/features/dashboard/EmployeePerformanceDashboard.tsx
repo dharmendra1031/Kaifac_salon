@@ -81,6 +81,7 @@ export function EmployeePerformanceDashboard() {
       </section>
       <section className="dashboard-panel">
         <header><h2>{t('Employee Performance')}</h2></header>
+        <p>{t('Only services assigned to a primary employee are included.')}</p>
         {loading ? <p>{t('Loading…')}</p> : !error && validRange && employees.length === 0 ? <p>{t('Data not found')}</p> : null}
         {!loading && !error && employees.length > 0 && (
           <div className="reports-page"><div className="reports-sales-table-wrap">
