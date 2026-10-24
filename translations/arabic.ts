@@ -5,6 +5,7 @@ const admin = new Map<string, string>([
   ['Search admin', 'بحث في الإدارة'],
   ['Employees', 'الموظفون'],
   ['Employee Performance', 'أداء الموظفين'],
+  ['Unit Amount', 'سعر الوحدة'],
   ['Employee Name', 'اسم الموظف'],
   ['Total Services', 'إجمالي الخدمات'],
   ['Service Amount', 'قيمة الخدمات'],
