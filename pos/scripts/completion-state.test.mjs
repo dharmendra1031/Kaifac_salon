@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ApiError } from '../src/shared/api/apiError.ts';
+import { ApiError } from '../src/shared/api/apiClient.ts';
 import {
   isSaleKeyConflict,
   isUncertainSaleCompletionError,

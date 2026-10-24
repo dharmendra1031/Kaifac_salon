@@ -74,6 +74,14 @@ const reportCategoryIcons: Record<string, IconName> = {
   'audit-security-reports': 'shield',
 };
 
+const arabicTargetStatuses: Record<string, string> = {
+  'Achieved': 'محقق',
+  'Below target': 'أقل من الهدف',
+  'Zero Target': 'الهدف صفر',
+  'Scope mismatch': 'نطاق الفروع غير مكتمل',
+  'Target below 1 unit': 'الهدف اليومي ضئيل',
+};
+
 function categoryIcon(key: string): IconName {
   return reportCategoryIcons[key] ?? 'reports';
 }
@@ -1541,10 +1549,10 @@ export function ReportsPage() {
                   <p>
                     {locale === 'ar'
                       ? reportKey === 'sales-target-vs-achievement'
-                        ? 'هدف الفرع الشهري مستقل عن أهداف الموظفين. الإنجاز هو صافي مبيعات الفرع المسجلة، ويتم توزيع الهدف الشهري على أيام الفترة المختارة.'
+                        ? 'الإنجاز هو صافي مبيعات الفرع المسجلة. لا يوجد هدف مخزن للفرع في قاعدة البيانات، لذلك يظهر الهدف صفراً دون أي تعديل على قاعدة البيانات.'
                         : 'هدف الموظف الشهري بالدينار الكويتي يُحسب مرة واحدة لكل موظف، والإنجاز هو مبيعات الخدمات المسندة إليه كموظف أساسي. الفترات الجزئية تُحسب بحسب أيام الشهر.'
                       : reportKey === 'sales-target-vs-achievement'
-                        ? 'Independent branch monthly KWD target versus posted net branch sales. Targets are proportionally allocated for filtered dates; staff targets are not added.'
+                        ? 'Actual posted branch net sales are shown. No saved branch target exists in the pre-migration database schema, so Target is zero; staff targets stay independent.'
                         : 'Saved monthly staff KWD target versus posted primary-assigned service sales. Each employee target is counted once across branches; partial dates are prorated.'}
                   </p>
                 )}
@@ -1575,9 +1583,14 @@ export function ReportsPage() {
                     {(activeTabularReport?.rows ?? []).map((row, index) => (
                       <tr key={row.key + ':' + index}>
                         <td>{formatCount((page - 1) * pageSize + index + 1)}</td>
-                        {(row.dashboard?.cells ?? []).map((cell, cellIndex) => (
-                          <td key={cellIndex}>{cell}</td>
-                        ))}
+                        {(row.dashboard?.cells ?? []).map((cell, cellIndex) => {
+                          const heading = row.dashboard?.headingsEnglish[cellIndex];
+                          const isTargetStatus = ['sales-target-vs-achievement',
+                            'sales-target-vs-achievement-staff-wise'].includes(reportKey) &&
+                            (heading === 'Status' || heading === 'Target Status');
+                          return <td key={cellIndex}>{locale === 'ar' && isTargetStatus
+                            ? (arabicTargetStatuses[cell] ?? cell) : cell}</td>;
+                        })}
                       </tr>
                     ))}
                   </tbody>
@@ -1615,6 +1628,9 @@ export function ReportsPage() {
                                 .format(100 * totalProfit / totalSales) + '%';
                           }
                           const targetReport = ['sales-target-vs-achievement', 'sales-target-vs-achievement-staff-wise'].includes(reportKey);
+                          const incompleteStaffScope = reportKey === 'sales-target-vs-achievement-staff-wise' &&
+                            (activeTabularReport?.rows ?? []).some((row) =>
+                              (row.dashboard?.cells ?? []).includes('Scope mismatch'));
                           const targetIndex = profitHeadings.indexOf('Target');
                           const achievedIndex = profitHeadings.indexOf('Achieved');
                           let targetPercentTotal: string | null = null;
@@ -1624,12 +1640,13 @@ export function ReportsPage() {
                               sum + (row.dashboard?.totals[targetIndex] ?? 0), 0);
                             const actualSum = reportRows.reduce((sum, row) =>
                               sum + (row.dashboard?.totals[achievedIndex] ?? 0), 0);
-                            targetPercentTotal = targetSum <= 0 || achievedIndex < 0
+                            targetPercentTotal = incompleteStaffScope ? '—' : targetSum <= 0 || achievedIndex < 0
                               ? '0%'
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * actualSum / targetSum) + '%';
                           }
-                          const wholeCount = ['Invoice Count', 'Invoices', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading);
+                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
+                            (targetReport && heading === 'Invoices');
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
                             (activeTabularReport?.currencyDecimalDigits ?? 3);
@@ -1642,7 +1659,8 @@ export function ReportsPage() {
                             ? '+' + numericTotal : numericTotal;
                           return (
                             <td key={cellIndex} className="number">
-                              <strong>{unavailableProfitTotal ? 'N/A' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                              <strong>{unavailableProfitTotal ? 'N/A' : incompleteStaffScope && ['Target', 'Difference'].includes(heading)
+                                ? '—' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
                                 : signedTotal}</strong>
                             </td>
                           );

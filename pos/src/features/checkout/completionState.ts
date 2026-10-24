@@ -1,4 +1,4 @@
-import { ApiError } from '../../shared/api/apiError.ts';
+import { ApiError } from '../../shared/api/apiClient';
 
 /**
  * Network/timeout and server-side 5xx responses can happen after the database commit.

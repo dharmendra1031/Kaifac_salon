@@ -19,7 +19,7 @@ export function EmployeeProfileForm({
   employeeDraft, setEmployeeDraft, options, mobileTouched,
   setMobileTouched, mobileError, fieldError,
 }: EmployeeProfileFormProps) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   return (
     <FormCard
       title={t(employeeDraft.id ? 'Edit employee' : 'Add employee')}
@@ -207,7 +207,7 @@ export function EmployeeProfileForm({
           />
         </label>
         <label className={fieldError('target') ? 'has-error' : ''} htmlFor="employee-target">
-          {locale === 'ar' ? 'هدف المبيعات الشهري (د.ك)' : 'Monthly Sales Target (KWD)'}
+          {t('Target')}
           <InputControl
             aria-invalid={Boolean(fieldError('target'))}
             id="employee-target"

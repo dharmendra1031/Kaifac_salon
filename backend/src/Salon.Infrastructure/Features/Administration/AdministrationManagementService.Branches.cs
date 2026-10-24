@@ -72,7 +72,6 @@ public sealed partial class AdministrationManagementService
                 Code = NormalizeCode(command.Code),
                 Name = NormalizeRequired(command.Name),
                 PosNo = command.PosNo,
-                MonthlySalesTarget = command.MonthlySalesTarget,
                 CoverImageUrl = NormalizeOptional(command.CoverImageUrl),
                 GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson),
                 Phone = NormalizeOptional(command.Phone),
@@ -169,7 +168,6 @@ public sealed partial class AdministrationManagementService
         branch.Code = NormalizeCode(command.Code);
         branch.Name = NormalizeRequired(command.Name);
         branch.PosNo = command.PosNo;
-        branch.MonthlySalesTarget = command.MonthlySalesTarget;
         branch.CoverImageUrl = NormalizeOptional(command.CoverImageUrl);
         branch.GalleryImageUrlsJson = NormalizeOptional(command.GalleryImageUrlsJson);
         branch.Phone = NormalizeOptional(command.Phone);

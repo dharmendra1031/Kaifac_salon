@@ -49,8 +49,7 @@ public sealed record AdministrationBranchResult(
     string? CountryCode,
     string TimeZoneId,
     bool IsActive,
-    long VersionNumber,
-    decimal? MonthlySalesTarget = null);
+    long VersionNumber);
 
 public sealed record AdministrationRoleResult(
     long Id,
@@ -167,8 +166,7 @@ public sealed record CreateAdministrationBranchCommand(
     string? Locality,
     string? AdministrativeArea,
     string? PostalCode,
-    string? TimeZoneId,
-    decimal? MonthlySalesTarget = null);
+    string? TimeZoneId);
 
 public sealed record UpdateAdministrationBranchCommand(
     long Id,
@@ -185,8 +183,7 @@ public sealed record UpdateAdministrationBranchCommand(
     string? AdministrativeArea,
     string? PostalCode,
     string? TimeZoneId,
-    long VersionNumber,
-    decimal? MonthlySalesTarget = null);
+    long VersionNumber);
 
 public sealed record ChangeAdministrationBranchStatusCommand(
     long Id,

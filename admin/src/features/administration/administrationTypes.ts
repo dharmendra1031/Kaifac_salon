@@ -13,7 +13,6 @@ export interface AdministrationBranch {
   code: string;
   name: string;
   posNo: number;
-  monthlySalesTarget?: number | null;
   coverImageUrl?: string | null;
   galleryImageUrlsJson?: string | null;
   phone?: string | null;

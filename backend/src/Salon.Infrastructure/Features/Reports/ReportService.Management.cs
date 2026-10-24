@@ -191,14 +191,6 @@ public sealed partial class ReportService
                 x.Lines, x.Quantity, x.Amount)).ToArray();
         }
 
-        var branchMonthlyTargets = await _dbContext.Branches.AsNoTracking()
-            .Where(b => b.SalonId == salonId && authorizedIds.Contains(b.Id) &&
-                reportKey == "sales-target-vs-achievement")
-            .Select(b => new { b.Id, b.MonthlySalesTarget })
-            .ToArrayAsync(token);
-        var branchTargetById = branchMonthlyTargets.ToDictionary(
-            x => x.Id, x => x.MonthlySalesTarget);
-
         var rows = new List<TabularReportRowResult>();
 
         TabularReportResult Complete()
@@ -229,7 +221,8 @@ public sealed partial class ReportService
             // this can occur for a multi-branch employee or limited role access.
             var allAssignments = await _dbContext.EmployeeBranchAssignments.AsNoTracking()
                 .Where(a => a.SalonId == salonId && staffIds.Contains(a.EmployeeId) &&
-                    a.IsActive && a.DeletedAtUtc == null)
+                    a.IsActive && a.DeletedAtUtc == null &&
+                    a.CreatedAtUtc <= asOfUtc)
                 .GroupBy(a => a.EmployeeId)
                 .Select(g => new { EmployeeId = g.Key, Count = g.Count() })
                 .ToArrayAsync(token);
@@ -274,24 +267,27 @@ public sealed partial class ReportService
                 var scopeIsComplete = staff is not null &&
                     fullAssignmentCounts.GetValueOrDefault(id) ==
                     targets.Count(x => x.EmployeeId == id);
-                decimal? PeriodTarget(DateOnly start, DateOnly end) =>
-                    !scopeIsComplete || monthly <= 0 ? null :
-                    SalesTargetPeriodMath.ForPeriod(monthly, start, end, digits);
-                var target = PeriodTarget(from, to) ?? 0m;
+                // A zero saved target is valid, even for a branch-filtered view.
+                // A positive salon-wide goal cannot be compared to only part of its branches.
+                var canCompareTarget = scopeIsComplete || (staff is not null && monthly <= 0);
+                var target = canCompareTarget
+                    ? SalesTargetPeriodMath.ForPeriod(monthly, from, to, digits) : 0m;
 
                 if (!details)
                 {
                     var actual = employeeSales.Sum(x => x.Amount);
                     var qty = employeeSales.Sum(x => x.Quantity);
                     var percent = SalesTargetPeriodMath.AchievementPercent(target, actual);
-                    var status = !scopeIsComplete ? "Scope mismatch" :
+                    var status = !canCompareTarget ? "Scope mismatch" :
                         SalesTargetPeriodMath.Status(target, actual);
                     var cells = new[] { staffCode, staffName, branchesText,
-                        Qty(qty), Money(target),
-                        Money(actual), SalesTargetPeriodMath.SalesDifferenceText(actual, target, digits),
-                        Percent(percent), status };
+                        Qty(qty), canCompareTarget ? Money(target) : "—",
+                        Money(actual), canCompareTarget
+                            ? SalesTargetPeriodMath.SalesDifferenceText(actual, target, digits) : "—",
+                        canCompareTarget ? Percent(percent) : "—", status };
                     decimal?[] totals = [null, null, null, qty,
-                        target, actual, SalesTargetPeriodMath.SalesDifference(actual, target),
+                        canCompareTarget ? target : null, actual,
+                        canCompareTarget ? SalesTargetPeriodMath.SalesDifference(actual, target) : null,
                         null, null];
                     rows.Add(new TabularReportRowResult(
                         id.ToString(CultureInfo.InvariantCulture),
@@ -315,8 +311,8 @@ public sealed partial class ReportService
                         }
                         var qty = daySales.Sum(x => x.Quantity);
                         var actual = daySales.Sum(x => x.Amount);
-                        var dayTarget = !scopeIsComplete || monthly <= 0 ? 0m
-                            : SalesTargetPeriodMath.ForDay(monthly, from, day, digits);
+                        var dayTarget = canCompareTarget
+                            ? SalesTargetPeriodMath.ForDay(monthly, from, day, digits) : 0m;
                         var branchesWorked = string.Join(", ",
                             daySales.Select(x => branches.First(b =>
                                 b.BranchId == x.BranchId).Code)
@@ -324,19 +320,20 @@ public sealed partial class ReportService
                         if (branchesWorked.Length == 0)
                             branchesWorked = branchesText; // Employee's assigned branches.
                         var percent = SalesTargetPeriodMath.AchievementPercent(dayTarget, actual);
-                        var status = !scopeIsComplete ? "Scope mismatch" :
+                        var status = !canCompareTarget ? "Scope mismatch" :
                             monthly <= 0 ? "Zero Target" :
                             dayTarget == 0m ? "Target below 1 unit" :
                             SalesTargetPeriodMath.Status(dayTarget, actual);
                         var cells = new[] {
                             day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                             branchesWorked, staffCode, staffName, Qty(qty),
-                            Money(dayTarget),
-                            Money(actual), SalesTargetPeriodMath.SalesDifferenceText(actual, dayTarget, digits),
-                            Percent(percent), status };
+                            canCompareTarget ? Money(dayTarget) : "—",
+                            Money(actual), canCompareTarget
+                                ? SalesTargetPeriodMath.SalesDifferenceText(actual, dayTarget, digits) : "—",
+                            canCompareTarget ? Percent(percent) : "—", status };
                         decimal?[] totals = [null, null, null, null, qty,
-                            dayTarget, actual,
-                            SalesTargetPeriodMath.SalesDifference(actual, dayTarget),
+                            canCompareTarget ? dayTarget : null, actual,
+                            canCompareTarget ? SalesTargetPeriodMath.SalesDifference(actual, dayTarget) : null,
                             null, null];
                         rows.Add(new TabularReportRowResult(
                             day.ToString("yyyyMMdd", CultureInfo.InvariantCulture) +
@@ -466,9 +463,8 @@ public sealed partial class ReportService
 
             if (reportKey == "sales-target-vs-achievement")
             {
-                // Each branch uses its own saved monthly sales goal.
-                // Staff targets are never added to (or substituted for) it.
-                var monthly = branchTargetById.GetValueOrDefault(branch.BranchId);
+                // The pre-migration branches table has no target column.
+                // Branch target is zero; staff targets stay independent.
                 var digits = Math.Clamp(branch.CurrencyDigits, 0, 4);
                 var english = details
                     ? new[] { "Date", "Branch Code", "Branch Name", "Invoices",
@@ -480,10 +476,6 @@ public sealed partial class ReportService
                         "الهدف", "المحقق", "الفرق", "نسبة الإنجاز", "الحالة" }
                     : new[] { "رمز الفرع", "اسم الفرع", "الفواتير",
                         "الهدف", "المحقق", "الفرق", "نسبة الإنجاز", "الحالة" };
-                decimal BranchTarget(DateOnly start, DateOnly end) =>
-                    monthly.HasValue && monthly.Value > 0m
-                        ? SalesTargetPeriodMath.ForPeriod(monthly.Value, start, end, digits)
-                        : 0m;
                 string Percent(decimal? value) =>
                     value.GetValueOrDefault().ToString("0.##", CultureInfo.InvariantCulture) + "%";
 
@@ -512,7 +504,7 @@ public sealed partial class ReportService
                           ":" + branch.BranchId.ToString("D12", CultureInfo.InvariantCulture)
                         : branch.BranchId.ToString("D12", CultureInfo.InvariantCulture);
                     rows.Add(new TabularReportRowResult(key, branch.Name,
-                        "Actual posted branch net sales; independent monthly KWD target.",
+                        "Actual posted branch net sales; no branch target configured (0 KWD).",
                         invoices, actual, target)
                     {
                         Dashboard = new DashboardRowColumns(english, arabic,
@@ -521,18 +513,15 @@ public sealed partial class ReportService
                 }
 
                 if (!details)
-                    AddBranchTargetRow(null, count, net, BranchTarget(from, to));
+                    AddBranchTargetRow(null, count, net, 0m);
                 else
                 {
                     for (var day = from; day <= to;)
                     {
                         var sale = branchSales.FirstOrDefault(x => x.Date == day);
                         if (SalesTargetPeriodMath.IncludeDailyDetail(
-                            sale?.Invoices ?? 0, monthly))
-                            AddBranchTargetRow(day, sale?.Invoices ?? 0, sale?.Net ?? 0m,
-                                monthly.HasValue && monthly.Value > 0m
-                                    ? SalesTargetPeriodMath.ForDay(monthly.Value, from, day, digits)
-                                    : 0m);
+                            sale?.Invoices ?? 0, 0m))
+                            AddBranchTargetRow(day, sale?.Invoices ?? 0, sale?.Net ?? 0m, 0m);
                         if (day == to) break;
                         day = day.AddDays(1);
                     }

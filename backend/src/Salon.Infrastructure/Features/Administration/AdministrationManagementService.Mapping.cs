@@ -28,8 +28,7 @@ public sealed partial class AdministrationManagementService
         item.CountryCode,
         item.TimeZoneId,
         item.IsActive,
-        item.VersionNumber,
-        item.MonthlySalesTarget);
+        item.VersionNumber);
 
     private static AdministrationRoleResult MapRole(Role item) => new(
         item.Id,
