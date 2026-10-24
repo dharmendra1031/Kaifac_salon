@@ -5,8 +5,8 @@ import { useLocale } from '../../app/LocaleProvider';
 import { AdminPage, FilterBar } from '../../shared/AdminSystem';
 import { businessDateValue } from '../../shared/businessDate';
 import { ActionButton, InlineAlert, SelectInput } from '../../shared/ui';
-import { getTabularReport } from '../reports/reportsApi';
-import type { TabularReport, TabularReportRow } from '../reports/reportTypes';
+import { getReportFilterOptions, getTabularReport } from '../reports/reportsApi';
+import type { ReportFilterOption, TabularReport, TabularReportRow } from '../reports/reportTypes';
 import { summarizeEmployeePerformance } from './employeePerformanceSummary';
 
 export function EmployeePerformanceDashboard() {
@@ -14,6 +14,9 @@ export function EmployeePerformanceDashboard() {
   const { locale, t } = useLocale();
   const user = session?.user;
   const [branchId, setBranchId] = useState(0);
+  const [employeeId, setEmployeeId] = useState(0);
+  const [employeeOptions, setEmployeeOptions] = useState<ReportFilterOption[]>([]);
+  const [employeeFilterError, setEmployeeFilterError] = useState('');
   const timeZone = user?.branches.find((branch) => branch.branchId === (branchId || user.currentBranchId))?.timeZoneId ?? 'UTC';
   const [from, setFrom] = useState(() => businessDateValue(timeZone));
   const [to, setTo] = useState(() => businessDateValue(timeZone));
@@ -26,6 +29,24 @@ export function EmployeePerformanceDashboard() {
     from <= to && Date.parse(to) - Date.parse(from) <= 366 * 86400000;
 
   useEffect(() => {
+    setEmployeeFilterError('');
+    if (!session || !validRange) { setEmployeeOptions([]); return; }
+    let active = true;
+    void getReportFilterOptions(
+      session.accessToken, 'top-performing-staff', from, to,
+      new Date().toISOString(), branchId || null,
+    ).then((options) => {
+      if (!active) return;
+      const employees = [...new Map(options.employees.map((item) => [item.value, item])).values()];
+      setEmployeeOptions(employees);
+      setEmployeeId((current) => current && !employees.some((item) => Number(item.value) === current) ? 0 : current);
+    }).catch((reason: unknown) => {
+      if (active) setEmployeeFilterError(reason instanceof Error ? reason.message : t('Unable to load report filters'));
+    });
+    return () => { active = false; };
+  }, [session, branchId, from, to, refresh, validRange, t]);
+
+  useEffect(() => {
     setRows([]);
     setReport(null);
     setError('');
@@ -34,7 +55,8 @@ export function EmployeePerformanceDashboard() {
     setLoading(true);
     const asOfUtc = new Date().toISOString();
     const loadPage = (page: number) => getTabularReport(
-      session.accessToken, 'top-performing-staff', from, to, asOfUtc, page, 100, 'summary', branchId || null,
+      session.accessToken, 'top-performing-staff', from, to, asOfUtc, page, 100, 'summary',
+      branchId || null, { employeeId: employeeId || null },
     );
     void loadPage(1).then(async (first) => {
       const pageCount = Math.ceil(first.totalCount / Math.max(1, first.pageSize));
@@ -47,7 +69,7 @@ export function EmployeePerformanceDashboard() {
       if (active) setError(reason instanceof Error ? reason.message : t('Unable to load reports'));
     }).finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, [session, branchId, from, to, refresh, validRange, t]);
+  }, [session, branchId, employeeId, from, to, refresh, validRange, t]);
 
   if (!session || !user) return null;
   const { employees, totalServices, totalAmount } = summarizeEmployeePerformance(rows);
@@ -66,15 +88,24 @@ export function EmployeePerformanceDashboard() {
     >
       <FilterBar summary={t('Dashboard data by branch and date')}>
         <label>{t('Branch')}
-          <SelectInput value={branchId} onChange={(event) => setBranchId(Number(event.target.value))}>
+          <SelectInput value={branchId} onChange={(event) => { setBranchId(Number(event.target.value)); setEmployeeId(0); }}>
             <option value={0}>{t('All branches')}</option>
             {user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name} · {branch.code}</option>)}
+          </SelectInput>
+        </label>
+        <label>{t('Employee')}
+          <SelectInput value={employeeId} onChange={(event) => setEmployeeId(Number(event.target.value))}>
+            <option value={0}>{t('All employees')}</option>
+            {employeeOptions.map((employee) => (
+              <option key={employee.value} value={employee.value}>{employee.label}</option>
+            ))}
           </SelectInput>
         </label>
         <label>{t('From')} <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
         <label>{t('To')} <input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
       </FilterBar>
       {!validRange && <InlineAlert title={t('Invalid date range')} message={t('Choose a start date on or before the end date, within 367 days.')} tone="error" />}
+      {employeeFilterError && <InlineAlert title={t('Unable to load report filters')} message={employeeFilterError} tone="error" />}
       {error && <InlineAlert title={t('Unable to load reports')} message={error} tone="error" />}
       <section className="dashboard-kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
         <article className="dashboard-kpi"><div><span>{t('Total Services')}</span><strong>{loading ? '…' : error || !validRange ? '—' : number(totalServices)}</strong></div></article>
