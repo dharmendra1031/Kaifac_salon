@@ -300,11 +300,14 @@ public sealed partial class ReportService
                         .OrderByDescending(g => g.Sum(x => lineById[x.InvoiceLineId].Quantity)))
                     {
                         var qty = g.Sum(x => lineById[x.InvoiceLineId].Quantity);
+                        var gross = g.Sum(x => lineById[x.InvoiceLineId].GrossAmount);
+                        var amount = g.Sum(x => lineById[x.InvoiceLineId].LineTotalAmount);
                         Add(g.Key.EmployeeId.ToString(),
-                            ["Employee Code", "Employee Name", "Total Service Quantity"],
-                            ["رمز الموظف", "اسم الموظف", "إجمالي كمية الخدمات"],
-                            [g.Key.EmployeeCodeSnapshot, g.Key.EmployeeNameEnglishSnapshot, Number(qty)],
-                            Totals(null, null, qty));
+                            ["Employee Code", "Employee Name", "Total Service Quantity", "Gross Sales", "Net Sales"],
+                            ["رمز الموظف", "اسم الموظف", "إجمالي كمية الخدمات", "إجمالي المبيعات", "صافي المبيعات"],
+                            [g.Key.EmployeeCodeSnapshot, g.Key.EmployeeNameEnglishSnapshot,
+                             Number(qty), Money(gross), Money(amount)],
+                            Totals(null, null, qty, gross, amount));
                     }
                 }
                 else
@@ -314,12 +317,17 @@ public sealed partial class ReportService
                         var l = lineById[s.InvoiceLineId];
                         var inv = invoiceById[l.InvoiceId];
                         Add(s.InvoiceLineId + ":" + s.EmployeeId,
-                            ["Date", "Employee Code", "Employee Name", "Service", "Invoice No.", "Customer", "Quantity"],
-                            ["التاريخ", "رمز الموظف", "اسم الموظف", "الخدمة", "رقم الفاتورة", "العميل", "الكمية"],
+                            ["Date", "Employee Code", "Employee Name", "Service", "Invoice No.", "Customer",
+                             "Quantity", "Unit Amount", "Gross Sales", "Net Sales"],
+                            ["التاريخ", "رمز الموظف", "اسم الموظف", "الخدمة", "رقم الفاتورة", "العميل",
+                             "الكمية", "سعر الوحدة", "إجمالي المبيعات", "صافي المبيعات"],
                             [Date(inv.Date), s.EmployeeCodeSnapshot, s.EmployeeNameEnglishSnapshot,
                              l.ItemNameEnglishSnapshot, inv.InvoiceNumber ?? inv.Id.ToString(),
-                             Customer(inv.CustomerNameSnapshot, inv.GuestName), Number(l.Quantity)],
-                            Totals(null, null, null, null, null, null, l.Quantity));
+                             Customer(inv.CustomerNameSnapshot, inv.GuestName), Number(l.Quantity),
+                             Money(l.ChargedUnitPriceSnapshot), Money(l.GrossAmount),
+                             Money(l.LineTotalAmount)],
+                            Totals(null, null, null, null, null, null, l.Quantity,
+                                null, l.GrossAmount, l.LineTotalAmount));
                     }
                 }
             }
