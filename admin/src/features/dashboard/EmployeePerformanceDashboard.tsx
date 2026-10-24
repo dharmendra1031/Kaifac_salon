@@ -13,8 +13,8 @@ export function EmployeePerformanceDashboard() {
   const { session } = useAuth();
   const { locale, t } = useLocale();
   const user = session?.user;
-  const [branchId, setBranchId] = useState(user?.currentBranchId ?? 0);
-  const timeZone = user?.branches.find((branch) => branch.branchId === branchId)?.timeZoneId ?? 'UTC';
+  const [branchId, setBranchId] = useState(0);
+  const timeZone = user?.branches.find((branch) => branch.branchId === (branchId || user.currentBranchId))?.timeZoneId ?? 'UTC';
   const [from, setFrom] = useState(() => businessDateValue(timeZone));
   const [to, setTo] = useState(() => businessDateValue(timeZone));
   const [refresh, setRefresh] = useState(0);
@@ -29,12 +29,12 @@ export function EmployeePerformanceDashboard() {
     setRows([]);
     setReport(null);
     setError('');
-    if (!session || !branchId || !validRange) { setLoading(false); return; }
+    if (!session || !validRange) { setLoading(false); return; }
     let active = true;
     setLoading(true);
     const asOfUtc = new Date().toISOString();
     const loadPage = (page: number) => getTabularReport(
-      session.accessToken, 'top-performing-staff', from, to, asOfUtc, page, 100, 'summary', branchId,
+      session.accessToken, 'top-performing-staff', from, to, asOfUtc, page, 100, 'summary', branchId || null,
     );
     void loadPage(1).then(async (first) => {
       const pageCount = Math.ceil(first.totalCount / Math.max(1, first.pageSize));
@@ -61,12 +61,13 @@ export function EmployeePerformanceDashboard() {
   return (
     <AdminPage
       title={t('Employee Performance')}
-      subtitle={`${user.branches.find((branch) => branch.branchId === branchId)?.name ?? ''} · ${from} – ${to}`}
+      subtitle={`${branchId === 0 ? t('All branches') : (user.branches.find((branch) => branch.branchId === branchId)?.name ?? '')} · ${from} – ${to}`}
       secondaryActions={<ActionButton variant="secondary" onClick={() => setRefresh((value) => value + 1)}>{t('Refresh')}</ActionButton>}
     >
       <FilterBar summary={t('Dashboard data by branch and date')}>
         <label>{t('Branch')}
           <SelectInput value={branchId} onChange={(event) => setBranchId(Number(event.target.value))}>
+            <option value={0}>{t('All branches')}</option>
             {user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name} · {branch.code}</option>)}
           </SelectInput>
         </label>
@@ -81,7 +82,6 @@ export function EmployeePerformanceDashboard() {
       </section>
       <section className="dashboard-panel">
         <header><h2>{t('Employee Performance')}</h2></header>
-        <p>{t('Only services assigned to a primary employee are included.')}</p>
         {loading ? <p>{t('Loading…')}</p> : !error && validRange && employees.length === 0 ? <p>{t('Data not found')}</p> : null}
         {!loading && !error && employees.length > 0 && (
           <div className="reports-page"><div className="reports-sales-table-wrap">
