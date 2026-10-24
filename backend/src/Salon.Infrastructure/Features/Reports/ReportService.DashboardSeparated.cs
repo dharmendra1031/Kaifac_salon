@@ -290,44 +290,97 @@ public sealed partial class ReportService
 
             if (key == "top-performing-staff")
             {
-                var staffLines = primaryStaff.Where(s => lineById.ContainsKey(s.InvoiceLineId) &&
-                    (!filters.EmployeeId.HasValue || s.EmployeeId == filters.EmployeeId.Value))
-                    .ToArray();
+                // Credit employees recorded on the invoice line, independent of
+                // Employee Service Master skill assignments. Other reports keep
+                // their existing primary-employee logic.
+                var invoiceEmployees = await _dbContext.InvoiceLineEmployees.AsNoTracking()
+                    .Where(e => e.SalonId == salonId &&
+                        invoiceIds.Contains(e.InvoiceId) &&
+                        e.CreatedAtUtc <= asOfUtc)
+                    .Select(e => new
+                    {
+                        e.InvoiceLineId, e.EmployeeId,
+                        e.EmployeeCodeSnapshot, e.EmployeeNameEnglishSnapshot,
+                        e.IsPrimary, e.ContributionMethod, e.ContributionValue
+                    }).ToArrayAsync(token);
+
+                var credited = new List<(long LineId, long EmployeeId,
+                    string Code, string Name, decimal Quantity, decimal Gross, decimal Net)>();
+
+                foreach (var group in invoiceEmployees
+                    .Where(e => lineById.ContainsKey(e.InvoiceLineId))
+                    .GroupBy(e => e.InvoiceLineId))
+                {
+                    var members = group.OrderByDescending(e => e.IsPrimary)
+                        .ThenBy(e => e.EmployeeId)
+                        .DistinctBy(e => e.EmployeeId).ToArray();
+                    var line = lineById[group.Key];
+                    var contributions = members.All(e =>
+                        e.ContributionMethod == AppointmentContributionMethods.Percentage &&
+                        e.ContributionValue.HasValue)
+                        ? members.Select(e => e.ContributionValue).ToArray()
+                        : members.Select(_ => (decimal?)null).ToArray();
+
+                    var quantities = EmployeePerformanceAttribution.Allocate(
+                        line.Quantity, contributions, 3);
+                    var grossAmounts = EmployeePerformanceAttribution.Allocate(
+                        line.GrossAmount, contributions, digits);
+                    var netAmounts = EmployeePerformanceAttribution.Allocate(
+                        line.LineTotalAmount, contributions, digits);
+
+                    for (var index = 0; index < members.Length; index++)
+                    {
+                        var employee = members[index];
+                        credited.Add((line.Id, employee.EmployeeId,
+                            employee.EmployeeCodeSnapshot, employee.EmployeeNameEnglishSnapshot,
+                            quantities[index], grossAmounts[index], netAmounts[index]));
+                    }
+                }
+
+                // Keep any invoice service with no employee record visible,
+                // but never guess an employee or assign it to the cashier.
+                var creditedLineIds = credited.Select(s => s.LineId).ToHashSet();
+                foreach (var line in serviceLines.Where(l => !creditedLineIds.Contains(l.Id)))
+                    credited.Add((line.Id, 0, "—", "Not assigned",
+                        line.Quantity, line.GrossAmount, line.LineTotalAmount));
+
+                var staffLines = credited
+                    .Where(s => !filters.EmployeeId.HasValue ||
+                        s.EmployeeId == filters.EmployeeId.Value).ToArray();
                 if (!details)
                 {
                     foreach (var g in staffLines.GroupBy(s => new
-                        { s.EmployeeId, s.EmployeeCodeSnapshot, s.EmployeeNameEnglishSnapshot })
-                        .OrderByDescending(g => g.Sum(x => lineById[x.InvoiceLineId].Quantity)))
+                        { s.EmployeeId, s.Code, s.Name })
+                        .OrderByDescending(g => g.Sum(x => x.Quantity)))
                     {
-                        var qty = g.Sum(x => lineById[x.InvoiceLineId].Quantity);
-                        var gross = g.Sum(x => lineById[x.InvoiceLineId].GrossAmount);
-                        var amount = g.Sum(x => lineById[x.InvoiceLineId].LineTotalAmount);
+                        var qty = g.Sum(x => x.Quantity);
+                        var gross = g.Sum(x => x.Gross);
+                        var amount = g.Sum(x => x.Net);
                         Add(g.Key.EmployeeId.ToString(),
                             ["Employee Code", "Employee Name", "Total Service Quantity", "Gross Sales", "Net Sales"],
                             ["رمز الموظف", "اسم الموظف", "إجمالي كمية الخدمات", "إجمالي المبيعات", "صافي المبيعات"],
-                            [g.Key.EmployeeCodeSnapshot, g.Key.EmployeeNameEnglishSnapshot,
+                            [g.Key.Code, g.Key.Name,
                              Number(qty), Money(gross), Money(amount)],
                             Totals(null, null, qty, gross, amount));
                     }
                 }
                 else
                 {
-                    foreach (var s in staffLines.OrderBy(s => invoiceById[lineById[s.InvoiceLineId].InvoiceId].Date))
+                    foreach (var s in staffLines.OrderBy(s => invoiceById[lineById[s.LineId].InvoiceId].Date))
                     {
-                        var l = lineById[s.InvoiceLineId];
+                        var l = lineById[s.LineId];
                         var inv = invoiceById[l.InvoiceId];
-                        Add(s.InvoiceLineId + ":" + s.EmployeeId,
+                        Add(s.LineId + ":" + s.EmployeeId,
                             ["Date", "Employee Code", "Employee Name", "Service", "Invoice No.", "Customer",
                              "Quantity", "Unit Amount", "Gross Sales", "Net Sales"],
                             ["التاريخ", "رمز الموظف", "اسم الموظف", "الخدمة", "رقم الفاتورة", "العميل",
                              "الكمية", "سعر الوحدة", "إجمالي المبيعات", "صافي المبيعات"],
-                            [Date(inv.Date), s.EmployeeCodeSnapshot, s.EmployeeNameEnglishSnapshot,
+                            [Date(inv.Date), s.Code, s.Name,
                              l.ItemNameEnglishSnapshot, inv.InvoiceNumber ?? inv.Id.ToString(),
-                             Customer(inv.CustomerNameSnapshot, inv.GuestName), Number(l.Quantity),
-                             Money(l.ChargedUnitPriceSnapshot), Money(l.GrossAmount),
-                             Money(l.LineTotalAmount)],
-                            Totals(null, null, null, null, null, null, l.Quantity,
-                                null, l.GrossAmount, l.LineTotalAmount));
+                             Customer(inv.CustomerNameSnapshot, inv.GuestName), Number(s.Quantity),
+                             Money(l.ChargedUnitPriceSnapshot), Money(s.Gross), Money(s.Net)],
+                            Totals(null, null, null, null, null, null, s.Quantity,
+                                null, s.Gross, s.Net));
                     }
                 }
             }
