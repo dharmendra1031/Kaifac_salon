@@ -16,6 +16,7 @@ export function EmployeePerformanceDashboard() {
   const [branchId, setBranchId] = useState(0);
   const [employeeId, setEmployeeId] = useState(0);
   const [employeeOptions, setEmployeeOptions] = useState<ReportFilterOption[]>([]);
+  const [selectedEmployeeOption, setSelectedEmployeeOption] = useState<ReportFilterOption | null>(null);
   const [employeeFilterError, setEmployeeFilterError] = useState('');
   const timeZone = user?.branches.find((branch) => branch.branchId === (branchId || user.currentBranchId))?.timeZoneId ?? 'UTC';
   const [from, setFrom] = useState(() => businessDateValue(timeZone));
@@ -39,7 +40,6 @@ export function EmployeePerformanceDashboard() {
       if (!active) return;
       const employees = [...new Map(options.employees.map((item) => [item.value, item])).values()];
       setEmployeeOptions(employees);
-      setEmployeeId((current) => current && !employees.some((item) => Number(item.value) === current) ? 0 : current);
     }).catch((reason: unknown) => {
       if (active) setEmployeeFilterError(reason instanceof Error ? reason.message : t('Unable to load report filters'));
     });
@@ -88,14 +88,21 @@ export function EmployeePerformanceDashboard() {
     >
       <FilterBar summary={t('Dashboard data by branch and date')}>
         <label>{t('Branch')}
-          <SelectInput value={branchId} onChange={(event) => { setBranchId(Number(event.target.value)); setEmployeeId(0); }}>
+          <SelectInput value={branchId} onChange={(event) => { setBranchId(Number(event.target.value)); setEmployeeId(0); setSelectedEmployeeOption(null); }}>
             <option value={0}>{t('All branches')}</option>
             {user.branches.map((branch) => <option key={branch.branchId} value={branch.branchId}>{branch.name} · {branch.code}</option>)}
           </SelectInput>
         </label>
         <label>{t('Employee')}
-          <SelectInput value={employeeId} onChange={(event) => setEmployeeId(Number(event.target.value))}>
+          <SelectInput value={employeeId} onChange={(event) => {
+            const id = Number(event.target.value);
+            setEmployeeId(id);
+            setSelectedEmployeeOption(employeeOptions.find((item) => Number(item.value) === id) ?? null);
+          }}>
             <option value={0}>{t('All employees')}</option>
+            {selectedEmployeeOption && employeeId !== 0 &&
+              !employeeOptions.some((item) => Number(item.value) === employeeId) &&
+              <option value={employeeId}>{selectedEmployeeOption.label}</option>}
             {employeeOptions.map((employee) => (
               <option key={employee.value} value={employee.value}>{employee.label}</option>
             ))}
