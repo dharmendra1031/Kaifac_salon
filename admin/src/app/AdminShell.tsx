@@ -25,6 +25,7 @@ const navigationSections: NavigationSection[] = [
     label: 'Workspace',
     items: [
       { label: 'Dashboard', icon: 'dashboard', path: '/dashboard' },
+      { label: 'Employee Performance', icon: 'user', path: '/employee-performance', requiredPermission: 'reports.view' },
       {
         label: 'Services',
         icon: 'services',

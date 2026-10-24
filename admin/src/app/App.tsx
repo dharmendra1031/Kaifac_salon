@@ -42,6 +42,11 @@ const DashboardPage = lazy(() =>
     default: module.DashboardPage,
   })),
 );
+const EmployeePerformanceDashboard = lazy(() =>
+  import('../features/dashboard/EmployeePerformanceDashboard').then((module) => ({
+    default: module.EmployeePerformanceDashboard,
+  })),
+);
 const EmployeesPage = lazy(() =>
   import('../features/employees/EmployeesPage').then((module) => ({
     default: module.EmployeesPage,
@@ -101,6 +106,14 @@ export function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardPage />} />
+            <Route
+              path="/employee-performance"
+              element={
+                <PermissionRoute required={['reports.view']}>
+                  <EmployeePerformanceDashboard />
+                </PermissionRoute>
+              }
+            />
             <Route
               path="/services"
               element={
