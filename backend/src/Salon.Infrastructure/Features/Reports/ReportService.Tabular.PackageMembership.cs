@@ -24,6 +24,7 @@ public sealed partial class ReportService
         var hasActiveSalesFilters = context.HasActiveSalesFilters;
         var matchingSalesInvoiceIds = context.MatchingSalesInvoiceIds;
         var serviceFilterId = context.ServiceFilterId;
+        var matchingServiceLineIds = MatchingServiceLineIds(serviceFilterId.GetValueOrDefault());
         var employeeFilterId = context.EmployeeFilterId;
         var productFilterId = context.ProductFilterId;
         var appointments = context.Appointments;
@@ -679,7 +680,7 @@ public sealed partial class ReportService
                     .GroupBy(item => item.TransactionType);
                 totalCount = await loyaltyActivityQuery.CountAsync(token); rows = await loyaltyActivityQuery.OrderByDescending(group => group.Count()).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key, group.Key, "Loyalty transactions", group.Count(), group.Sum(item => item.PointsDelta), 0)).ToArrayAsync(token); break;
             case "employee-sales":
-                var employeeSalesQuery = _dbContext.InvoiceLineEmployees.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.LineType == InvoiceLineTypes.Service && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value))
+                var employeeSalesQuery = _dbContext.InvoiceLineEmployees.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.IsPrimary && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.LineType == InvoiceLineTypes.Service && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.InvoiceLineId)))
                     .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
                 totalCount = await employeeSalesQuery.CountAsync(token); rows = await employeeSalesQuery.OrderByDescending(group => group.Sum(item => item.InvoiceLine.LineTotalAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.EmployeeCodeSnapshot, group.Key.EmployeeNameEnglishSnapshot, "Primary service sales", group.Count(), group.Sum(item => item.InvoiceLine.LineTotalAmount), 0)).ToArrayAsync(token); break;
             case "staff-customer-count":

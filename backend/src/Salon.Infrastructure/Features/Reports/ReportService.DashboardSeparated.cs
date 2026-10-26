@@ -271,12 +271,13 @@ public sealed partial class ReportService
         }
         else if (key is "top-performing-staff" or "top-selling-services")
         {
+            var matchingServiceLineIds = MatchingServiceLineIds(filters.ServiceId.GetValueOrDefault());
             var serviceLines = await _dbContext.InvoiceLines.AsNoTracking()
                 .Where(l => l.SalonId == salonId &&
                     invoiceIds.Contains(l.InvoiceId) &&
                     l.LineType == InvoiceLineTypes.Service &&
                     l.CreatedAtUtc <= asOfUtc &&
-                    (!filters.ServiceId.HasValue || l.ServiceId == filters.ServiceId.Value))
+                    (!filters.ServiceId.HasValue || matchingServiceLineIds.Contains(l.Id)))
                 .Select(l => new
                 {
                     l.Id, l.InvoiceId, l.ServiceId, l.ItemCodeSnapshot,

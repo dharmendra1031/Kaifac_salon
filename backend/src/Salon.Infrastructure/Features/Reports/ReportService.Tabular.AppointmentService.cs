@@ -24,6 +24,7 @@ public sealed partial class ReportService
         var hasActiveSalesFilters = context.HasActiveSalesFilters;
         var matchingSalesInvoiceIds = context.MatchingSalesInvoiceIds;
         var serviceFilterId = context.ServiceFilterId;
+        var matchingServiceLineIds = MatchingServiceLineIds(serviceFilterId.GetValueOrDefault());
         var employeeFilterId = context.EmployeeFilterId;
         var productFilterId = context.ProductFilterId;
         var appointments = context.Appointments;
@@ -431,7 +432,7 @@ public sealed partial class ReportService
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Service &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!serviceFilterId.HasValue || item.ServiceId == serviceFilterId.Value) && (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(emp => emp.InvoiceLineId == item.Id && emp.IsPrimary && emp.EmployeeId == employeeFilterId.Value)))
+                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.Id)) && (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(emp => emp.InvoiceLineId == item.Id && emp.IsPrimary && emp.EmployeeId == employeeFilterId.Value)))
                         .GroupBy(item => new
                         {
                             item.ItemCodeSnapshot,

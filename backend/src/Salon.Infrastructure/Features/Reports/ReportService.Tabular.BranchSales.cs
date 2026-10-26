@@ -24,6 +24,7 @@ public sealed partial class ReportService
         var hasActiveSalesFilters = context.HasActiveSalesFilters;
         var matchingSalesInvoiceIds = context.MatchingSalesInvoiceIds;
         var serviceFilterId = context.ServiceFilterId;
+        var matchingServiceLineIds = MatchingServiceLineIds(serviceFilterId.GetValueOrDefault());
         var employeeFilterId = context.EmployeeFilterId;
         var productFilterId = context.ProductFilterId;
         var appointments = context.Appointments;
@@ -1150,7 +1151,7 @@ public sealed partial class ReportService
                 var dailyPage = await dailyGroups.Select(group => new { Date = group.Key, Count = group.Count(), Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount), Refunds = group.Sum(item => item.RefundedAmount) }).OrderBy(item => item.Date).Skip(skip).Take(pageSize).ToArrayAsync(token);
                 rows = dailyPage.Select(item => new TabularReportRowResult(item.Date.ToString("dd/MM/yyyy"), item.Date.ToString("dd/MM/yyyy"), "Daily sales", item.Count, item.Net, item.Refunds)).ToArray(); break;
             case "tax-summary":
-                var taxPageGroups = _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value))
+                var taxPageGroups = _dbContext.InvoiceLineTaxComponents.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc && item.InvoiceLine.Invoice.BranchId == branch.BranchId && item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted && item.InvoiceLine.Invoice.LocalBusinessDate >= from && item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.InvoiceLineId)) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value))
                     .GroupBy(item => new { item.ComponentCodeSnapshot, item.ComponentNameEnglishSnapshot, item.TaxRatePercentage });
                 totalCount = await taxPageGroups.CountAsync(token);
                 rows = await taxPageGroups.OrderBy(group => group.Key.ComponentCodeSnapshot).ThenBy(group => group.Key.TaxRatePercentage).Skip(skip).Take(pageSize)

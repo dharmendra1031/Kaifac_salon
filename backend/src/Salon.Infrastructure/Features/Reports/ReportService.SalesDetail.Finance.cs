@@ -24,6 +24,7 @@ public sealed partial class ReportService
         var hasActiveSalesFilters = context.HasActiveSalesFilters;
         var matchingSalesInvoiceIds = context.MatchingSalesInvoiceIds;
         var serviceFilterId = context.ServiceFilterId;
+        var matchingServiceLineIds = MatchingServiceLineIds(serviceFilterId.GetValueOrDefault());
         var employeeFilterId = context.EmployeeFilterId;
         var productFilterId = context.ProductFilterId;
         TabularReportRowResult[] rows;
@@ -350,7 +351,7 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value));
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceLine.InvoiceId)) && (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.InvoiceLineId)) && (!productFilterId.HasValue || item.InvoiceLine.ProductId == productFilterId.Value));
 
                     totalCount = await taxLines.CountAsync(token);
 

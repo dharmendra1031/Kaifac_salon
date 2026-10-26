@@ -171,9 +171,10 @@ public sealed partial class ReportService
         var matchingSalesInvoiceIds = MatchingSalesInvoiceIds(filters);
         var hasLineSelection = filters.ServiceId.HasValue ||
             filters.EmployeeId.HasValue || filters.ProductId.HasValue;
+        var matchingServiceLineIds = MatchingServiceLineIds(filters.ServiceId.GetValueOrDefault());
         var selectedLines = _dbContext.InvoiceLines.AsNoTracking()
             .Where(line =>
-                (!filters.ServiceId.HasValue || line.ServiceId == filters.ServiceId.Value) &&
+                (!filters.ServiceId.HasValue || matchingServiceLineIds.Contains(line.Id)) &&
                 (!filters.ProductId.HasValue || line.ProductId == filters.ProductId.Value) &&
                 (!filters.EmployeeId.HasValue || _dbContext.InvoiceLineEmployees.Any(employee =>
                     employee.InvoiceLineId == line.Id &&

@@ -838,6 +838,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         var selectedInvoiceId = salesFilters?.InvoiceId;
         var selectedEmployeeId = salesFilters?.EmployeeId;
         var selectedServiceId = salesFilters?.ServiceId;
+        var matchingServiceLineIds = MatchingServiceLineIds(selectedServiceId.GetValueOrDefault());
         var employeeRows = await _dbContext.InvoiceLineEmployees
             .AsNoTracking()
             .Where(item =>
@@ -854,7 +855,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .Where(item =>
                 (!selectedInvoiceId.HasValue || item.InvoiceId == selectedInvoiceId.Value) &&
                 (!selectedEmployeeId.HasValue || item.EmployeeId == selectedEmployeeId.Value) &&
-                (!selectedServiceId.HasValue || item.InvoiceLine.ServiceId == selectedServiceId.Value))
+                (!selectedServiceId.HasValue || matchingServiceLineIds.Contains(item.InvoiceLineId)))
             .Select(item => new
             {
                 item.InvoiceLine.ItemCodeSnapshot,
@@ -952,6 +953,20 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                     .Where(name => !string.IsNullOrWhiteSpace(name))));
     }
 
+    // New branch service codes retain the old service ID for historical invoice filtering.
+    private IQueryable<long> MatchingServiceLineIds(long serviceId)
+    {
+        return _dbContext.InvoiceLines.AsNoTracking()
+            .Where(line => line.ServiceId == serviceId ||
+                (line.ServiceId.HasValue && _dbContext.Services.Any(service =>
+                    service.SalonId == line.SalonId &&
+                    ((service.Id == serviceId && service.Code ==
+                      "BS" + line.Invoice.BranchId.ToString() + "-S" + line.ServiceId.Value.ToString()) ||
+                     (service.Id == line.ServiceId.Value && service.Code ==
+                      "BS" + line.Invoice.BranchId.ToString() + "-S" + serviceId.ToString())))))
+            .Select(line => line.Id);
+    }
+
     // Only read/report filtering; original invoices, services and payments are never modified.
     private IQueryable<long> MatchingSalesInvoiceIds(ReportFilterSelection filters)
     {
@@ -961,8 +976,11 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         if (filters.CustomerId is long customerId)
             invoices = invoices.Where(item => item.CustomerId == customerId);
         if (filters.ServiceId is long serviceId)
+        {
+            var matchingServiceLineIds = MatchingServiceLineIds(serviceId);
             invoices = invoices.Where(item => _dbContext.InvoiceLines.Any(line =>
-                line.InvoiceId == item.Id && line.ServiceId == serviceId));
+                line.InvoiceId == item.Id && matchingServiceLineIds.Contains(line.Id)));
+        }
         if (filters.ProductId is long productId)
             invoices = invoices.Where(item => _dbContext.InvoiceLines.Any(line =>
                 line.InvoiceId == item.Id && line.ProductId == productId));

@@ -62,9 +62,10 @@ public sealed partial class ReportService
             .Select(item => new ReportFilterOption(item.ServiceId!.Value.ToString(),
                 item.ItemNameEnglishSnapshot)).ToArrayAsync(token);
 
+        var matchingServiceLineIds = MatchingServiceLineIds(serviceId.GetValueOrDefault());
         var filtered = baseQuery.Where(item =>
             (!employeeId.HasValue || item.EmployeeId == employeeId.Value) &&
-            (!serviceId.HasValue || item.InvoiceLine.ServiceId == serviceId.Value));
+            (!serviceId.HasValue || matchingServiceLineIds.Contains(item.InvoiceLineId)));
         var summarySource = from item in filtered
             join line in _dbContext.InvoiceLines.AsNoTracking()
                 on new { Id = item.InvoiceLineId, item.SalonId, item.InvoiceId }

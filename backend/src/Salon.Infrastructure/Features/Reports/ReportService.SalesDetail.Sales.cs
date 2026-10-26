@@ -85,6 +85,7 @@ public sealed partial class ReportService
         var hasActiveSalesFilters = context.HasActiveSalesFilters;
         var matchingSalesInvoiceIds = context.MatchingSalesInvoiceIds;
         var serviceFilterId = context.ServiceFilterId;
+        var matchingServiceLineIds = MatchingServiceLineIds(serviceFilterId.GetValueOrDefault());
         var employeeFilterId = context.EmployeeFilterId;
         var productFilterId = context.ProductFilterId;
         TabularReportRowResult[] rows;
@@ -115,7 +116,7 @@ public sealed partial class ReportService
                         .Where(item =>
                             (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) &&
                             (!filters.InvoiceId.HasValue || item.InvoiceId == filters.InvoiceId.Value) &&
-                            (!serviceFilterId.HasValue || item.ServiceId == serviceFilterId.Value) &&
+                            (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.Id)) &&
                             (!productFilterId.HasValue || item.ProductId == productFilterId.Value) &&
                             (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(employee =>
                                 employee.InvoiceLineId == item.Id &&
@@ -600,7 +601,7 @@ public sealed partial class ReportService
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.LineType == InvoiceLineTypes.Service &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!serviceFilterId.HasValue || item.ServiceId == serviceFilterId.Value) && (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(emp => emp.InvoiceLineId == item.Id && emp.IsPrimary && emp.EmployeeId == employeeFilterId.Value)));
+                            item.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.Id)) && (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(emp => emp.InvoiceLineId == item.Id && emp.IsPrimary && emp.EmployeeId == employeeFilterId.Value)));
 
                     totalCount = await serviceLines.CountAsync(token);
 
@@ -709,7 +710,7 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || item.InvoiceLine.ServiceId == serviceFilterId.Value));
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to).Where(item => (!hasActiveSalesFilters || matchingSalesInvoiceIds.Contains(item.InvoiceId)) && (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value) && (!serviceFilterId.HasValue || matchingServiceLineIds.Contains(item.InvoiceLineId)));
 
                     totalCount = await staffServiceLines.CountAsync(token);
 
