@@ -62,8 +62,7 @@ public sealed partial class ReportService
                 LineCount = g.Count(),
                 Net = g.Sum(e => e.InvoiceLine.LineTotalAmount),
                 Discount = g.Sum(e => e.InvoiceLine.LineAdjustmentAmount +
-                    e.InvoiceLine.AllocatedInvoiceAdjustmentAmount),
-                Sales = g.Sum(e => e.InvoiceLine.GrossAmount)
+                    e.InvoiceLine.AllocatedInvoiceAdjustmentAmount)
             });
             var ordered = reportKey == "staff-performance-ranking"
                 ? groupedData.OrderByDescending(g => g.Net).ThenBy(g => g.Name)
@@ -77,12 +76,12 @@ public sealed partial class ReportService
                 {
                     Dashboard = new DashboardRowColumns(
                         ["Employee Name", "Branch Name", "Total Services",
-                         "Net Sales", "Discount", "Sales"],
+                         "Net Sales", "Discount"],
                         ["اسم الموظف", "اسم الفرع", "إجمالي الخدمات",
-                         "صافي المبيعات", "الخصم", "المبيعات"],
+                         "صافي المبيعات", "الخصم"],
                         [item.Name, Branch(item.BranchId), Quantity(item.Services),
-                         Money(item.Net), Money(item.Discount), Money(item.Sales)],
-                        [null, null, item.Services, item.Net, item.Discount, item.Sales])
+                         Money(item.Net), Money(item.Discount)],
+                        [null, null, item.Services, item.Net, item.Discount])
                 });
         }
         else
@@ -124,13 +123,13 @@ public sealed partial class ReportService
                     1, item.Net, item.Discount)
                 {
                     Dashboard = new DashboardRowColumns(
-                        ["Employee Name", "Branch Name", "Date", "Invoice No.",
-                         "Service Name", "Quantity", "Net Sales", "Discount", "Total Sales"],
-                        ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
-                         "اسم الخدمة", "الكمية", "صافي المبيعات", "الخصم", "إجمالي المبيعات"],
+                        ["Employee Name", "Branch Name", "Date", "Service Name",
+                         "Invoice No.", "Quantity", "Net Sales", "Discount", "Total Sales"],
+                        ["اسم الموظف", "اسم الفرع", "التاريخ", "اسم الخدمة",
+                         "رقم الفاتورة", "الكمية", "صافي المبيعات", "الخصم", "إجمالي المبيعات"],
                         [employee, Branch(item.BranchId),
                          item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                         item.InvoiceNumber ?? string.Empty, service, Quantity(item.Quantity),
+                         service, item.InvoiceNumber ?? string.Empty, Quantity(item.Quantity),
                          Money(item.Net), Money(item.Discount), Money(item.Sales)],
                         [null, null, null, null, null, item.Quantity,
                          item.Net, item.Discount, item.Sales])
