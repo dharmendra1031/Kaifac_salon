@@ -21,6 +21,12 @@ public sealed class DashboardSeparatedReportsTests
         Assert.True(DashboardStructuredPdf.Supports("staff-sales-report"));
         Assert.True(DashboardStructuredPdf.Supports("staff-wise-service-sales"));
         Assert.True(DashboardStructuredPdf.Supports("staff-performance-ranking"));
+        foreach (var key in new[] { "staff-target-vs-achievement", "staff-average-bill-value",
+            "staff-discount-given", "staff-wise-daily-collection" })
+        {
+            Assert.True(DashboardStructuredPdf.Supports(key));
+            Assert.True(ReportKeys.SupportsDetails(key));
+        }
         Assert.True(ReportKeys.SupportsDetails("staff-sales-report"));
         Assert.True(ReportKeys.SupportsDetails("staff-wise-service-sales"));
         Assert.True(ReportKeys.SupportsDetails("staff-performance-ranking"));
@@ -99,7 +105,15 @@ public sealed class DashboardSeparatedReportsTests
     [InlineData("staff-sales-report", "details", 9, 5)]
     [InlineData("staff-wise-service-sales", "summary", 7, 3)]
     [InlineData("staff-wise-service-sales", "details", 9, 5)]
-    [InlineData("staff-performance-ranking", "summary", 5, 2)]
+    [InlineData("staff-target-vs-achievement", "summary", 6, 2)]
+    [InlineData("staff-target-vs-achievement", "details", 9, 5)]
+    [InlineData("staff-average-bill-value", "summary", 5, 2)]
+    [InlineData("staff-average-bill-value", "details", 9, 4)]
+    [InlineData("staff-discount-given", "summary", 7, 4)]
+    [InlineData("staff-discount-given", "details", 9, 5)]
+    [InlineData("staff-wise-daily-collection", "summary", 7, 3)]
+    [InlineData("staff-wise-daily-collection", "details", 8, 7)]
+    [InlineData("staff-performance-ranking", "summary", 6, 2)]
     [InlineData("staff-performance-ranking", "details", 9, 5)]
     public void ManagementPdfRendersColumnSpecificBilingualLayout(
         string key, string mode, int columnCount, int firstAmountIndex)

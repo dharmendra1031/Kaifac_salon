@@ -18,6 +18,7 @@ public static class ReportKeys
         "online-payment-collection", "wamd-payment-collection", "bank-transfer-collection", "cashier-wise-collection",
         "branch-collection-report", "branch-wise-payment-method", "staff-wise-collection",
         "commission-performance", "staff-target-vs-achievement",
+        "staff-average-bill-value", "staff-discount-given",
         "customer-birthday-report", "branch-service-performance", "branch-performance",
         "new-customer-by-branch", "staff-wise-daily-collection",
         // Dashboard / Management only; Sales report contracts are unchanged.

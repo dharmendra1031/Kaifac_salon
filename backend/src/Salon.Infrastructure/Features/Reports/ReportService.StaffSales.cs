@@ -116,6 +116,7 @@ public sealed partial class ReportService
                 Services = g.Sum(e => e.InvoiceLine.Quantity),
                 LineCount = g.Count(),
                 Net = g.Sum(e => e.InvoiceLine.LineTotalAmount),
+                Gross = g.Sum(e => e.InvoiceLine.GrossAmount),
                 Discount = g.Sum(e => e.InvoiceLine.LineAdjustmentAmount +
                     e.InvoiceLine.AllocatedInvoiceAdjustmentAmount)
             });
@@ -129,14 +130,23 @@ public sealed partial class ReportService
                     item.EmployeeId + ":" + item.BranchId, item.Name, Branch(item.BranchId),
                     item.LineCount, item.Net, item.Discount)
                 {
-                    Dashboard = new DashboardRowColumns(
-                        ["Employee Name", "Branch Name", "Total Services",
-                         "Net Sales", "Discount"],
-                        ["اسم الموظف", "اسم الفرع", "إجمالي الخدمات",
-                         "صافي المبيعات", "الخصم"],
-                        [item.Name, Branch(item.BranchId), Quantity(item.Services),
-                         Money(item.Net), Money(item.Discount)],
-                        [null, null, item.Services, item.Net, item.Discount])
+                    Dashboard = reportKey == "staff-performance-ranking"
+                        ? new DashboardRowColumns(
+                            ["Employee Name", "Branch Name", "Total Services",
+                             "Net Sales", "Discount", "Sales"],
+                            ["اسم الموظف", "اسم الفرع", "إجمالي الخدمات",
+                             "صافي المبيعات", "الخصم", "المبيعات"],
+                            [item.Name, Branch(item.BranchId), Quantity(item.Services),
+                             Money(item.Net), Money(item.Discount), Money(item.Gross)],
+                            [null, null, item.Services, item.Net, item.Discount, item.Gross])
+                        : new DashboardRowColumns(
+                            ["Employee Name", "Branch Name", "Total Services",
+                             "Net Sales", "Discount"],
+                            ["اسم الموظف", "اسم الفرع", "إجمالي الخدمات",
+                             "صافي المبيعات", "الخصم"],
+                            [item.Name, Branch(item.BranchId), Quantity(item.Services),
+                             Money(item.Net), Money(item.Discount)],
+                            [null, null, item.Services, item.Net, item.Discount])
                 });
             }
         }
@@ -202,6 +212,18 @@ public sealed partial class ReportService
                              Money(item.Discount), Money(item.Net)],
                             [null, null, null, null, null, item.Quantity,
                              item.Sales, item.Discount, item.Net])
+                        : reportKey == "staff-performance-ranking"
+                        ? new DashboardRowColumns(
+                            ["Employee Name", "Branch Name", "Date", "Invoice No.",
+                             "Service Name", "Quantity", "Net Sales", "Discount", "Total Sales"],
+                            ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
+                             "اسم الخدمة", "الكمية", "صافي المبيعات", "الخصم", "إجمالي المبيعات"],
+                            [employee, Branch(item.BranchId),
+                             item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                             item.InvoiceNumber ?? string.Empty, service, Quantity(item.Quantity),
+                             Money(item.Net), Money(item.Discount), Money(item.Sales)],
+                            [null, null, null, null, null, item.Quantity,
+                             item.Net, item.Discount, item.Sales])
                         : new DashboardRowColumns(
                             ["Employee Name", "Branch Name", "Date", "Service Name",
                              "Invoice No.", "Quantity", "Net Sales", "Discount", "Total Sales"],

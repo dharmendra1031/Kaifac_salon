@@ -20,7 +20,9 @@ public static class DashboardStructuredPdf
         "top-performing-staff", "top-selling-services",
         "branch-wise-profitability", "sales-target-vs-achievement",
         "sales-target-vs-achievement-staff-wise",
-        "staff-sales-report", "staff-wise-service-sales", "staff-performance-ranking"
+        "staff-sales-report", "staff-wise-service-sales", "staff-performance-ranking",
+        "staff-target-vs-achievement", "staff-average-bill-value",
+        "staff-discount-given", "staff-wise-daily-collection"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -146,9 +148,10 @@ public static class DashboardStructuredPdf
 
         var colCount = count + 1; // S.No is a real separate column.
         var isStaffSales = report.ReportKey is "staff-sales-report" or
-            "staff-wise-service-sales" or "staff-performance-ranking";
-        var staffSalesOnly = report.ReportKey is "staff-sales-report" or
-            "staff-wise-service-sales";
+            "staff-wise-service-sales" or "staff-performance-ranking" or
+            "staff-target-vs-achievement" or "staff-average-bill-value" or
+            "staff-discount-given" or "staff-wise-daily-collection";
+        var staffSalesOnly = isStaffSales;
         var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
         var serialWidth = staffSalesOnly ? 0.95m : isStaffSales ? 0.72m : 1.10m;
         // Give invoice, employee and service names more room so they do not
@@ -310,6 +313,8 @@ public static class DashboardStructuredPdf
         var profitIndex = Array.IndexOf(first.HeadingsEnglish, "Net Profit");
         var profitPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Profit %");
         var isProfitability = report.ReportKey == "branch-wise-profitability";
+        var isStaffAverageSummary = report.ReportKey == "staff-average-bill-value" &&
+            report.ViewMode == "summary";
         var missingProductCost = isProfitability && productCostIndex >= 0 &&
             rows.Any(r => r.Dashboard!.Cells[productCostIndex] == "N/A");
         var isSalesTarget = report.ReportKey is "sales-target-vs-achievement" or
@@ -348,6 +353,14 @@ public static class DashboardStructuredPdf
                     "FormatNumber(100 * " + totalAchieved + " / " +
                     "IIF(" + totalTarget + " = 0, 1, " + totalTarget +
                     "), 2) & \"%\")";
+            }
+            else if (isStaffAverageSummary && first.HeadingsEnglish[i] == "Average Bill Value")
+            {
+                var invoices = "Sum(Fields!MgmtAmount2.Value)";
+                var revenue = "Sum(Fields!MgmtAmount3.Value)";
+                expression = "=IIF(" + invoices + " = 0, \"0\", FormatNumber(" +
+                    revenue + " / IIF(" + invoices + " = 0, 1, " + invoices +
+                    "), Parameters!MgmtDigits" + i + ".Value))";
             }
             else if (isProfitability && i == profitPercentIndex &&
                      netSalesIndex >= 0 && profitIndex >= 0)
@@ -543,6 +556,10 @@ public static class DashboardStructuredPdf
             "staff-sales-report" => "تقرير مبيعات الموظفين",
             "staff-wise-service-sales" => "مبيعات الخدمات حسب الموظف",
             "staff-performance-ranking" => "ترتيب أداء الموظفين",
+            "staff-target-vs-achievement" => "الهدف مقابل الإنجاز للموظفين",
+            "staff-average-bill-value" => "متوسط قيمة الفاتورة حسب الموظف",
+            "staff-discount-given" => "الخصومات المقدمة حسب الموظف",
+            "staff-wise-daily-collection" => "التحصيل اليومي حسب الموظف",
             _ => ""
         };
         var englishTitle = title;
@@ -598,7 +615,7 @@ public static class DashboardStructuredPdf
                 value = first.HeadingsEnglish[digitsIndex] is
                     "Invoice Count" or "Invoices" or
                     "Transactions" or "Records" or "Service Lines" or
-                    "Staff Count"
+                    "Discounted Invoices" or "Staff Count"
                     ? "0" : first.HeadingsEnglish[digitsIndex] == "Service Qty"
                         ? "3" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));

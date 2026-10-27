@@ -1,3 +1,4 @@
+using System.Globalization;
 using Salon.Application.Abstractions;
 using Salon.Application.Features.Reports;
 using Salon.Domain.Entities;
@@ -563,8 +564,7 @@ public sealed partial class ReportService
 
             case "staff-wise-daily-collection":
                 {
-                    var payments = _dbContext.InvoicePayments
-                        .AsNoTracking()
+                    var payments = _dbContext.InvoicePayments.AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
                             item.BranchId == branch.BranchId &&
@@ -585,39 +585,35 @@ public sealed partial class ReportService
                         .Skip(skip).Take(pageSize)
                         .Select(item => new
                         {
-                            item.Id,
-                            item.PaymentNumber,
-                            item.Direction,
-                            item.MethodNameSnapshot,
-                            item.Amount,
+                            item.Id, item.PaymentNumber, item.Direction,
+                            item.MethodNameSnapshot, item.Amount,
                             item.Invoice.InvoiceNumber,
                             item.Invoice.LocalBusinessDate,
                             item.Invoice.CashierNameSnapshot
-                        })
-                        .ToArrayAsync(token);
+                        }).ToArrayAsync(token);
                     rows = paymentPage.Select(item =>
                     {
                         var cashier = item.CashierNameSnapshot ?? "Unknown Cashier";
                         var refund = item.Direction == InvoicePaymentDirections.Refund;
+                        var amount = refund ? -item.Amount : item.Amount;
+                        var date = item.LocalBusinessDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                        string Money(decimal value) => value.ToString(
+                            "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
                         return new TabularReportRowResult(
-                            item.Id.ToString(),
-                            item.PaymentNumber,
-                            item.LocalBusinessDate.ToString("dd/MM/yyyy") +
-                                " · Cashier: " + cashier +
-                                " · Invoice " + (item.InvoiceNumber ?? "") +
-                                " · " + item.MethodNameSnapshot +
-                                (refund ? " · Refund" : " · Payment"),
-                            1,
-                            refund ? -item.Amount : item.Amount,
-                            refund ? item.Amount : 0m)
+                            item.Id.ToString(CultureInfo.InvariantCulture),
+                            item.PaymentNumber, date, 1, amount, refund ? item.Amount : 0m)
                         {
-                            Sales = new(
-                                item.LocalBusinessDate.ToString("dd/MM/yyyy"),
-                                item.InvoiceNumber ?? "",
-                                "", "", item.MethodNameSnapshot, cashier, "1")
-                            {
-                                Reference = item.PaymentNumber
-                            }
+                            Dashboard = new DashboardRowColumns(
+                                ["Date", "Cashier Name", "Branch Name", "Invoice No.",
+                                 "Payment No.", "Payment Method", "Type", "Amount"],
+                                ["التاريخ", "اسم أمين الصندوق", "اسم الفرع", "رقم الفاتورة",
+                                 "رقم الدفع", "طريقة الدفع", "النوع", "المبلغ"],
+                                [date, cashier, branch.Code + " - " + branch.Name,
+                                 item.InvoiceNumber ?? "", item.PaymentNumber,
+                                 item.MethodNameSnapshot,
+                                 refund ? "Refund / استرداد" : "Payment / دفع",
+                                 Money(amount)],
+                                [null, null, null, null, null, null, null, amount])
                         };
                     }).ToArray();
                     break;
@@ -909,13 +905,140 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "staff-average-bill-value":
+                {
+                    // An average bill is per employee/invoice, not a service-name composite.
+                    var invoiceGroups = _dbContext.InvoiceLineEmployees.AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId && item.IsPrimary &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
+                        .GroupBy(item => new
+                        {
+                            item.EmployeeId, item.EmployeeNameEnglishSnapshot, item.InvoiceId,
+                            Date = item.InvoiceLine.Invoice.LocalBusinessDate,
+                            InvoiceNo = item.InvoiceLine.Invoice.InvoiceNumber
+                        });
+                    totalCount = await invoiceGroups.CountAsync(token);
+                    var bills = await invoiceGroups
+                        .Select(group => new
+                        {
+                            group.Key.EmployeeId, group.Key.EmployeeNameEnglishSnapshot,
+                            Arabic = group.Max(item => item.EmployeeNameArabicSnapshot),
+                            group.Key.InvoiceId, group.Key.Date, group.Key.InvoiceNo,
+                            Services = group.Count(),
+                            Quantity = group.Sum(item => item.InvoiceLine.Quantity),
+                            Gross = group.Sum(item => item.InvoiceLine.GrossAmount),
+                            Discount = group.Sum(item => item.InvoiceLine.LineAdjustmentAmount +
+                                item.InvoiceLine.AllocatedInvoiceAdjustmentAmount),
+                            Net = group.Sum(item => item.InvoiceLine.LineTotalAmount)
+                        })
+                        .OrderBy(item => item.Date).ThenBy(item => item.InvoiceNo)
+                        .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                        .Skip(skip).Take(pageSize).ToArrayAsync(token);
+                    rows = bills.Select(item =>
+                    {
+                        var name = FormatLocalizedReportName(
+                            item.EmployeeNameEnglishSnapshot, item.Arabic);
+                        string Money(decimal amount) => amount.ToString(
+                            "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
+                        var date = item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                        var invoice = item.InvoiceNo ?? item.InvoiceId.ToString(CultureInfo.InvariantCulture);
+                        return new TabularReportRowResult(
+                            item.InvoiceId + ":" + item.EmployeeId, name, invoice,
+                            item.Services, item.Net, item.Discount)
+                        {
+                            Dashboard = new DashboardRowColumns(
+                                ["Employee Name", "Branch Name", "Date", "Invoice No.",
+                                 "Service Lines", "Quantity", "Gross Sales", "Discount", "Net Sales"],
+                                ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
+                                 "بنود الخدمات", "الكمية", "إجمالي المبيعات", "الخصم", "صافي المبيعات"],
+                                [name, branch.Code + " - " + branch.Name, date, invoice,
+                                 item.Services.ToString(CultureInfo.InvariantCulture),
+                                 item.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
+                                 Money(item.Gross), Money(item.Discount), Money(item.Net)],
+                                [null, null, null, null, item.Services, item.Quantity,
+                                 item.Gross, item.Discount, item.Net])
+                        };
+                    }).ToArray();
+                    break;
+                }
+
+            case "staff-discount-given":
+                {
+                    var discountedLines = _dbContext.InvoiceLineEmployees.AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId && item.IsPrimary &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            item.InvoiceLine.LineAdjustmentAmount +
+                                item.InvoiceLine.AllocatedInvoiceAdjustmentAmount > 0m &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value));
+                    totalCount = await discountedLines.CountAsync(token);
+                    var discounts = await discountedLines
+                        .OrderBy(item => item.InvoiceLine.Invoice.LocalBusinessDate)
+                        .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                        .ThenBy(item => item.InvoiceLine.Id)
+                        .Skip(skip).Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id, item.EmployeeNameEnglishSnapshot,
+                            item.EmployeeNameArabicSnapshot,
+                            Date = item.InvoiceLine.Invoice.LocalBusinessDate,
+                            item.InvoiceLine.Invoice.InvoiceNumber,
+                            item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.InvoiceLine.ItemNameArabicSnapshot,
+                            item.InvoiceLine.Quantity,
+                            Gross = item.InvoiceLine.GrossAmount,
+                            Discount = item.InvoiceLine.LineAdjustmentAmount +
+                                item.InvoiceLine.AllocatedInvoiceAdjustmentAmount,
+                            Net = item.InvoiceLine.LineTotalAmount
+                        }).ToArrayAsync(token);
+                    rows = discounts.Select(item =>
+                    {
+                        var name = FormatLocalizedReportName(
+                            item.EmployeeNameEnglishSnapshot, item.EmployeeNameArabicSnapshot);
+                        var service = FormatLocalizedReportName(
+                            item.ItemNameEnglishSnapshot, item.ItemNameArabicSnapshot);
+                        string Money(decimal amount) => amount.ToString(
+                            "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
+                        return new TabularReportRowResult(
+                            item.Id.ToString(CultureInfo.InvariantCulture), name, service,
+                            1, item.Discount, item.Gross)
+                        {
+                            Dashboard = new DashboardRowColumns(
+                                ["Employee Name", "Branch Name", "Date", "Invoice No.",
+                                 "Service Name", "Quantity", "Gross Sales", "Discount Amount", "Net Sales"],
+                                ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
+                                 "اسم الخدمة", "الكمية", "إجمالي المبيعات", "مبلغ الخصم", "صافي المبيعات"],
+                                [name, branch.Code + " - " + branch.Name,
+                                 item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                 item.InvoiceNumber ?? "", service,
+                                 item.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
+                                 Money(item.Gross), Money(item.Discount), Money(item.Net)],
+                                [null, null, null, null, null, item.Quantity,
+                                 item.Gross, item.Discount, item.Net])
+                        };
+                    }).ToArray();
+                    break;
+                }
+
             case "staff-target-vs-achievement":
                 {
-                    var staffLines = _dbContext.InvoiceLineEmployees
-                        .AsNoTracking()
+                    var staffLines = _dbContext.InvoiceLineEmployees.AsNoTracking()
                         .Where(item =>
-                            item.SalonId == branch.SalonId &&
-                            item.IsPrimary &&
+                            item.SalonId == branch.SalonId && item.IsPrimary &&
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                             item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
@@ -924,29 +1047,48 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
                             item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
                             (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value));
-
                     totalCount = await staffLines.CountAsync(token);
-
-                    rows = await staffLines
+                    var data = await staffLines
                         .OrderBy(item => item.InvoiceLine.Invoice.LocalBusinessDate)
                         .ThenBy(item => item.EmployeeNameEnglishSnapshot)
                         .ThenBy(item => item.InvoiceLine.Id)
-                        .Skip(skip)
-                        .Take(pageSize)
-                        .Select(item => new TabularReportRowResult(
-                            item.Id.ToString(),
-                            item.EmployeeNameEnglishSnapshot,
-                            item.InvoiceLine.Invoice.LocalBusinessDate.ToString("dd/MM/yyyy") +
-                                " · " + item.InvoiceLine.ItemNameEnglishSnapshot +
-                                " · Invoice " +
-                                (item.InvoiceLine.Invoice.InvoiceNumber ??
-                                 item.InvoiceId.ToString()) +
-                                " · Target " + item.Employee.Target,
-                            1,
-                            item.InvoiceLine.LineTotalAmount,
-                            item.Employee.Target))
-                        .ToArrayAsync(token);
-
+                        .Skip(skip).Take(pageSize)
+                        .Select(item => new
+                        {
+                            item.Id, item.EmployeeNameEnglishSnapshot,
+                            item.EmployeeNameArabicSnapshot,
+                            Date = item.InvoiceLine.Invoice.LocalBusinessDate,
+                            item.InvoiceLine.Invoice.InvoiceNumber,
+                            item.InvoiceLine.ItemNameEnglishSnapshot,
+                            item.InvoiceLine.ItemNameArabicSnapshot,
+                            Target = item.Employee.Target,
+                            Achievement = item.InvoiceLine.LineTotalAmount,
+                            Price = item.InvoiceLine.ChargedUnitPriceSnapshot
+                        }).ToArrayAsync(token);
+                    rows = data.Select(item =>
+                    {
+                        var name = FormatLocalizedReportName(
+                            item.EmployeeNameEnglishSnapshot, item.EmployeeNameArabicSnapshot);
+                        var service = FormatLocalizedReportName(
+                            item.ItemNameEnglishSnapshot, item.ItemNameArabicSnapshot);
+                        string Money(decimal amount) => amount.ToString(
+                            "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
+                        return new TabularReportRowResult(
+                            item.Id.ToString(CultureInfo.InvariantCulture), name, service,
+                            1, item.Achievement, (decimal)item.Target)
+                        {
+                            Dashboard = new DashboardRowColumns(
+                                ["Employee Name", "Branch Name", "Date", "Invoice No.",
+                                 "Service Name", "Transactions", "Target", "Achievement", "Price"],
+                                ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
+                                 "اسم الخدمة", "المعاملات", "الهدف", "الإنجاز", "السعر"],
+                                [name, branch.Code + " - " + branch.Name,
+                                 item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                 item.InvoiceNumber ?? "", service, "1",
+                                 Money((decimal)item.Target), Money(item.Achievement), Money(item.Price)],
+                                [null, null, null, null, null, 1m, null, item.Achievement, null])
+                        };
+                    }).ToArray();
                     break;
                 }
 
