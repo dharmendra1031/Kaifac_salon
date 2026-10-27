@@ -698,21 +698,46 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
                             item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
                             (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
-                        .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
-
+                        .GroupBy(item => new
+                        {
+                            item.EmployeeId, item.EmployeeCodeSnapshot,
+                            item.EmployeeNameEnglishSnapshot
+                        });
                     totalCount = await customerCountQuery.CountAsync(token);
-                    rows = await customerCountQuery
-                        .OrderByDescending(group => group.Select(item => item.InvoiceLine.Invoice.CustomerId).Distinct().Count())
-                        .ThenBy(group => group.Key.EmployeeNameEnglishSnapshot)
-                        .Skip(skip).Take(pageSize)
-                        .Select(group => new TabularReportRowResult(
-                            group.Key.EmployeeCodeSnapshot,
-                            group.Key.EmployeeNameEnglishSnapshot,
-                            "Unique customers served",
-                            group.Select(item => item.InvoiceLine.Invoice.CustomerId).Distinct().Count(),
-                            group.Sum(item => item.InvoiceLine.LineTotalAmount),
-                            group.Select(item => item.InvoiceId).Distinct().Count()))
-                        .ToArrayAsync(token);
+                    var customerPage = await customerCountQuery.Select(group => new
+                    {
+                        group.Key.EmployeeCodeSnapshot,
+                        group.Key.EmployeeNameEnglishSnapshot,
+                        Arabic = group.Max(item => item.EmployeeNameArabicSnapshot),
+                        Customers = group.Select(item => item.InvoiceLine.Invoice.CustomerId)
+                            .Distinct().Count(),
+                        Invoices = group.Select(item => item.InvoiceId).Distinct().Count(),
+                        Net = group.Sum(item => item.InvoiceLine.LineTotalAmount)
+                    })
+                    .OrderByDescending(item => item.Customers)
+                    .ThenBy(item => item.EmployeeNameEnglishSnapshot)
+                    .Skip(skip).Take(pageSize).ToArrayAsync(token);
+                    rows = customerPage.Select(item =>
+                    {
+                        var name = FormatLocalizedReportName(
+                            item.EmployeeNameEnglishSnapshot, item.Arabic);
+                        var net = item.Net.ToString("N" + resultCurrencyDigits,
+                            CultureInfo.InvariantCulture);
+                        return new TabularReportRowResult(
+                            item.EmployeeCodeSnapshot, name, "Unique customers served",
+                            item.Customers, item.Net, item.Invoices)
+                        {
+                            Dashboard = new DashboardRowColumns(
+                                ["Employee Name", "Branch Name", "Unique Customers",
+                                 "Invoice Count", "Net Service Sales (KWD)"],
+                                ["اسم الموظف", "اسم الفرع", "العملاء الفريدون",
+                                 "عدد الفواتير", "صافي مبيعات الخدمات"],
+                                [name, branch.Code + " - " + branch.Name,
+                                 item.Customers.ToString(CultureInfo.InvariantCulture),
+                                 item.Invoices.ToString(CultureInfo.InvariantCulture), net],
+                                [null, null, item.Customers, item.Invoices, item.Net])
+                        };
+                    }).ToArray();
                     break;
                 }
             case "staff-average-bill-value":
@@ -762,12 +787,12 @@ public sealed partial class ReportService
                         {
                             Dashboard = new DashboardRowColumns(
                                 ["Employee Name", "Branch Name", "Invoice Count",
-                                 "Service Revenue", "Average Bill Value"],
+                                 "Net Service Sales (KWD)", "Avg. Net Sale / Invoice"],
                                 ["اسم الموظف", "اسم الفرع", "عدد الفواتير",
-                                 "إيراد الخدمات", "متوسط قيمة الفاتورة"],
+                                 "صافي مبيعات الخدمات", "متوسط صافي البيع للفاتورة"],
                                 [name, branch.Code + " - " + branch.Name,
                                  item.InvoiceCount.ToString(CultureInfo.InvariantCulture),
-                                 Money(item.Revenue), Money(average)],
+                                 Money(item.Revenue), average.ToString("N6", CultureInfo.InvariantCulture)],
                                 [null, null, item.InvoiceCount, item.Revenue, null])
                         };
                     }).ToArray();
@@ -903,15 +928,19 @@ public sealed partial class ReportService
                             transactions, achieved, target)
                         {
                             Dashboard = new DashboardRowColumns(
-                                ["Employee Name", "Branch Name", "Target", "Achievement",
-                                 "Transactions", "Price"],
-                                ["اسم الموظف", "اسم الفرع", "الهدف", "الإنجاز",
-                                 "المعاملات", "السعر"],
+                                ["Employee Name", "Branch Name", "Target", "Achieved Sales",
+                                 "Transactions", "Avg. Unit Price"],
+                                ["اسم الموظف", "اسم الفرع", "الهدف", "المبيعات المحققة",
+                                 "المعاملات", "متوسط سعر الوحدة"],
                                 [name, branch.Code + " - " + branch.Name,
                                  Money(target), Money(achieved),
                                  transactions.ToString(CultureInfo.InvariantCulture),
                                  Money(price)],
                                 [null, null, target, achieved, transactions, null])
+                            {
+                                WeightedNumerator = achievement?.Gross ?? 0m,
+                                WeightedDenominator = achievement?.Quantity ?? 0m
+                            }
                         };
                     }).ToArray();
                     break;

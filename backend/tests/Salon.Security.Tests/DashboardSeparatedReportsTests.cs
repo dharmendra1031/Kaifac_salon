@@ -22,7 +22,7 @@ public sealed class DashboardSeparatedReportsTests
         Assert.True(DashboardStructuredPdf.Supports("staff-wise-service-sales"));
         Assert.True(DashboardStructuredPdf.Supports("staff-performance-ranking"));
         foreach (var key in new[] { "staff-target-vs-achievement", "staff-average-bill-value",
-            "staff-discount-given", "staff-wise-daily-collection" })
+            "staff-discount-given", "staff-wise-daily-collection", "staff-customer-count" })
         {
             Assert.True(DashboardStructuredPdf.Supports(key));
             Assert.True(ReportKeys.SupportsDetails(key));
@@ -109,6 +109,8 @@ public sealed class DashboardSeparatedReportsTests
     [InlineData("staff-target-vs-achievement", "details", 9, 5)]
     [InlineData("staff-average-bill-value", "summary", 5, 2)]
     [InlineData("staff-average-bill-value", "details", 9, 4)]
+    [InlineData("staff-customer-count", "summary", 5, 2)]
+    [InlineData("staff-customer-count", "details", 7, 4)]
     [InlineData("staff-discount-given", "summary", 7, 4)]
     [InlineData("staff-discount-given", "details", 9, 5)]
     [InlineData("staff-wise-daily-collection", "summary", 7, 3)]

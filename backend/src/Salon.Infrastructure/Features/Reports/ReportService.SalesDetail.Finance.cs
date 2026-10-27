@@ -905,6 +905,68 @@ public sealed partial class ReportService
                     break;
                 }
 
+            case "staff-customer-count":
+                {
+                    var customerLines = _dbContext.InvoiceLineEmployees.AsNoTracking()
+                        .Where(item =>
+                            item.SalonId == branch.SalonId && item.IsPrimary &&
+                            item.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
+                            item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
+                            item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
+                            item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
+                            item.InvoiceLine.Invoice.CustomerId != null &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
+                        .GroupBy(item => new
+                        {
+                            item.EmployeeId,
+                            CustomerId = item.InvoiceLine.Invoice.CustomerId
+                        });
+                    totalCount = await customerLines.CountAsync(token);
+                    var customers = await customerLines.Select(group => new
+                    {
+                        group.Key.EmployeeId, group.Key.CustomerId,
+                        EmployeeName = group.Max(item => item.EmployeeNameEnglishSnapshot),
+                        EmployeeArabic = group.Max(item => item.EmployeeNameArabicSnapshot),
+                        CustomerName = group.Max(item => item.InvoiceLine.Invoice.CustomerNameSnapshot),
+                        CustomerCode = group.Max(item => item.InvoiceLine.Invoice.CustomerCodeSnapshot),
+                        Mobile = group.Max(item => item.InvoiceLine.Invoice.CustomerMobileSnapshot),
+                        Invoices = group.Select(item => item.InvoiceId).Distinct().Count(),
+                        Quantity = group.Sum(item => item.InvoiceLine.Quantity),
+                        Net = group.Sum(item => item.InvoiceLine.LineTotalAmount)
+                    })
+                    .OrderBy(item => item.EmployeeName)
+                    .ThenBy(item => item.CustomerName)
+                    .Skip(skip).Take(pageSize).ToArrayAsync(token);
+                    rows = customers.Select(item =>
+                    {
+                        var employee = FormatLocalizedReportName(
+                            item.EmployeeName, item.EmployeeArabic);
+                        var customer = string.IsNullOrWhiteSpace(item.CustomerName)
+                            ? item.CustomerCode ?? "—" : item.CustomerName;
+                        var net = item.Net.ToString("N" + branch.CurrencyDigits,
+                            CultureInfo.InvariantCulture);
+                        return new TabularReportRowResult(
+                            item.EmployeeId + ":" + item.CustomerId, employee, customer,
+                            item.Invoices, item.Net, item.Quantity)
+                        {
+                            Dashboard = new DashboardRowColumns(
+                                ["Employee Name", "Branch Name", "Customer Name", "Mobile",
+                                 "Invoice Count", "Service Qty", "Net Service Sales (KWD)"],
+                                ["اسم الموظف", "اسم الفرع", "اسم العميل", "الجوال",
+                                 "عدد الفواتير", "كمية الخدمات", "صافي مبيعات الخدمات"],
+                                [employee, branch.Code + " - " + branch.Name, customer,
+                                 item.Mobile ?? "—",
+                                 item.Invoices.ToString(CultureInfo.InvariantCulture),
+                                 item.Quantity.ToString("0.###", CultureInfo.InvariantCulture), net],
+                                [null, null, null, null, item.Invoices, item.Quantity, item.Net])
+                        };
+                    }).ToArray();
+                    break;
+                }
+
             case "staff-average-bill-value":
                 {
                     // An average bill is per employee/invoice, not a service-name composite.
@@ -956,7 +1018,7 @@ public sealed partial class ReportService
                         {
                             Dashboard = new DashboardRowColumns(
                                 ["Employee Name", "Branch Name", "Date", "Invoice No.",
-                                 "Service Lines", "Quantity", "Gross Sales", "Discount", "Net Sales"],
+                                 "Service Lines", "Quantity", "Gross Service Sales", "Discount", "Net Service Sales (KWD)"],
                                 ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
                                  "بنود الخدمات", "الكمية", "إجمالي المبيعات", "الخصم", "صافي المبيعات"],
                                 [name, branch.Code + " - " + branch.Name, date, invoice,
@@ -1079,9 +1141,9 @@ public sealed partial class ReportService
                         {
                             Dashboard = new DashboardRowColumns(
                                 ["Employee Name", "Branch Name", "Date", "Invoice No.",
-                                 "Service Name", "Transactions", "Target", "Achievement", "Price"],
+                                 "Service Name", "Txn Count", "Target", "Achieved Sales", "Unit Price"],
                                 ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
-                                 "اسم الخدمة", "المعاملات", "الهدف", "الإنجاز", "السعر"],
+                                 "اسم الخدمة", "المعاملات", "الهدف", "المبيعات المحققة", "سعر الوحدة"],
                                 [name, branch.Code + " - " + branch.Name,
                                  item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                                  item.InvoiceNumber ?? "", service, "1",

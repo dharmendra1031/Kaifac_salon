@@ -473,7 +473,7 @@ public static class ReportEndpoints
             var isStaffSalesLayout = reportKey is "staff-sales-report" or
                 "staff-wise-service-sales" or "staff-performance-ranking" or
                 "staff-target-vs-achievement" or "staff-average-bill-value" or
-                "staff-discount-given" or "staff-wise-daily-collection";
+                "staff-discount-given" or "staff-wise-daily-collection" or "staff-customer-count";
             var isStaffEmployeeReport = ReportCatalog.All
                 .First(category => category.Key == "staff-reports")
                 .Reports.Any(item => item.Key == reportKey && item.IsAvailable);

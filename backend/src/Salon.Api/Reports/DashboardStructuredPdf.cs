@@ -22,7 +22,7 @@ public static class DashboardStructuredPdf
         "sales-target-vs-achievement-staff-wise",
         "staff-sales-report", "staff-wise-service-sales", "staff-performance-ranking",
         "staff-target-vs-achievement", "staff-average-bill-value",
-        "staff-discount-given", "staff-wise-daily-collection"
+        "staff-discount-given", "staff-wise-daily-collection", "staff-customer-count"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -150,7 +150,7 @@ public static class DashboardStructuredPdf
         var isStaffSales = report.ReportKey is "staff-sales-report" or
             "staff-wise-service-sales" or "staff-performance-ranking" or
             "staff-target-vs-achievement" or "staff-average-bill-value" or
-            "staff-discount-given" or "staff-wise-daily-collection";
+            "staff-discount-given" or "staff-wise-daily-collection" or "staff-customer-count";
         var staffSalesOnly = isStaffSales;
         var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
         var serialWidth = staffSalesOnly ? 0.95m : isStaffSales ? 0.72m : 1.10m;
@@ -219,6 +219,9 @@ public static class DashboardStructuredPdf
                 "Quantity" => 0.8m,
                 "Total Services" => 1.05m,
                 "Net Sales" or "Discount" or "Total Sales" => 0.95m,
+                "Net Service Sales (KWD)" or "Avg. Net Sale / Invoice" => 1.35m,
+                "Avg. Unit Price" or "Achieved Sales" => 1.2m,
+                "Transactions" or "Txn Count" or "Unit Price" => 1m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -315,6 +318,8 @@ public static class DashboardStructuredPdf
         var isProfitability = report.ReportKey == "branch-wise-profitability";
         var isStaffAverageSummary = report.ReportKey == "staff-average-bill-value" &&
             report.ViewMode == "summary";
+        var isStaffTargetSummary = report.ReportKey == "staff-target-vs-achievement" &&
+            report.ViewMode == "summary";
         var missingProductCost = isProfitability && productCostIndex >= 0 &&
             rows.Any(r => r.Dashboard!.Cells[productCostIndex] == "N/A");
         var isSalesTarget = report.ReportKey is "sales-target-vs-achievement" or
@@ -354,13 +359,22 @@ public static class DashboardStructuredPdf
                     "IIF(" + totalTarget + " = 0, 1, " + totalTarget +
                     "), 2) & \"%\")";
             }
-            else if (isStaffAverageSummary && first.HeadingsEnglish[i] == "Average Bill Value")
+            else if (isStaffAverageSummary && first.HeadingsEnglish[i] == "Avg. Net Sale / Invoice")
             {
                 var invoices = "Sum(Fields!MgmtAmount2.Value)";
                 var revenue = "Sum(Fields!MgmtAmount3.Value)";
                 expression = "=IIF(" + invoices + " = 0, \"0\", FormatNumber(" +
                     revenue + " / IIF(" + invoices + " = 0, 1, " + invoices +
                     "), Parameters!MgmtDigits" + i + ".Value))";
+            }
+            else if (isStaffTargetSummary && first.HeadingsEnglish[i] == "Avg. Unit Price")
+            {
+                var gross = rows.Sum(row => row.Dashboard?.WeightedNumerator ?? 0m);
+                var quantity = rows.Sum(row => row.Dashboard?.WeightedDenominator ?? 0m);
+                var average = quantity > 0m ? gross / quantity : 0m;
+                expression = "=FormatNumber(" +
+                    average.ToString("0.########################", CultureInfo.InvariantCulture) +
+                    ", Parameters!MgmtDigits" + i + ".Value)";
             }
             else if (isProfitability && i == profitPercentIndex &&
                      netSalesIndex >= 0 && profitIndex >= 0)
@@ -560,6 +574,7 @@ public static class DashboardStructuredPdf
             "staff-average-bill-value" => "متوسط قيمة الفاتورة حسب الموظف",
             "staff-discount-given" => "الخصومات المقدمة حسب الموظف",
             "staff-wise-daily-collection" => "التحصيل اليومي حسب الموظف",
+            "staff-customer-count" => "عدد العملاء حسب الموظف",
             _ => ""
         };
         var englishTitle = title;
@@ -612,9 +627,11 @@ public static class DashboardStructuredPdf
                 value = first.Totals[sumIndex].HasValue ? "True" : "False";
             if (name.StartsWith("MgmtDigits", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
-                value = first.HeadingsEnglish[digitsIndex] is
-                    "Invoice Count" or "Invoices" or
-                    "Transactions" or "Records" or "Service Lines" or
+                value = isStaffAverageSummary &&
+                    first.HeadingsEnglish[digitsIndex] == "Avg. Net Sale / Invoice"
+                    ? "6" : first.HeadingsEnglish[digitsIndex] is
+                    "Invoice Count" or "Invoices" or "Unique Customers" or
+                    "Transactions" or "Txn Count" or "Records" or "Service Lines" or
                     "Discounted Invoices" or "Staff Count"
                     ? "0" : first.HeadingsEnglish[digitsIndex] == "Service Qty"
                         ? "3" : digits.ToString(CultureInfo.InvariantCulture);

@@ -556,7 +556,7 @@ export function ReportsPage() {
   const hasStaffSalesLayout = categoryKey === 'staff-reports' &&
     ['staff-sales-report', 'staff-wise-service-sales', 'staff-performance-ranking',
       'staff-target-vs-achievement', 'staff-average-bill-value',
-      'staff-discount-given', 'staff-wise-daily-collection'].includes(reportKey);
+      'staff-discount-given', 'staff-wise-daily-collection', 'staff-customer-count'].includes(reportKey);
   const hasStaffEmployeeFilter = categoryKey === 'staff-reports' &&
     definition.isAvailable;
   const activeSalesFilterFields: readonly (keyof ReportFilterSelection)[] =
@@ -1661,7 +1661,7 @@ export function ReportsPage() {
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * actualSum / targetSum) + '%';
                           }
-                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
+                          const wholeCount = ['Invoice Count', 'Unique Customers', 'Transactions', 'Txn Count', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
                             (targetReport && heading === 'Invoices');
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
@@ -1671,12 +1671,29 @@ export function ReportsPage() {
                             minimumFractionDigits: quantity ? 0 : decimals,
                             maximumFractionDigits: quantity ? 3 : decimals,
                           }).format(sumValue);
+                          let staffWeightedTotal: string | null = null;
+                          if (reportKey === 'staff-average-bill-value' && heading === 'Avg. Net Sale / Invoice') {
+                            const allRows = activeTabularReport?.rows ?? [];
+                            const invoices = allRows.reduce((sum, row) => sum + (row.dashboard?.totals[2] ?? 0), 0);
+                            const sales = allRows.reduce((sum, row) => sum + (row.dashboard?.totals[3] ?? 0), 0);
+                            staffWeightedTotal = new Intl.NumberFormat(numberLocale, {
+                              minimumFractionDigits: 6, maximumFractionDigits: 6,
+                            }).format(invoices > 0 ? sales / invoices : 0);
+                          }
+                          if (reportKey === 'staff-target-vs-achievement' && heading === 'Avg. Unit Price') {
+                            const allRows = activeTabularReport?.rows ?? [];
+                            const gross = allRows.reduce((sum, row) => sum + (row.dashboard?.weightedNumerator ?? 0), 0);
+                            const quantityTotal = allRows.reduce((sum, row) => sum + (row.dashboard?.weightedDenominator ?? 0), 0);
+                            staffWeightedTotal = new Intl.NumberFormat(numberLocale, {
+                              minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+                            }).format(quantityTotal > 0 ? gross / quantityTotal : 0);
+                          }
                           const signedTotal = targetReport && heading === 'Difference' && sumValue > 0
                             ? '+' + numericTotal : numericTotal;
                           return (
                             <td key={cellIndex} className="number">
                               <strong>{unavailableProfitTotal ? 'N/A' : incompleteStaffScope && ['Target', 'Difference'].includes(heading)
-                                ? '—' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                                ? '—' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : staffWeightedTotal !== null ? staffWeightedTotal : total === null || values.length === 0 ? '—'
                                 : signedTotal}</strong>
                             </td>
                           );
