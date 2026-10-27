@@ -915,7 +915,6 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.BranchId == branch.BranchId &&
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
-                            item.InvoiceLine.Invoice.CustomerId != null &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
                             item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
                             (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
@@ -944,8 +943,10 @@ public sealed partial class ReportService
                     {
                         var employee = FormatLocalizedReportName(
                             item.EmployeeName, item.EmployeeArabic);
-                        var customer = string.IsNullOrWhiteSpace(item.CustomerName)
-                            ? item.CustomerCode ?? "—" : item.CustomerName;
+                        var customer = item.CustomerId is null
+                            ? "Walk-in / Unregistered"
+                            : string.IsNullOrWhiteSpace(item.CustomerName)
+                                ? item.CustomerCode ?? "—" : item.CustomerName;
                         var net = item.Net.ToString("N" + branch.CurrencyDigits,
                             CultureInfo.InvariantCulture);
                         return new TabularReportRowResult(
@@ -958,7 +959,7 @@ public sealed partial class ReportService
                                 ["اسم الموظف", "اسم الفرع", "اسم العميل", "الجوال",
                                  "عدد الفواتير", "كمية الخدمات", "صافي مبيعات الخدمات"],
                                 [employee, branch.Code + " - " + branch.Name, customer,
-                                 item.Mobile ?? "—",
+                                 item.CustomerId is null ? "—" : item.Mobile ?? "—",
                                  item.Invoices.ToString(CultureInfo.InvariantCulture),
                                  item.Quantity.ToString("0.###", CultureInfo.InvariantCulture), net],
                                 [null, null, null, null, item.Invoices, item.Quantity, item.Net])
@@ -1125,6 +1126,7 @@ public sealed partial class ReportService
                             item.InvoiceLine.ItemNameArabicSnapshot,
                             Target = item.Employee.Target,
                             Achievement = item.InvoiceLine.LineTotalAmount,
+                            Quantity = item.InvoiceLine.Quantity,
                             Price = item.InvoiceLine.ChargedUnitPriceSnapshot
                         }).ToArrayAsync(token);
                     rows = data.Select(item =>
@@ -1141,14 +1143,18 @@ public sealed partial class ReportService
                         {
                             Dashboard = new DashboardRowColumns(
                                 ["Employee Name", "Branch Name", "Date", "Invoice No.",
-                                 "Service Name", "Txn Count", "Target", "Achieved Sales", "Unit Price"],
+                                 "Service Name", "Quantity", "Txn Count", "Target",
+                                 "Achieved Sales", "Unit Price"],
                                 ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
-                                 "اسم الخدمة", "المعاملات", "الهدف", "المبيعات المحققة", "سعر الوحدة"],
+                                 "اسم الخدمة", "الكمية", "المعاملات", "الهدف",
+                                 "المبيعات المحققة", "سعر الوحدة"],
                                 [name, branch.Code + " - " + branch.Name,
                                  item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                                 item.InvoiceNumber ?? "", service, "1",
+                                 item.InvoiceNumber ?? "", service,
+                                 item.Quantity.ToString("0.###", CultureInfo.InvariantCulture), "1",
                                  Money((decimal)item.Target), Money(item.Achievement), Money(item.Price)],
-                                [null, null, null, null, null, 1m, null, item.Achievement, null])
+                                [null, null, null, null, null, item.Quantity, 1m, null,
+                                 item.Achievement, null])
                         };
                     }).ToArray();
                     break;

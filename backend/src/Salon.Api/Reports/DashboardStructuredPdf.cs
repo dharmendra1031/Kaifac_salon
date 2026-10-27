@@ -221,7 +221,8 @@ public static class DashboardStructuredPdf
                 "Net Sales" or "Discount" or "Total Sales" => 0.95m,
                 "Net Service Sales (KWD)" or "Avg. Net Sale / Invoice" => 1.35m,
                 "Avg. Unit Price" or "Achieved Sales" => 1.2m,
-                "Transactions" or "Txn Count" or "Unit Price" => 1m,
+                "Transactions" or "Txn Count" or "Unit Price" or "Service Qty" => 1m,
+                "Registered Customers" or "Walk-in Invoices" => 1.15m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -363,9 +364,9 @@ public static class DashboardStructuredPdf
             {
                 var invoices = "Sum(Fields!MgmtAmount2.Value)";
                 var revenue = "Sum(Fields!MgmtAmount3.Value)";
-                expression = "=IIF(" + invoices + " = 0, \"0\", FormatNumber(" +
+                expression = "=IIF(" + invoices + " = 0, \"0.000\", FormatNumber(Fix((" +
                     revenue + " / IIF(" + invoices + " = 0, 1, " + invoices +
-                    "), Parameters!MgmtDigits" + i + ".Value))";
+                    ")) * 1000) / 1000, 3))";
             }
             else if (isStaffTargetSummary && first.HeadingsEnglish[i] == "Avg. Unit Price")
             {
@@ -629,8 +630,9 @@ public static class DashboardStructuredPdf
                 int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
                 value = isStaffAverageSummary &&
                     first.HeadingsEnglish[digitsIndex] == "Avg. Net Sale / Invoice"
-                    ? "6" : first.HeadingsEnglish[digitsIndex] is
+                    ? "3" : first.HeadingsEnglish[digitsIndex] is
                     "Invoice Count" or "Invoices" or "Unique Customers" or
+                    "Registered Customers" or "Walk-in Invoices" or
                     "Transactions" or "Txn Count" or "Records" or "Service Lines" or
                     "Discounted Invoices" or "Staff Count"
                     ? "0" : first.HeadingsEnglish[digitsIndex] == "Service Qty"

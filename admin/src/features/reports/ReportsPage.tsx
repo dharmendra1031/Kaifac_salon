@@ -1661,7 +1661,7 @@ export function ReportsPage() {
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * actualSum / targetSum) + '%';
                           }
-                          const wholeCount = ['Invoice Count', 'Unique Customers', 'Transactions', 'Txn Count', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
+                          const wholeCount = ['Invoice Count', 'Unique Customers', 'Registered Customers', 'Walk-in Invoices', 'Transactions', 'Txn Count', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
                             (targetReport && heading === 'Invoices');
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
@@ -1676,9 +1676,11 @@ export function ReportsPage() {
                             const allRows = activeTabularReport?.rows ?? [];
                             const invoices = allRows.reduce((sum, row) => sum + (row.dashboard?.totals[2] ?? 0), 0);
                             const sales = allRows.reduce((sum, row) => sum + (row.dashboard?.totals[3] ?? 0), 0);
+                            const shownAverage = invoices > 0
+                              ? Math.trunc(Math.round(sales * 1000) / invoices) / 1000 : 0;
                             staffWeightedTotal = new Intl.NumberFormat(numberLocale, {
-                              minimumFractionDigits: 6, maximumFractionDigits: 6,
-                            }).format(invoices > 0 ? sales / invoices : 0);
+                              minimumFractionDigits: 3, maximumFractionDigits: 3,
+                            }).format(shownAverage);
                           }
                           if (reportKey === 'staff-target-vs-achievement' && heading === 'Avg. Unit Price') {
                             const allRows = activeTabularReport?.rows ?? [];
