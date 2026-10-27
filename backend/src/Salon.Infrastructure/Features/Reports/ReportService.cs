@@ -330,7 +330,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             throw new ArgumentException("Report snapshot time cannot be in the future.");
         // Dashboard-specific contract must be selected by the original key,
         // BEFORE aliases normalize to frozen Sales report queries.
-        if (requestedReportKey is "staff-sales-report" or "staff-performance-ranking")
+        if (requestedReportKey is "staff-sales-report" or "staff-wise-service-sales" or "staff-performance-ranking")
             return await GetStaffSalesReportAsync(requestedReportKey, from, to, asOfUtc, page,
                 pageSize, branchFilterId, filters, false, token);
         if (DashboardSeparatedKeys.Contains(requestedReportKey))
@@ -436,7 +436,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
 
         // Dashboard-specific contract must be selected by the original key,
         // BEFORE aliases normalize to frozen Sales report queries.
-        if (requestedReportKey is "staff-sales-report" or "staff-performance-ranking")
+        if (requestedReportKey is "staff-sales-report" or "staff-wise-service-sales" or "staff-performance-ranking")
             return await GetStaffSalesReportAsync(requestedReportKey, from, to, asOfUtc, page,
                 pageSize, branchFilterId, filters, true, token);
         if (DashboardSeparatedKeys.Contains(requestedReportKey))

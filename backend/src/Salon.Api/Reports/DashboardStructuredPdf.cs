@@ -20,7 +20,7 @@ public static class DashboardStructuredPdf
         "top-performing-staff", "top-selling-services",
         "branch-wise-profitability", "sales-target-vs-achievement",
         "sales-target-vs-achievement-staff-wise",
-        "staff-sales-report", "staff-performance-ranking"
+        "staff-sales-report", "staff-wise-service-sales", "staff-performance-ranking"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -86,8 +86,9 @@ public static class DashboardStructuredPdf
 
         var colCount = count + 1; // S.No is a real separate column.
         var isStaffSales = report.ReportKey is "staff-sales-report" or
-            "staff-performance-ranking";
-        var staffSalesOnly = report.ReportKey == "staff-sales-report";
+            "staff-wise-service-sales" or "staff-performance-ranking";
+        var staffSalesOnly = report.ReportKey is "staff-sales-report" or
+            "staff-wise-service-sales";
         var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
         var serialWidth = staffSalesOnly ? 0.95m : isStaffSales ? 0.72m : 1.10m;
         // Give invoice, employee and service names more room so they do not
@@ -443,6 +444,7 @@ public static class DashboardStructuredPdf
             "sales-target-vs-achievement" => "أهداف المبيعات والإنجاز حسب الفرع",
             "sales-target-vs-achievement-staff-wise" => "أهداف المبيعات والإنجاز حسب الموظف",
             "staff-sales-report" => "تقرير مبيعات الموظفين",
+            "staff-wise-service-sales" => "مبيعات الخدمات حسب الموظف",
             "staff-performance-ranking" => "ترتيب أداء الموظفين",
             _ => ""
         };

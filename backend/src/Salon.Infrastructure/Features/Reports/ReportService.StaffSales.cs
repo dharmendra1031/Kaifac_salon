@@ -7,8 +7,8 @@ namespace Salon.Infrastructure.Features.Reports;
 
 public sealed partial class ReportService
 {
-    // Staff Sales only: use saved invoice-line amounts and keep every displayed
-    // field in its own column. Other staff/sales reports retain their queries.
+    // Staff Sales and Staff-wise Service Sales: use saved invoice-line amounts
+    // and keep every displayed field in its own column.
     private async Task<TabularReportResult> GetStaffSalesReportAsync(
         string reportKey, DateOnly from, DateOnly to, DateTime asOfUtc, int page, int pageSize,
         long? branchFilterId, ReportFilterSelection filters, bool details,
@@ -48,6 +48,58 @@ public sealed partial class ReportService
         int totalCount;
         if (!details)
         {
+            if (reportKey == "staff-wise-service-sales")
+            {
+                var byService = query.GroupBy(e => new
+                {
+                    e.EmployeeId,
+                    BranchId = e.InvoiceLine.Invoice.BranchId,
+                    ServiceCode = e.InvoiceLine.ItemCodeSnapshot,
+                    ServiceNameEnglish = e.InvoiceLine.ItemNameEnglishSnapshot,
+                    ServiceNameArabic = e.InvoiceLine.ItemNameArabicSnapshot
+                });
+                totalCount = await byService.CountAsync(token);
+                var serviceData = await byService.Select(g => new
+                {
+                    g.Key.EmployeeId, g.Key.BranchId, g.Key.ServiceCode,
+                    g.Key.ServiceNameEnglish, g.Key.ServiceNameArabic,
+                    EmployeeEnglish = g.Max(e => e.EmployeeNameEnglishSnapshot),
+                    EmployeeArabic = g.Max(e => e.EmployeeNameArabicSnapshot),
+                    Quantity = g.Sum(e => e.InvoiceLine.Quantity),
+                    Lines = g.Count(),
+                    Net = g.Sum(e => e.InvoiceLine.LineTotalAmount),
+                    Discount = g.Sum(e => e.InvoiceLine.LineAdjustmentAmount +
+                        e.InvoiceLine.AllocatedInvoiceAdjustmentAmount)
+                })
+                .OrderBy(g => g.EmployeeEnglish).ThenBy(g => g.BranchId)
+                .ThenBy(g => g.ServiceNameEnglish)
+                .Skip(skip).Take(pageSize).ToArrayAsync(token);
+
+                foreach (var item in serviceData)
+                {
+                    var employee = FormatLocalizedReportName(item.EmployeeEnglish,
+                        item.EmployeeArabic);
+                    var service = FormatLocalizedReportName(
+                        string.IsNullOrWhiteSpace(item.ServiceNameEnglish)
+                            ? item.ServiceCode : item.ServiceNameEnglish,
+                        item.ServiceNameArabic);
+                    rows.Add(new TabularReportRowResult(
+                        item.EmployeeId + ":" + item.BranchId + ":" + item.ServiceCode,
+                        employee, service, item.Lines, item.Net, item.Discount)
+                    {
+                        Dashboard = new DashboardRowColumns(
+                            ["Employee Name", "Branch Name", "Service Name",
+                             "Quantity", "Net Sales", "Discount"],
+                            ["اسم الموظف", "اسم الفرع", "اسم الخدمة",
+                             "الكمية", "صافي المبيعات", "الخصم"],
+                            [employee, Branch(item.BranchId), service,
+                             Quantity(item.Quantity), Money(item.Net), Money(item.Discount)],
+                            [null, null, null, item.Quantity, item.Net, item.Discount])
+                    });
+                }
+            }
+            else
+            {
             var grouped = query.GroupBy(e => new
             {
                 e.EmployeeId,
@@ -83,6 +135,7 @@ public sealed partial class ReportService
                          Money(item.Net), Money(item.Discount)],
                         [null, null, item.Services, item.Net, item.Discount])
                 });
+            }
         }
         else
         {

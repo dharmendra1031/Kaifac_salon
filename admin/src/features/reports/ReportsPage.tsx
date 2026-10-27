@@ -554,7 +554,7 @@ export function ReportsPage() {
     ]
 };
   const hasStaffSalesLayout = categoryKey === 'staff-reports' &&
-    ['staff-sales-report', 'staff-performance-ranking'].includes(reportKey);
+    ['staff-sales-report', 'staff-wise-service-sales', 'staff-performance-ranking'].includes(reportKey);
   const hasStaffEmployeeFilter = categoryKey === 'staff-reports' &&
     definition.isAvailable;
   const activeSalesFilterFields: readonly (keyof ReportFilterSelection)[] =
@@ -1572,16 +1572,16 @@ export function ReportsPage() {
                 <table className="reports-sales-table">
                   <thead>
                     <tr>
-                      <th>{reportKey === 'staff-sales-report' ? (
+                      <th>{(reportKey === 'staff-sales-report' || reportKey === 'staff-wise-service-sales') ? (
                         <><div>S.No.</div><div>م</div></>
                       ) : t('S.No.')}</th>
                       {(activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? []).map((heading, index) => {
                         const arabic = activeTabularReport?.rows[0]?.dashboard?.headingsArabic[index] ?? '';
                         return (
                           <th key={index}>
-                            <div>{reportKey === 'staff-sales-report' ? heading
+                            <div>{(reportKey === 'staff-sales-report' || reportKey === 'staff-wise-service-sales') ? heading
                               : locale === 'ar' ? arabic : heading}</div>
-                            <div>{reportKey === 'staff-sales-report' ? arabic
+                            <div>{(reportKey === 'staff-sales-report' || reportKey === 'staff-wise-service-sales') ? arabic
                               : locale === 'ar' ? heading : arabic}</div>
                           </th>
                         );
@@ -1597,7 +1597,7 @@ export function ReportsPage() {
                           const isTargetStatus = ['sales-target-vs-achievement',
                             'sales-target-vs-achievement-staff-wise'].includes(reportKey) &&
                             (heading === 'Status' || heading === 'Target Status');
-                          const nameParts = reportKey === 'staff-sales-report' &&
+                          const nameParts = (reportKey === 'staff-sales-report' || reportKey === 'staff-wise-service-sales') &&
                             (heading === 'Employee Name' || heading === 'Service Name')
                             ? cell.split(/\r?\n/).filter(Boolean) : [];
                           const displayCell = nameParts.length === 2
