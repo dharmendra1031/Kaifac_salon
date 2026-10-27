@@ -1118,7 +1118,9 @@ public sealed partial class ReportService
                         .Skip(skip).Take(pageSize)
                         .Select(item => new
                         {
-                            item.Id, item.EmployeeNameEnglishSnapshot,
+                            item.Id, item.EmployeeId, item.InvoiceId,
+                            InvoiceLineId = item.InvoiceLine.Id,
+                            item.EmployeeNameEnglishSnapshot,
                             item.EmployeeNameArabicSnapshot,
                             Date = item.InvoiceLine.Invoice.LocalBusinessDate,
                             item.InvoiceLine.Invoice.InvoiceNumber,
@@ -1129,8 +1131,24 @@ public sealed partial class ReportService
                             Quantity = item.InvoiceLine.Quantity,
                             Price = item.InvoiceLine.ChargedUnitPriceSnapshot
                         }).ToArrayAsync(token);
+                    var invoiceIds = data.Select(item => item.InvoiceId).Distinct().ToArray();
+                    var employeeIds = data.Select(item => item.EmployeeId).Distinct().ToArray();
+                    var firstLines = await staffLines
+                        .Where(item => invoiceIds.Contains(item.InvoiceId) &&
+                            employeeIds.Contains(item.EmployeeId))
+                        .GroupBy(item => new { item.EmployeeId, item.InvoiceId })
+                        .Select(group => new
+                        {
+                            group.Key.EmployeeId, group.Key.InvoiceId,
+                            FirstLineId = group.Min(item => item.InvoiceLine.Id)
+                        }).ToArrayAsync(token);
+                    var firstLineByInvoice = firstLines.ToDictionary(
+                        item => (item.EmployeeId, item.InvoiceId), item => item.FirstLineId);
                     rows = data.Select(item =>
                     {
+                        var isFirstInvoiceLine = firstLineByInvoice.TryGetValue(
+                            (item.EmployeeId, item.InvoiceId), out var firstLineId) &&
+                            item.InvoiceLineId == firstLineId;
                         var name = FormatLocalizedReportName(
                             item.EmployeeNameEnglishSnapshot, item.EmployeeNameArabicSnapshot);
                         var service = FormatLocalizedReportName(
@@ -1139,11 +1157,12 @@ public sealed partial class ReportService
                             "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
                         return new TabularReportRowResult(
                             item.Id.ToString(CultureInfo.InvariantCulture), name, service,
-                            1, item.Achievement, (decimal)item.Target)
+                            isFirstInvoiceLine ? 1 : 0,
+                            item.Achievement, (decimal)item.Target)
                         {
                             Dashboard = new DashboardRowColumns(
                                 ["Employee Name", "Branch Name", "Date", "Invoice No.",
-                                 "Service Name", "Quantity", "Txn Count", "Target",
+                                 "Service Name", "Service Qty", "Transactions", "Target",
                                  "Achieved Sales", "Unit Price"],
                                 ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
                                  "اسم الخدمة", "الكمية", "المعاملات", "الهدف",
@@ -1151,10 +1170,11 @@ public sealed partial class ReportService
                                 [name, branch.Code + " - " + branch.Name,
                                  item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                                  item.InvoiceNumber ?? "", service,
-                                 item.Quantity.ToString("0.###", CultureInfo.InvariantCulture), "1",
+                                 item.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
+                                 isFirstInvoiceLine ? "1" : "—",
                                  Money((decimal)item.Target), Money(item.Achievement), Money(item.Price)],
-                                [null, null, null, null, null, item.Quantity, 1m, null,
-                                 item.Achievement, null])
+                                [null, null, null, null, null, item.Quantity,
+                                 isFirstInvoiceLine ? 1m : 0m, null, item.Achievement, null])
                         };
                     }).ToArray();
                     break;

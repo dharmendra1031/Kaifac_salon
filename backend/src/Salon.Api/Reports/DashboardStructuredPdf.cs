@@ -221,7 +221,9 @@ public static class DashboardStructuredPdf
                 "Net Sales" or "Discount" or "Total Sales" => 0.95m,
                 "Net Service Sales (KWD)" or "Avg. Net Sale / Invoice" => 1.35m,
                 "Avg. Unit Price" or "Achieved Sales" => 1.2m,
-                "Transactions" or "Txn Count" or "Unit Price" or "Service Qty" => 1m,
+                "Transactions" => 1.45m,
+                "Service Qty" => 1.15m,
+                "Txn Count" or "Unit Price" => 1m,
                 "Registered Customers" or "Walk-in Invoices" => 1.15m,
                 _ => 1m
             }).ToArray();

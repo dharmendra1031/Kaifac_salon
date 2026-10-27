@@ -908,7 +908,7 @@ public sealed partial class ReportService
                         .Select(group => new
                         {
                             EmployeeId = group.Key,
-                            Transactions = group.Count(),
+                            Transactions = group.Select(item => item.InvoiceId).Distinct().Count(),
                             Achievement = group.Sum(item => item.InvoiceLine.LineTotalAmount),
                             Gross = group.Sum(item => item.InvoiceLine.GrossAmount),
                             Quantity = group.Sum(item => item.InvoiceLine.Quantity)
