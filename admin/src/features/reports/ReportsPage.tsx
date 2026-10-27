@@ -1579,7 +1579,9 @@ export function ReportsPage() {
                         return (
                           <th key={index}>
                             <div>{locale === 'ar' ? arabic : heading}</div>
-                            <div>{locale === 'ar' ? heading : arabic}</div>
+                            {reportKey !== 'staff-sales-report' && (
+                              <div>{locale === 'ar' ? heading : arabic}</div>
+                            )}
                           </th>
                         );
                       })}
@@ -1594,8 +1596,13 @@ export function ReportsPage() {
                           const isTargetStatus = ['sales-target-vs-achievement',
                             'sales-target-vs-achievement-staff-wise'].includes(reportKey) &&
                             (heading === 'Status' || heading === 'Target Status');
+                          const nameParts = reportKey === 'staff-sales-report' &&
+                            (heading === 'Employee Name' || heading === 'Service Name')
+                            ? cell.split(/\r?\n/).filter(Boolean) : [];
+                          const displayCell = nameParts.length === 2
+                            ? (locale === 'ar' ? nameParts[1] : nameParts[0]) : cell;
                           return <td key={cellIndex}>{locale === 'ar' && isTargetStatus
-                            ? (arabicTargetStatuses[cell] ?? cell) : cell}</td>;
+                            ? (arabicTargetStatuses[cell] ?? cell) : displayCell}</td>;
                         })}
                       </tr>
                     ))}

@@ -87,6 +87,7 @@ public static class DashboardStructuredPdf
         var colCount = count + 1; // S.No is a real separate column.
         var isStaffSales = report.ReportKey is "staff-sales-report" or
             "staff-performance-ranking";
+        var staffSalesOnly = report.ReportKey == "staff-sales-report";
         var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
         var serialWidth = isStaffSales ? 0.72m : 1.10m;
         // Give invoice, employee and service names more room so they do not
@@ -168,7 +169,9 @@ public static class DashboardStructuredPdf
         }
 
         Cells(header, sampleHeader, i => i == 0
-            ? "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")"
+            ? (staffSalesOnly
+                ? "=IIF(Parameters!IsRtl.Value, \"م\", \"S.No.\")"
+                : "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")")
             : "=Parameters!MgmtHeading" + (i - 1) + ".Value", "MgmtH");
         Cells(detail, sampleDetail, i => i == 0
             ? "=RowNumber(Nothing)"
@@ -367,6 +370,14 @@ public static class DashboardStructuredPdf
             for (var i = 0; i < count; i++)
             {
                 var cell = r.Dashboard!.Cells[i];
+                if (staffSalesOnly &&
+                    (first.HeadingsEnglish[i] is "Employee Name" or "Service Name"))
+                {
+                    var parts = cell.Split(['\r', '\n'],
+                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (parts.Length == 2)
+                        cell = isArabic ? parts[1] : parts[0];
+                }
                 if (isArabic && isSalesTarget &&
                     (first.HeadingsEnglish[i] is "Status" or "Target Status"))
                     cell = cell switch
@@ -411,6 +422,27 @@ public static class DashboardStructuredPdf
         };
         var englishTitle = title;
         var bilingualTitle = englishTitle + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
+        var staffTitle = (isArabic ? arabicTitle : englishTitle) +
+            (report.ViewMode == "details"
+                ? (isArabic ? " - تفاصيل" : " - Details")
+                : (isArabic ? " - ملخص" : " - Summary"));
+        var staffFilters = selectedFilters;
+        if (staffSalesOnly)
+        {
+            staffFilters = isArabic
+                ? staffFilters.Replace("Employee / الموظف:", "الموظف:")
+                    .Replace("All / الكل", "الكل")
+                    .Replace("Service / الخدمة:", "الخدمة:")
+                    .Replace("Invoice No. / رقم الفاتورة:", "رقم الفاتورة:")
+                : staffFilters.Replace("Employee / الموظف:", "Employee:")
+                    .Replace("All / الكل", "All")
+                    .Replace("Service / الخدمة:", "Service:")
+                    .Replace("Invoice No. / رقم الفاتورة:", "Invoice No.:");
+        }
+        var staffBranch = staffSalesOnly && isArabic &&
+            string.Equals(report.BranchDisplay, "All Branches",
+                StringComparison.OrdinalIgnoreCase)
+            ? "كل الفروع" : report.BranchDisplay ?? "All Branches";
         var digits = Math.Clamp(report.CurrencyDecimalDigits, 0, 4);
         var parameters = new List<ReportParameter>();
         foreach (var param in parameterRoot.Elements(Rdl + "ReportParameter"))
@@ -418,16 +450,19 @@ public static class DashboardStructuredPdf
             var name = (string?)param.Attribute("Name") ?? "";
             var value = name switch
             {
-                "ReportTitle" => bilingualTitle + " - " + (report.ViewMode == "details"
-                    ? "Details / تفاصيل" : "Summary / ملخص"),
-                "KeyHeading" => "Date / التاريخ",
-                "BranchLabel" => "Branch / الفرع",
-                "BranchValue" => (report.BranchDisplay ?? "All Branches") +
+                "ReportTitle" => staffSalesOnly ? staffTitle :
+                    bilingualTitle + " - " + (report.ViewMode == "details"
+                        ? "Details / تفاصيل" : "Summary / ملخص"),
+                "KeyHeading" => staffSalesOnly ? (isArabic ? "التاريخ" : "Date") : "Date / التاريخ",
+                "BranchLabel" => staffSalesOnly ? (isArabic ? "الفرع" : "Branch") : "Branch / الفرع",
+                "BranchValue" => (staffSalesOnly ? staffBranch : report.BranchDisplay ?? "All Branches") +
                     (isStaffSales ? "\n" + (selectedFilters.Length > 0
-                        ? selectedFilters : "Staff / الموظف: All / الكل") : ""),
-                "FromLabel" => "From / من",
+                        ? (staffSalesOnly ? staffFilters : selectedFilters)
+                        : (staffSalesOnly ? (isArabic ? "الموظف: الكل" : "Employee: All")
+                            : "Staff / الموظف: All / الكل")) : ""),
+                "FromLabel" => staffSalesOnly ? (isArabic ? "من" : "From") : "From / من",
                 "FromValue" => report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                "ToLabel" => "To / إلى",
+                "ToLabel" => staffSalesOnly ? (isArabic ? "إلى" : "To") : "To / إلى",
                 "ToValue" => report.To.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 "GeneratedByText" => printedBy,
                 "CurrencyDecimalDigits" => digits.ToString(CultureInfo.InvariantCulture),
@@ -438,8 +473,10 @@ public static class DashboardStructuredPdf
             };
             if (name.StartsWith("MgmtHeading", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtHeading".Length..], out var headingIndex))
-                value = (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex] +
-                    "\n" + (isArabic ? first.HeadingsEnglish : first.HeadingsArabic)[headingIndex];
+                value = staffSalesOnly
+                    ? (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex]
+                    : (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex] +
+                        "\n" + (isArabic ? first.HeadingsEnglish : first.HeadingsArabic)[headingIndex];
             if (name.StartsWith("MgmtSum", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtSum".Length..], out var sumIndex))
                 value = first.Totals[sumIndex].HasValue ? "True" : "False";
