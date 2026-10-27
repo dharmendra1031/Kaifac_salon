@@ -19,7 +19,9 @@ public sealed class DashboardSeparatedReportsTests
     public void StaffSalesReportSupportsDedicatedStructuredPrintAndDetails()
     {
         Assert.True(DashboardStructuredPdf.Supports("staff-sales-report"));
+        Assert.True(DashboardStructuredPdf.Supports("staff-performance-ranking"));
         Assert.True(ReportKeys.SupportsDetails("staff-sales-report"));
+        Assert.True(ReportKeys.SupportsDetails("staff-performance-ranking"));
     }
 
     [Fact]
@@ -52,6 +54,8 @@ public sealed class DashboardSeparatedReportsTests
     [InlineData("top-selling-services", "details", 8, 5)]
     [InlineData("staff-sales-report", "summary", 6, 2)]
     [InlineData("staff-sales-report", "details", 9, 5)]
+    [InlineData("staff-performance-ranking", "summary", 6, 2)]
+    [InlineData("staff-performance-ranking", "details", 9, 5)]
     public void ManagementPdfRendersColumnSpecificBilingualLayout(
         string key, string mode, int columnCount, int firstAmountIndex)
     {

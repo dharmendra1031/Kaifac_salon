@@ -553,9 +553,12 @@ export function ReportsPage() {
         "paymentMethodCode"
     ]
 };
-  const activeSalesFilterFields = categoryKey === 'sales-reports'
-    ? (salesFilterFields[reportKey] ?? [])
-    : [];
+  const hasStaffSalesLayout = categoryKey === 'staff-reports' &&
+    ['staff-sales-report', 'staff-performance-ranking'].includes(reportKey);
+  const activeSalesFilterFields: readonly (keyof ReportFilterSelection)[] =
+    categoryKey === 'sales-reports'
+      ? (salesFilterFields[reportKey] ?? [])
+      : hasStaffSalesLayout ? ['employeeId'] : [];
   const usesSalesSpecificFilters = activeSalesFilterFields.length > 0;
   const isDateSelectionPending =
     from !== range.from || (isSingleDateReport ? from !== range.to : to !== range.to);
@@ -1561,7 +1564,7 @@ export function ReportsPage() {
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {categoryKey === 'dashboard-management' &&
+            {(categoryKey === 'dashboard-management' || hasStaffSalesLayout) &&
               (activeTabularReport?.rows ?? []).some((row) => row.dashboard) && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">

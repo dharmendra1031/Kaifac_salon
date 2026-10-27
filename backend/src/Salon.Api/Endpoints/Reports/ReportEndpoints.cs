@@ -470,8 +470,12 @@ public static class ReportEndpoints
                 SalesReportPdf.Supports(ReportKeys.Normalize(reportKey));
 
             // Print filters show database labels from existing report dropdowns.
-            var selectedFiltersText = isSalesReport ? "All / الكل" : string.Empty;
-            if (isSalesReport && hasSalesSelection)
+            var isStaffSalesLayout = reportKey is "staff-sales-report" or
+                "staff-performance-ranking";
+            var selectedFiltersText = isStaffSalesLayout
+                ? "Staff / الموظف: All / الكل"
+                : isSalesReport ? "All / الكل" : string.Empty;
+            if ((isSalesReport || isStaffSalesLayout) && hasSalesSelection)
             {
                 var choices = await service.GetReportFilterOptionsAsync(
                     salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
@@ -538,10 +542,12 @@ public static class ReportEndpoints
                     dashboardPage++;
                 }
                 if (dashboardRows.Count == 0)
-                    throw new ArgumentException("No Dashboard report data for selected filters.");
+                    throw new ArgumentException(isStaffSalesLayout
+                        ? "Data not found." : "No Dashboard report data for selected filters.");
                 pdf = DashboardStructuredPdf.Render(firstPage!, dashboardRows,
                     requestedDefinition?.Title ?? reportKey, branding,
-                    printLanguage, generatedByText);
+                    printLanguage, generatedByText,
+                    isStaffSalesLayout ? selectedFiltersText : string.Empty);
             }
             else if (isDetails && (SalesStructuredDetailPdf.Supports(reportKey) ||
                 reportKey == "monthly-sales-summary"))

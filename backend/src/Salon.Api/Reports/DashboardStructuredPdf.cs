@@ -19,7 +19,8 @@ public static class DashboardStructuredPdf
         "cash-card-knet-online-summary", "top-performing-branches",
         "top-performing-staff", "top-selling-services",
         "branch-wise-profitability", "sales-target-vs-achievement",
-        "sales-target-vs-achievement-staff-wise"
+        "sales-target-vs-achievement-staff-wise",
+        "staff-sales-report", "staff-performance-ranking"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -48,7 +49,8 @@ public static class DashboardStructuredPdf
 
     public static byte[] Render(TabularReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows, string title,
-        ReportBrandingData branding, string? language, string printedBy)
+        ReportBrandingData branding, string? language, string printedBy,
+        string selectedFilters = "")
     {
         var first = rows.FirstOrDefault()?.Dashboard ??
             throw new InvalidOperationException("Structured Dashboard rows were not supplied.");
@@ -83,8 +85,10 @@ public static class DashboardStructuredPdf
         var sampleTotal = Child(total, "TablixCells").Elements(Rdl + "TablixCell").Last();
 
         var colCount = count + 1; // S.No is a real separate column.
-        const decimal width = 27.2m; // A4 landscape, margins 1.25cm each.
-        const decimal serialWidth = 1.10m;
+        var isStaffSales = report.ReportKey is "staff-sales-report" or
+            "staff-performance-ranking";
+        var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
+        var serialWidth = isStaffSales ? 0.72m : 1.10m;
         // Give invoice, employee and service names more room so they do not
         // wrap unnecessarily. The total table width stays unchanged.
         decimal ColumnWeight(string heading) => heading switch
@@ -127,6 +131,16 @@ public static class DashboardStructuredPdf
                 "Target" or "Achieved" or "Balance" => 1.02m,
                 "Achievement %" => 1.05m,
                 "Target Status" or "Status" => 1.2m,
+                _ => 1m
+            }).ToArray();
+        if (isStaffSales)
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Employee Name" or "Service Name" => 1.6m,
+                "Branch Name" => 1.4m,
+                "Invoice No." => 1.15m,
+                "Date" => 0.95m,
+                "Quantity" or "Discount" => 0.85m,
                 _ => 1m
             }).ToArray();
         var totalWeight = weights.Sum();
@@ -268,11 +282,12 @@ public static class DashboardStructuredPdf
         for (var i = 0; i < colCount; i++)
             memberSet.Add(new XElement(Rdl + "TablixMember"));
 
-        Child(table, "Width").Value = "27.2cm";
-        Child(section, "Width").Value = "27.2cm";
+        var pageWidth = isStaffSales ? "18.5cm" : "27.2cm";
+        Child(table, "Width").Value = pageWidth;
+        Child(section, "Width").Value = pageWidth;
         var page = Child(section, "Page");
-        Child(page, "PageWidth").Value = "29.7cm";
-        Child(page, "PageHeight").Value = "21cm";
+        Child(page, "PageWidth").Value = isStaffSales ? "21cm" : "29.7cm";
+        Child(page, "PageHeight").Value = isStaffSales ? "29.7cm" : "21cm";
         Child(page, "LeftMargin").Value = "1.25cm";
         Child(page, "RightMargin").Value = "1.25cm";
 
@@ -282,21 +297,27 @@ public static class DashboardStructuredPdf
                 .FirstOrDefault(x => (string?)x.Attribute("Name") == name);
             if (item is not null) Child(item, "Width").Value = newWidth;
         }
-        WidthOf("ReportSalonName", "27.2cm");
-        WidthOf("ReportTitleText", "27.2cm");
-        WidthOf("SalonHeaderRule", "27.2cm");
+        WidthOf("ReportSalonName", pageWidth);
+        WidthOf("ReportTitleText", pageWidth);
+        WidthOf("SalonHeaderRule", pageWidth);
         var branchLabel = reportItems.Descendants(Rdl + "Textbox")
             .First(x => (string?)x.Attribute("Name") == "BranchInfoText");
-        Child(branchLabel, "Left").Value = "1cm";
-        Child(branchLabel, "Width").Value = "12cm";
+        Child(branchLabel, "Left").Value = isStaffSales ? "0.25cm" : "1cm";
+        Child(branchLabel, "Width").Value = isStaffSales ? "8.35cm" : "12cm";
+        if (isStaffSales)
+        {
+            Child(branchLabel, "Height").Value = "1.0cm";
+            Child(table, "Top").Value = "4.1cm";
+            Child(detail, "Height").Value = "0.6cm";
+        }
         var dates = reportItems.Descendants(Rdl + "Textbox")
             .First(x => (string?)x.Attribute("Name") == "PeriodInfoText");
-        Child(dates, "Left").Value = "14cm";
-        Child(dates, "Width").Value = "12cm";
+        Child(dates, "Left").Value = isStaffSales ? "9cm" : "14cm";
+        Child(dates, "Width").Value = isStaffSales ? "9cm" : "12cm";
         var footerPage = page.Descendants(Rdl + "Textbox")
             .FirstOrDefault(x => (string?)x.Attribute("Name") == "PageNumberText");
         if (footerPage is not null)
-            Child(footerPage, "Left").Value = "22.8cm";
+            Child(footerPage, "Left").Value = isStaffSales ? "14cm" : "22.8cm";
 
         var dataSet = document.Descendants(Rdl + "DataSet")
             .Single(x => (string?)x.Attribute("Name") == "TabularReportRows");
@@ -384,6 +405,8 @@ public static class DashboardStructuredPdf
             "branch-wise-profitability" => "الربحية حسب الفرع",
             "sales-target-vs-achievement" => "أهداف المبيعات والإنجاز حسب الفرع",
             "sales-target-vs-achievement-staff-wise" => "أهداف المبيعات والإنجاز حسب الموظف",
+            "staff-sales-report" => "تقرير مبيعات الموظفين",
+            "staff-performance-ranking" => "ترتيب أداء الموظفين",
             _ => ""
         };
         var englishTitle = title;
@@ -399,7 +422,9 @@ public static class DashboardStructuredPdf
                     ? "Details / تفاصيل" : "Summary / ملخص"),
                 "KeyHeading" => "Date / التاريخ",
                 "BranchLabel" => "Branch / الفرع",
-                "BranchValue" => report.BranchDisplay ?? "All Branches",
+                "BranchValue" => (report.BranchDisplay ?? "All Branches") +
+                    (isStaffSales ? "\n" + (selectedFilters.Length > 0
+                        ? selectedFilters : "Staff / الموظف: All / الكل") : ""),
                 "FromLabel" => "From / من",
                 "FromValue" => report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 "ToLabel" => "To / إلى",
