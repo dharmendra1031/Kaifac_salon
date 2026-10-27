@@ -16,6 +16,13 @@ public sealed class DashboardSeparatedReportsTests
     ];
 
     [Fact]
+    public void StaffSalesReportSupportsDedicatedStructuredPrintAndDetails()
+    {
+        Assert.True(DashboardStructuredPdf.Supports("staff-sales-report"));
+        Assert.True(ReportKeys.SupportsDetails("staff-sales-report"));
+    }
+
+    [Fact]
     public void ManagementOnlyPrintableKeysHaveARegisteredReport()
     {
         var category = ReportCatalog.All.Single(c => c.Key == "dashboard-management");
@@ -43,6 +50,8 @@ public sealed class DashboardSeparatedReportsTests
     [InlineData("top-performing-staff", "summary", 3, 2)]
     [InlineData("top-selling-services", "summary", 8, 3)]
     [InlineData("top-selling-services", "details", 8, 5)]
+    [InlineData("staff-sales-report", "summary", 6, 2)]
+    [InlineData("staff-sales-report", "details", 9, 5)]
     public void ManagementPdfRendersColumnSpecificBilingualLayout(
         string key, string mode, int columnCount, int firstAmountIndex)
     {
