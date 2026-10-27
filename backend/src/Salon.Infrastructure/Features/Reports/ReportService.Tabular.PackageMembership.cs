@@ -873,7 +873,8 @@ public sealed partial class ReportService
                     .GroupBy(item => new { item.Employee.Code, item.Employee.NameEnglish });
                 totalCount = await commissionQuery.CountAsync(token); rows = await commissionQuery.OrderByDescending(group => group.Sum(item => item.CommissionAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.Code, group.Key.NameEnglish, "Commission", group.Count(), group.Sum(item => item.CommissionAmount), group.Sum(item => item.BasisAmount))).ToArrayAsync(token); break;
             case "attendance-summary":
-                var attendanceQuery = _dbContext.AttendanceRecords.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.LocalAttendanceDate >= from && item.LocalAttendanceDate <= to)
+                var attendanceQuery = _dbContext.AttendanceRecords.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.LocalAttendanceDate >= from && item.LocalAttendanceDate <= to &&
+                    (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                     .GroupBy(item => new { item.Employee.Code, item.Employee.NameEnglish });
                 totalCount = await attendanceQuery.CountAsync(token); rows = await attendanceQuery.OrderByDescending(group => group.Sum(item => item.WorkedMinutes)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.Code, group.Key.NameEnglish, "Attendance", group.Count(), group.Sum(item => item.WorkedMinutes), group.Sum(item => item.OvertimeMinutes))).ToArrayAsync(token); break;
             case "payroll-summary":

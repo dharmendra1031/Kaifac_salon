@@ -556,8 +556,7 @@ export function ReportsPage() {
   const hasStaffSalesLayout = categoryKey === 'staff-reports' &&
     ['staff-sales-report', 'staff-performance-ranking'].includes(reportKey);
   const hasStaffEmployeeFilter = categoryKey === 'staff-reports' &&
-    definition.isAvailable &&
-    !['staff-attendance-report', 'staff-working-hours'].includes(reportKey);
+    definition.isAvailable;
   const activeSalesFilterFields: readonly (keyof ReportFilterSelection)[] =
     categoryKey === 'sales-reports'
       ? (salesFilterFields[reportKey] ?? [])
@@ -1573,15 +1572,17 @@ export function ReportsPage() {
                 <table className="reports-sales-table">
                   <thead>
                     <tr>
-                      <th>{t('S.No.')}</th>
+                      <th>{reportKey === 'staff-sales-report' ? (
+                        <><div>S.No.</div><div>م</div></>
+                      ) : t('S.No.')}</th>
                       {(activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? []).map((heading, index) => {
                         const arabic = activeTabularReport?.rows[0]?.dashboard?.headingsArabic[index] ?? '';
                         return (
                           <th key={index}>
-                            <div>{locale === 'ar' ? arabic : heading}</div>
-                            {reportKey !== 'staff-sales-report' && (
-                              <div>{locale === 'ar' ? heading : arabic}</div>
-                            )}
+                            <div>{reportKey === 'staff-sales-report' ? heading
+                              : locale === 'ar' ? arabic : heading}</div>
+                            <div>{reportKey === 'staff-sales-report' ? arabic
+                              : locale === 'ar' ? heading : arabic}</div>
                           </th>
                         );
                       })}

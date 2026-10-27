@@ -173,8 +173,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
 
         // Staff reports also include employees with no invoice activity (for targets/commissions).
         if (ReportCatalog.All.Single(category => category.Key == "staff-reports")
-                .Reports.Any(item => item.Key == reportKey && item.IsAvailable) &&
-            reportKey is not "staff-attendance-report" and not "staff-working-hours")
+                .Reports.Any(item => item.Key == reportKey && item.IsAvailable))
         {
             var assignedStaff = await _dbContext.EmployeeBranchAssignments
                 .AsNoTracking()

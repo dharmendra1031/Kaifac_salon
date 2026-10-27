@@ -89,7 +89,7 @@ public static class DashboardStructuredPdf
             "staff-performance-ranking";
         var staffSalesOnly = report.ReportKey == "staff-sales-report";
         var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
-        var serialWidth = isStaffSales ? 0.72m : 1.10m;
+        var serialWidth = staffSalesOnly ? 0.95m : isStaffSales ? 0.72m : 1.10m;
         // Give invoice, employee and service names more room so they do not
         // wrap unnecessarily. The total table width stays unchanged.
         decimal ColumnWeight(string heading) => heading switch
@@ -183,7 +183,7 @@ public static class DashboardStructuredPdf
 
         Cells(header, sampleHeader, i => i == 0
             ? (staffSalesOnly
-                ? "=IIF(Parameters!IsRtl.Value, \"م\", \"S.No.\")"
+                ? "=\"S.No.\" & vbLf & \"م\""
                 : "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")")
             : "=Parameters!MgmtHeading" + (i - 1) + ".Value", "MgmtH");
         Cells(detail, sampleDetail, i => i == 0
@@ -329,7 +329,7 @@ public static class DashboardStructuredPdf
         if (staffSalesOnly)
         {
             var detailsLayout = report.ViewMode == "details";
-            Child(header, "Height").Value = detailsLayout ? "0.72cm" : "0.80cm";
+            Child(header, "Height").Value = detailsLayout ? "1.05cm" : "0.92cm";
             Child(detail, "Height").Value = detailsLayout ? "0.56cm" : "0.62cm";
             foreach (var row in new[] { header, detail })
             {
@@ -500,7 +500,7 @@ public static class DashboardStructuredPdf
             if (name.StartsWith("MgmtHeading", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtHeading".Length..], out var headingIndex))
                 value = staffSalesOnly
-                    ? (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex]
+                    ? first.HeadingsEnglish[headingIndex] + "\n" + first.HeadingsArabic[headingIndex]
                     : (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex] +
                         "\n" + (isArabic ? first.HeadingsEnglish : first.HeadingsArabic)[headingIndex];
             if (name.StartsWith("MgmtSum", StringComparison.Ordinal) &&
