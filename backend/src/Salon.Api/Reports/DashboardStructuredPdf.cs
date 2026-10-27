@@ -47,6 +47,61 @@ public static class DashboardStructuredPdf
         return cell;
     }
 
+    // PDF receives every detail page; insert a subtotal only after the complete service group.
+    // Subtotal numeric fields remain null so Grand Total never counts them twice.
+    public static IReadOnlyList<TabularReportRowResult> GroupStaffServiceDetailsRows(
+        IReadOnlyCollection<TabularReportRowResult> rows, int currencyDigits)
+    {
+        static string GroupKey(TabularReportRowResult row)
+        {
+            var key = row.Key;
+            if (!key.StartsWith("staff-service-line:", StringComparison.Ordinal) ||
+                key.LastIndexOf(':') < 0)
+                throw new InvalidOperationException("Invalid staff service detail grouping key.");
+            return key[..key.LastIndexOf(':')];
+        }
+
+        var ordered = rows.ToArray();
+        var result = new List<TabularReportRowResult>(ordered.Length);
+        var digits = Math.Clamp(currencyDigits, 0, 4);
+        var start = 0;
+        while (start < ordered.Length)
+        {
+            var groupKey = GroupKey(ordered[start]);
+            var end = start;
+            while (end < ordered.Length &&
+                   string.Equals(GroupKey(ordered[end]), groupKey, StringComparison.Ordinal))
+            {
+                result.Add(ordered[end]);
+                end++;
+            }
+
+            var sample = ordered[start].Dashboard ??
+                throw new InvalidOperationException("Staff service detail columns missing.");
+            if (sample.Cells.Length != 9)
+                throw new InvalidOperationException("Staff service details require nine fields.");
+            var cells = (string[])sample.Cells.Clone();
+            cells[0] = "";
+            cells[1] = "";
+            cells[4] = "Service Subtotal / الإجمالي الفرعي";
+            for (var i = 5; i < 9; i++)
+            {
+                var sum = ordered.Skip(start).Take(end - start)
+                    .Sum(row => row.Dashboard!.Totals[i] ?? 0m);
+                cells[i] = sum.ToString(i == 5 ? "0.###" : "N" + digits,
+                    CultureInfo.InvariantCulture);
+            }
+            result.Add(new TabularReportRowResult(
+                "staff-service-subtotal:" + start, "", "", 0, 0m, 0m)
+            {
+                Dashboard = new DashboardRowColumns(sample.HeadingsEnglish,
+                    sample.HeadingsArabic, cells, new decimal?[9])
+            });
+            start = end;
+        }
+        return result;
+    }
+
     public static byte[] Render(TabularReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows, string title,
         ReportBrandingData branding, string? language, string printedBy,
@@ -54,6 +109,11 @@ public static class DashboardStructuredPdf
     {
         var first = rows.FirstOrDefault()?.Dashboard ??
             throw new InvalidOperationException("Structured Dashboard rows were not supplied.");
+        var isStaffServiceDetail = report.ReportKey == "staff-wise-service-sales" &&
+            report.ViewMode == "details";
+        var printedRows = isStaffServiceDetail
+            ? GroupStaffServiceDetailsRows(rows, report.CurrencyDecimalDigits)
+            : rows;
         var count = first.Cells.Length;
         // The Total label spans all non-numeric columns, including S.No.
         // Example: Date, Invoice, Customer, Mobile, Cashier => ColSpan=6.
@@ -188,8 +248,21 @@ public static class DashboardStructuredPdf
                 : "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")")
             : "=Parameters!MgmtHeading" + (i - 1) + ".Value", "MgmtH");
         Cells(detail, sampleDetail, i => i == 0
-            ? "=RowNumber(Nothing)"
+            ? (isStaffServiceDetail ? "=Fields!MgmtSerial.Value" : "=RowNumber(Nothing)")
             : "=Fields!MgmtCell" + (i - 1) + ".Value", "MgmtD");
+        if (isStaffServiceDetail)
+        {
+            foreach (var cell in Child(detail, "TablixCells").Elements(Rdl + "TablixCell"))
+            {
+                var textbox = cell.Descendants(Rdl + "Textbox").First();
+                var textStyle = Child(textbox.Descendants(Rdl + "TextRun").First(), "Style");
+                Child(textStyle, "FontSize").AddAfterSelf(new XElement(Rdl + "FontWeight",
+                    "=IIF(Fields!MgmtSubtotal.Value, \"Bold\", \"Normal\")"));
+                Child(Child(textbox, "Style"), "Border").AddAfterSelf(
+                    new XElement(Rdl + "BackgroundColor",
+                        "=IIF(Fields!MgmtSubtotal.Value, \"#EAF2FA\", \"White\")"));
+            }
+        }
 
         if (report.ReportKey == "branch-wise-profitability")
         {
@@ -374,6 +447,17 @@ public static class DashboardStructuredPdf
                     new XElement(Rdl + "Prompt", name)));
         }
 
+        if (isStaffServiceDetail)
+        {
+            foreach (var (fieldName, typeName) in new[]
+            {
+                ("MgmtSerial", "System.String"), ("MgmtSubtotal", "System.Boolean")
+            })
+                fields.Add(new XElement(Rdl + "Field",
+                    new XAttribute("Name", fieldName),
+                    new XElement(Rdl + "DataField", fieldName),
+                    new XElement(Designer + "TypeName", typeName)));
+        }
         var dataset = new DataTable("TabularReportRows") { Locale = CultureInfo.InvariantCulture };
         // Preserve the existing template datasource contract.
         dataset.Columns.Add("KeyText", typeof(string));
@@ -389,8 +473,14 @@ public static class DashboardStructuredPdf
             dataset.Columns.Add("MgmtCell" + i, typeof(string));
             dataset.Columns.Add("MgmtAmount" + i, typeof(decimal));
         }
+        if (isStaffServiceDetail)
+        {
+            dataset.Columns.Add("MgmtSerial", typeof(string));
+            dataset.Columns.Add("MgmtSubtotal", typeof(bool));
+        }
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
-        foreach (var r in rows)
+        var serial = 0;
+        foreach (var r in printedRows)
         {
             var values = new List<object> { r.Key, r.Label, r.Detail,
                 r.Count, "", r.Value, r.SecondaryValue, report.CurrencyCode };
@@ -418,6 +508,13 @@ public static class DashboardStructuredPdf
                     };
                 values.Add(cell);
                 values.Add(r.Dashboard.Totals[i] ?? 0m);
+            }
+            if (isStaffServiceDetail)
+            {
+                var subtotal = r.Key.StartsWith("staff-service-subtotal:",
+                    StringComparison.Ordinal);
+                values.Add(subtotal ? "" : (++serial).ToString(CultureInfo.InvariantCulture));
+                values.Add(subtotal);
             }
             dataset.Rows.Add(values.ToArray());
         }

@@ -143,16 +143,26 @@ public sealed partial class ReportService
         else
         {
             totalCount = await query.CountAsync(token);
-            var data = await query
-                .OrderBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
-                .ThenBy(e => e.EmployeeNameEnglishSnapshot)
-                .ThenBy(e => e.InvoiceLine.Invoice.InvoiceNumber)
-                .ThenBy(e => e.InvoiceLine.Id)
-                .Skip(skip).Take(pageSize)
+            // Service report groups the same invoice lines by employee, branch and service.
+            // Keep the other Staff Sales detail ordering unchanged.
+            var sorted = reportKey == "staff-wise-service-sales"
+                ? query.OrderBy(e => e.EmployeeId)
+                    .ThenBy(e => e.InvoiceLine.Invoice.BranchId)
+                    .ThenBy(e => e.InvoiceLine.ServiceId)
+                    .ThenBy(e => e.InvoiceLine.ItemCodeSnapshot)
+                    .ThenBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
+                    .ThenBy(e => e.InvoiceLine.Invoice.InvoiceNumber)
+                    .ThenBy(e => e.InvoiceLine.Id)
+                : query.OrderBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
+                    .ThenBy(e => e.EmployeeNameEnglishSnapshot)
+                    .ThenBy(e => e.InvoiceLine.Invoice.InvoiceNumber)
+                    .ThenBy(e => e.InvoiceLine.Id);
+            var data = await sorted.Skip(skip).Take(pageSize)
                 .Select(e => new
                 {
-                    e.Id, e.EmployeeNameEnglishSnapshot,
+                    e.Id, e.EmployeeId, e.EmployeeNameEnglishSnapshot,
                     e.EmployeeNameArabicSnapshot,
+                    ServiceId = e.InvoiceLine.ServiceId,
                     BranchId = e.InvoiceLine.Invoice.BranchId,
                     Date = e.InvoiceLine.Invoice.LocalBusinessDate,
                     e.InvoiceLine.Invoice.InvoiceNumber,
@@ -174,9 +184,11 @@ public sealed partial class ReportService
                     string.IsNullOrWhiteSpace(item.ItemNameEnglishSnapshot)
                         ? item.ItemCodeSnapshot : item.ItemNameEnglishSnapshot,
                     item.ItemNameArabicSnapshot);
+                var key = reportKey == "staff-wise-service-sales"
+                    ? $"staff-service-line:{item.EmployeeId}:{item.BranchId}:{item.ServiceId}:{item.ItemCodeSnapshot}:{item.Id}"
+                    : item.Id.ToString(CultureInfo.InvariantCulture);
                 rows.Add(new TabularReportRowResult(
-                    item.Id.ToString(CultureInfo.InvariantCulture), employee, service,
-                    1, item.Net, item.Discount)
+                    key, employee, service, 1, item.Net, item.Discount)
                 {
                     Dashboard = reportKey == "staff-wise-service-sales"
                         ? new DashboardRowColumns(
