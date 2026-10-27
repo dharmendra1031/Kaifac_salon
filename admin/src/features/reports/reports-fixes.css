@@ -182,6 +182,13 @@
   flex: 0 0 208px;
 }
 
+/* Staff/Employee selector must not collapse to an unreadable control. */
+.reports-page .reports-filter-control--staff-employee {
+  width: 220px !important;
+  min-width: 220px !important;
+  flex: 0 0 220px !important;
+}
+
 .reports-page .reports-filter-control--report {
   width: 230px !important;
   min-width: 230px !important;
@@ -541,6 +548,12 @@
   .reports-page .reports-filter-control--rows {
     width: 100%;
     min-width: 0;
+  }
+
+  .reports-page .reports-filter-control--staff-employee {
+    width: 100% !important;
+    min-width: 0 !important;
+    flex: auto !important;
   }
 
   .reports-page .reports-filter-control--report {

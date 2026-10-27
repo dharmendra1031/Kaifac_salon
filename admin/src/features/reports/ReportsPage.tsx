@@ -1266,7 +1266,7 @@ export function ReportsPage() {
         {salesFilterControls
           .filter(({ field }) => activeSalesFilterFields.includes(field))
           .map(({ field, title, placeholder, search, options }) => (
-            <label className="reports-filter-control reports-filter-control--searchable" key={field}>
+            <label className={`reports-filter-control reports-filter-control--searchable${hasStaffEmployeeFilter && field === 'employeeId' ? ' reports-filter-control--staff-employee' : ''}`} key={field}>
               {t(hasStaffEmployeeFilter && field === 'employeeId' ? 'Employee' : title)}{' '}
               <SearchableSelect
                 id={`reports-${field}-filter`}
