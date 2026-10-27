@@ -448,27 +448,15 @@ public static class DashboardStructuredPdf
         };
         var englishTitle = title;
         var bilingualTitle = englishTitle + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
-        var staffTitle = (isArabic ? arabicTitle : englishTitle) +
-            (report.ViewMode == "details"
-                ? (isArabic ? " - تفاصيل" : " - Details")
-                : (isArabic ? " - ملخص" : " - Summary"));
+        var staffTitle = englishTitle +
+            (report.ViewMode == "details" ? " - Details" : " - Summary") +
+            "\n" + arabicTitle +
+            (report.ViewMode == "details" ? " - تفاصيل" : " - ملخص");
         var staffFilters = selectedFilters;
-        if (staffSalesOnly)
-        {
-            staffFilters = isArabic
-                ? staffFilters.Replace("Employee / الموظف:", "الموظف:")
-                    .Replace("All / الكل", "الكل")
-                    .Replace("Service / الخدمة:", "الخدمة:")
-                    .Replace("Invoice No. / رقم الفاتورة:", "رقم الفاتورة:")
-                : staffFilters.Replace("Employee / الموظف:", "Employee:")
-                    .Replace("All / الكل", "All")
-                    .Replace("Service / الخدمة:", "Service:")
-                    .Replace("Invoice No. / رقم الفاتورة:", "Invoice No.:");
-        }
-        var staffBranch = staffSalesOnly && isArabic &&
+        var staffBranch = staffSalesOnly &&
             string.Equals(report.BranchDisplay, "All Branches",
                 StringComparison.OrdinalIgnoreCase)
-            ? "كل الفروع" : report.BranchDisplay ?? "All Branches";
+            ? "All Branches / كل الفروع" : report.BranchDisplay ?? "All Branches / كل الفروع";
         var digits = Math.Clamp(report.CurrencyDecimalDigits, 0, 4);
         var parameters = new List<ReportParameter>();
         foreach (var param in parameterRoot.Elements(Rdl + "ReportParameter"))
@@ -479,16 +467,16 @@ public static class DashboardStructuredPdf
                 "ReportTitle" => staffSalesOnly ? staffTitle :
                     bilingualTitle + " - " + (report.ViewMode == "details"
                         ? "Details / تفاصيل" : "Summary / ملخص"),
-                "KeyHeading" => staffSalesOnly ? (isArabic ? "التاريخ" : "Date") : "Date / التاريخ",
-                "BranchLabel" => staffSalesOnly ? (isArabic ? "الفرع" : "Branch") : "Branch / الفرع",
+                "KeyHeading" => "Date / التاريخ",
+                "BranchLabel" => "Branch / الفرع",
                 "BranchValue" => (staffSalesOnly ? staffBranch : report.BranchDisplay ?? "All Branches") +
                     (isStaffSales ? "\n" + (selectedFilters.Length > 0
                         ? (staffSalesOnly ? staffFilters : selectedFilters)
-                        : (staffSalesOnly ? (isArabic ? "الموظف: الكل" : "Employee: All")
+                        : (staffSalesOnly ? "Employee / الموظف: All / الكل"
                             : "Staff / الموظف: All / الكل")) : ""),
-                "FromLabel" => staffSalesOnly ? (isArabic ? "من" : "From") : "From / من",
+                "FromLabel" => "From / من",
                 "FromValue" => report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
-                "ToLabel" => staffSalesOnly ? (isArabic ? "إلى" : "To") : "To / إلى",
+                "ToLabel" => "To / إلى",
                 "ToValue" => report.To.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 "GeneratedByText" => printedBy,
                 "CurrencyDecimalDigits" => digits.ToString(CultureInfo.InvariantCulture),

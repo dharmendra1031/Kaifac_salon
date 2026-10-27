@@ -88,8 +88,8 @@ public sealed partial class ReportService
         {
             totalCount = await query.CountAsync(token);
             var data = await query
-                .OrderBy(e => e.EmployeeNameEnglishSnapshot)
-                .ThenBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
+                .OrderBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
+                .ThenBy(e => e.EmployeeNameEnglishSnapshot)
                 .ThenBy(e => e.InvoiceLine.Invoice.InvoiceNumber)
                 .ThenBy(e => e.InvoiceLine.Id)
                 .Skip(skip).Take(pageSize)
