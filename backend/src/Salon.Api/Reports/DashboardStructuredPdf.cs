@@ -144,6 +144,19 @@ public static class DashboardStructuredPdf
                 "Quantity" or "Discount" => 0.85m,
                 _ => 1m
             }).ToArray();
+        if (staffSalesOnly)
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Employee Name" => report.ViewMode == "details" ? 1.8m : 2.1m,
+                "Branch Name" => report.ViewMode == "details" ? 1.65m : 1.8m,
+                "Service Name" => 1.8m,
+                "Invoice No." => 1.3m,
+                "Date" => 1.05m,
+                "Quantity" => 0.8m,
+                "Total Services" => 1.05m,
+                "Net Sales" or "Discount" or "Total Sales" => 0.95m,
+                _ => 1m
+            }).ToArray();
         var totalWeight = weights.Sum();
         var widths = new decimal[colCount];
         widths[0] = serialWidth;
@@ -312,6 +325,19 @@ public static class DashboardStructuredPdf
             Child(branchLabel, "Height").Value = "1.0cm";
             Child(table, "Top").Value = "4.1cm";
             Child(detail, "Height").Value = "0.6cm";
+        }
+        if (staffSalesOnly)
+        {
+            var detailsLayout = report.ViewMode == "details";
+            Child(header, "Height").Value = detailsLayout ? "0.72cm" : "0.80cm";
+            Child(detail, "Height").Value = detailsLayout ? "0.56cm" : "0.62cm";
+            foreach (var row in new[] { header, detail })
+            {
+                var fontSize = detailsLayout ? "7.4pt" : "8pt";
+                foreach (var size in Child(row, "TablixCells")
+                    .Descendants(Rdl + "FontSize"))
+                    size.Value = fontSize;
+            }
         }
         var dates = reportItems.Descendants(Rdl + "Textbox")
             .First(x => (string?)x.Attribute("Name") == "PeriodInfoText");
