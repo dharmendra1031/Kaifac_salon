@@ -224,7 +224,10 @@ public sealed partial class ReportService
                             item.Invoice.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to)
+                            item.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(e =>
+                                e.InvoiceId == item.InvoiceId && e.EmployeeId == employeeFilterId.Value &&
+                                e.CreatedAtUtc <= asOfUtc)))
                         .GroupBy(item => new
                         {
                             item.Invoice.LocalBusinessDate,

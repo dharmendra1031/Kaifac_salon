@@ -695,7 +695,8 @@ public sealed partial class ReportService
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                             item.InvoiceLine.Invoice.CustomerId != null &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                         .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
 
                     totalCount = await customerCountQuery.CountAsync(token);
@@ -725,7 +726,8 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                         .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
 
                     totalCount = await staffBillsQuery.CountAsync(token);
@@ -761,7 +763,8 @@ public sealed partial class ReportService
                             item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                             item.InvoiceLine.LineType == InvoiceLineTypes.Service &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                         .GroupBy(item => new { item.EmployeeCodeSnapshot, item.EmployeeNameEnglishSnapshot });
 
                     totalCount = await staffDiscountQuery.CountAsync(token);
@@ -791,7 +794,8 @@ public sealed partial class ReportService
                             item.DeletedAtUtc == null &&
                             item.Employee.IsActive &&
                             item.Employee.DeletedAtUtc == null &&
-                            item.CreatedAtUtc <= asOfUtc)
+                            item.CreatedAtUtc <= asOfUtc &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                         .OrderBy(item => item.Employee.NameEnglish)
                         .Select(item => new
                         {
@@ -864,7 +868,8 @@ public sealed partial class ReportService
                 }
 
             case "commission-performance":
-                var commissionQuery = _dbContext.EmployeeCommissions.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to)
+                var commissionQuery = _dbContext.EmployeeCommissions.AsNoTracking().Where(item => item.SalonId == branch.SalonId && item.CreatedAtUtc <= asOfUtc && item.BranchId == branch.BranchId && item.LocalBusinessDate >= from && item.LocalBusinessDate <= to &&
+                        (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                     .GroupBy(item => new { item.Employee.Code, item.Employee.NameEnglish });
                 totalCount = await commissionQuery.CountAsync(token); rows = await commissionQuery.OrderByDescending(group => group.Sum(item => item.CommissionAmount)).Skip(skip).Take(pageSize).Select(group => new TabularReportRowResult(group.Key.Code, group.Key.NameEnglish, "Commission", group.Count(), group.Sum(item => item.CommissionAmount), group.Sum(item => item.BasisAmount))).ToArrayAsync(token); break;
             case "attendance-summary":
@@ -922,7 +927,8 @@ public sealed partial class ReportService
                             item.CreatedAtUtc <= asOfUtc &&
                             item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to)
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value))
                         .GroupBy(item => new
                         {
                             item.EmployeeCodeSnapshot,

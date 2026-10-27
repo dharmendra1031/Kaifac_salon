@@ -472,10 +472,14 @@ public static class ReportEndpoints
             // Print filters show database labels from existing report dropdowns.
             var isStaffSalesLayout = reportKey is "staff-sales-report" or
                 "staff-performance-ranking";
-            var selectedFiltersText = isStaffSalesLayout
-                ? "Staff / الموظف: All / الكل"
+            var isStaffEmployeeReport = ReportCatalog.All
+                .First(category => category.Key == "staff-reports")
+                .Reports.Any(item => item.Key == reportKey && item.IsAvailable) &&
+                reportKey is not "staff-attendance-report" and not "staff-working-hours";
+            var selectedFiltersText = isStaffEmployeeReport
+                ? "Employee / الموظف: All / الكل"
                 : isSalesReport ? "All / الكل" : string.Empty;
-            if ((isSalesReport || isStaffSalesLayout) && hasSalesSelection)
+            if ((isSalesReport || isStaffEmployeeReport) && hasSalesSelection)
             {
                 var choices = await service.GetReportFilterOptionsAsync(
                     salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
@@ -490,9 +494,10 @@ public static class ReportEndpoints
                         item.Value == serviceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         serviceKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.EmployeeId is long employeeKey)
-                    active.Add("Staff / الموظف: " + (choices.Employees.FirstOrDefault(item =>
-                        item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
-                        employeeKey.ToString(CultureInfo.InvariantCulture)));
+                    active.Add((isStaffEmployeeReport ? "Employee / الموظف: " : "Staff / الموظف: ") +
+                        (choices.Employees.FirstOrDefault(item =>
+                            item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                            employeeKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.CustomerId is long customerKey)
                     active.Add("Customer / العميل: " + (choices.Customers.FirstOrDefault(item =>
                         item.Value == customerKey.ToString(CultureInfo.InvariantCulture))?.Label ??

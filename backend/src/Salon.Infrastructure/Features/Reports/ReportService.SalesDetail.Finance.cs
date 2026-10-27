@@ -573,7 +573,10 @@ public sealed partial class ReportService
                             item.Invoice.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to);
+                            item.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(e =>
+                                e.InvoiceId == item.InvoiceId && e.EmployeeId == employeeFilterId.Value &&
+                                e.CreatedAtUtc <= asOfUtc)));
                     totalCount = await payments.CountAsync(token);
                     var paymentPage = await payments
                         .OrderBy(item => item.Invoice.LocalBusinessDate)
@@ -880,7 +883,8 @@ public sealed partial class ReportService
                             item.BranchId == branch.BranchId &&
                             item.CreatedAtUtc <= asOfUtc &&
                             item.LocalBusinessDate >= from &&
-                            item.LocalBusinessDate <= to);
+                            item.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value));
 
                     totalCount = await commissionQuery.CountAsync(token);
 
@@ -918,7 +922,8 @@ public sealed partial class ReportService
                             item.CreatedAtUtc <= asOfUtc &&
                             item.InvoiceLine.Invoice.CreatedAtUtc <= asOfUtc &&
                             item.InvoiceLine.Invoice.LocalBusinessDate >= from &&
-                            item.InvoiceLine.Invoice.LocalBusinessDate <= to);
+                            item.InvoiceLine.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || item.EmployeeId == employeeFilterId.Value));
 
                     totalCount = await staffLines.CountAsync(token);
 

@@ -555,10 +555,13 @@ export function ReportsPage() {
 };
   const hasStaffSalesLayout = categoryKey === 'staff-reports' &&
     ['staff-sales-report', 'staff-performance-ranking'].includes(reportKey);
+  const hasStaffEmployeeFilter = categoryKey === 'staff-reports' &&
+    definition.isAvailable &&
+    !['staff-attendance-report', 'staff-working-hours'].includes(reportKey);
   const activeSalesFilterFields: readonly (keyof ReportFilterSelection)[] =
     categoryKey === 'sales-reports'
       ? (salesFilterFields[reportKey] ?? [])
-      : hasStaffSalesLayout ? ['employeeId'] : [];
+      : hasStaffEmployeeFilter ? ['employeeId'] : [];
   const usesSalesSpecificFilters = activeSalesFilterFields.length > 0;
   const isDateSelectionPending =
     from !== range.from || (isSingleDateReport ? from !== range.to : to !== range.to);
@@ -1264,7 +1267,7 @@ export function ReportsPage() {
           .filter(({ field }) => activeSalesFilterFields.includes(field))
           .map(({ field, title, placeholder, search, options }) => (
             <label className="reports-filter-control reports-filter-control--searchable" key={field}>
-              {t(title)}{' '}
+              {t(hasStaffEmployeeFilter && field === 'employeeId' ? 'Employee' : title)}{' '}
               <SearchableSelect
                 id={`reports-${field}-filter`}
                 value={reportFilters[field] ? String(reportFilters[field]) : ''}
@@ -1280,7 +1283,7 @@ export function ReportsPage() {
                     [field]: field === 'paymentMethodCode' ? value || null : value ? Number(value) : null,
                   }));
                 }}
-                placeholder={t(placeholder)}
+                placeholder={t(hasStaffEmployeeFilter && field === 'employeeId' ? 'All Employees' : placeholder)}
                 searchPlaceholder={t(search)}
               />
             </label>
