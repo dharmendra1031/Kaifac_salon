@@ -153,17 +153,47 @@ public sealed partial class ReportService
         else
         {
             totalCount = await query.CountAsync(token);
-            // Service report groups the same invoice lines by employee, branch and service.
-            // Keep the other Staff Sales detail ordering unchanged.
-            var sorted = reportKey == "staff-wise-service-sales"
-                ? query.OrderBy(e => e.EmployeeId)
-                    .ThenBy(e => e.InvoiceLine.Invoice.BranchId)
-                    .ThenBy(e => e.InvoiceLine.ServiceId)
-                    .ThenBy(e => e.InvoiceLine.ItemCodeSnapshot)
-                    .ThenBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
-                    .ThenBy(e => e.InvoiceLine.Invoice.InvoiceNumber)
-                    .ThenBy(e => e.InvoiceLine.Id)
-                : query.OrderBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
+            // Keep each service together, ordered by its earliest sale date.
+            IQueryable<InvoiceLineEmployee> sorted;
+            if (reportKey == "staff-wise-service-sales")
+            {
+                var firstDates = query.GroupBy(e => new
+                {
+                    e.EmployeeId,
+                    BranchId = e.InvoiceLine.Invoice.BranchId,
+                    ServiceId = e.InvoiceLine.ServiceId ?? 0L,
+                    e.InvoiceLine.ItemCodeSnapshot
+                }).Select(g => new
+                {
+                    g.Key.EmployeeId, g.Key.BranchId, g.Key.ServiceId,
+                    g.Key.ItemCodeSnapshot,
+                    FirstDate = g.Min(e => e.InvoiceLine.Invoice.LocalBusinessDate)
+                });
+                sorted = query.Join(firstDates,
+                    e => new
+                    {
+                        e.EmployeeId,
+                        BranchId = e.InvoiceLine.Invoice.BranchId,
+                        ServiceId = e.InvoiceLine.ServiceId ?? 0L,
+                        e.InvoiceLine.ItemCodeSnapshot
+                    },
+                    g => new
+                    {
+                        g.EmployeeId, g.BranchId, g.ServiceId, g.ItemCodeSnapshot
+                    },
+                    (e, g) => new { Line = e, g.FirstDate })
+                    .OrderBy(x => x.Line.EmployeeId)
+                    .ThenBy(x => x.Line.InvoiceLine.Invoice.BranchId)
+                    .ThenBy(x => x.FirstDate)
+                    .ThenBy(x => x.Line.InvoiceLine.ServiceId)
+                    .ThenBy(x => x.Line.InvoiceLine.ItemCodeSnapshot)
+                    .ThenBy(x => x.Line.InvoiceLine.Invoice.LocalBusinessDate)
+                    .ThenBy(x => x.Line.InvoiceLine.Invoice.InvoiceNumber)
+                    .ThenBy(x => x.Line.InvoiceLine.Id)
+                    .Select(x => x.Line);
+            }
+            else
+                sorted = query.OrderBy(e => e.InvoiceLine.Invoice.LocalBusinessDate)
                     .ThenBy(e => e.EmployeeNameEnglishSnapshot)
                     .ThenBy(e => e.InvoiceLine.Invoice.InvoiceNumber)
                     .ThenBy(e => e.InvoiceLine.Id);
