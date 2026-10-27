@@ -482,7 +482,8 @@ public static class ReportEndpoints
             if ((isSalesReport || isStaffEmployeeReport) && hasSalesSelection)
             {
                 var choices = await service.GetReportFilterOptionsAsync(
-                    salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
+                    isStaffEmployeeReport ? reportKey : salesPrintKey,
+                    from.Value, to.Value, snapshotUtc, branchId, token);
                 var active = new List<string>();
 
                 if (filters.InvoiceId is long invoiceKey)
