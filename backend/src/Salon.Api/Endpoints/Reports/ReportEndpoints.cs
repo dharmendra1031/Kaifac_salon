@@ -474,8 +474,12 @@ public static class ReportEndpoints
                 "staff-wise-service-sales" or "staff-performance-ranking";
             var isStaffEmployeeReport = ReportCatalog.All
                 .First(category => category.Key == "staff-reports")
-                .Reports.Any(item => item.Key == reportKey && item.IsAvailable) &&
-                reportKey is not "staff-attendance-report" and not "staff-working-hours";
+                .Reports.Any(item => item.Key == reportKey && item.IsAvailable);
+            if (isStaffEmployeeReport)
+                generatedByText = generatedByText
+                    .Replace("Printed By:", "Printed By / طبع بواسطة:", StringComparison.Ordinal)
+                    .Replace("Role:", "Role / الدور:", StringComparison.Ordinal)
+                    .Replace("Generated:", "Printed Date / تاريخ الطباعة:", StringComparison.Ordinal);
             var selectedFiltersText = isStaffEmployeeReport
                 ? "Employee / الموظف: All / الكل"
                 : isSalesReport ? "All / الكل" : string.Empty;

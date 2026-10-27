@@ -117,6 +117,18 @@ public static partial class TabularReportPdf
             SalesReportKeys.Contains(normalizedReportKey);
         var isManagementPaymentReport = report.ReportKey is
             "daily-collection-report" or "cash-card-knet-online-summary";
+        var isStaffReport = ReportCatalog.All
+            .First(category => category.Key == "staff-reports")
+            .Reports.Any(item => item.Key == report.ReportKey && item.IsAvailable);
+        var staffBranchValue = GetBranchDisplay(report, false);
+        if (isStaffReport)
+        {
+            if (string.Equals(staffBranchValue, "All Branches",
+                StringComparison.OrdinalIgnoreCase))
+                staffBranchValue += " / جميع الفروع";
+            staffBranchValue += "\n" + (string.IsNullOrWhiteSpace(selectedFiltersText)
+                ? "Employee / الموظف: All / الكل" : selectedFiltersText);
+        }
 
         var useStandardPortraitLayout =
             string.Equals(
@@ -124,7 +136,8 @@ public static partial class TabularReportPdf
                 "details",
                 StringComparison.OrdinalIgnoreCase) ||
             StandardPortraitReportKeys.Contains(report.ReportKey) ||
-            StandardPortraitReportKeys.Contains(normalizedReportKey);
+            StandardPortraitReportKeys.Contains(normalizedReportKey) ||
+            isStaffReport;
 
         // Sales category gets its own copy of the portrait template:
         // do not move any other report category's layout.
@@ -176,7 +189,9 @@ public static partial class TabularReportPdf
             ? GetBilingualManagementHeadings(report.ReportKey, isArabic)
             : isSalesReport
                 ? GetBilingualSalesHeadings(normalizedReportKey, isArabic, isDetails)
-                : GetHeadings(normalizedReportKey, isArabic);
+                : isStaffReport
+                    ? GetBilingualStaffHeadings(normalizedReportKey)
+                    : GetHeadings(normalizedReportKey, isArabic);
 
         localReport.SetParameters(
         [
@@ -193,21 +208,26 @@ public static partial class TabularReportPdf
                             ? GetLocalizedTitle(report.ReportKey, title, false) +
                               " / " + GetLocalizedTitle(report.ReportKey, title, true) +
                               " - " + englishViewLabel + " / " + arabicViewLabel
-                            : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
+                            : isStaffReport
+                                ? GetLocalizedTitle(report.ReportKey, title, false) +
+                                  " - " + englishViewLabel + "\n" +
+                                  GetLocalizedTitle(report.ReportKey, title, true) +
+                                  " - " + arabicViewLabel
+                                : GetLocalizedTitle(report.ReportKey, title, isArabic) + viewLabel),
 
             new ReportParameter(
                 "BranchLabel",
-                (isSalesReport || isManagementPaymentReport) ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
+                (isSalesReport || isManagementPaymentReport || isStaffReport) ? "Branch / الفرع" : (isArabic ? "الفرع" : "Branch")),
 
             new ReportParameter(
                 "BranchValue",
-                GetBranchDisplay(
+                isStaffReport ? staffBranchValue : GetBranchDisplay(
                     report,
                     isArabic)),
 
             new ReportParameter(
                 "FromLabel",
-                (isSalesReport || isManagementPaymentReport) ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
+                (isSalesReport || isManagementPaymentReport || isStaffReport) ? "From / من تاريخ" : (isArabic ? "من تاريخ" : "From")),
 
             new ReportParameter(
                 "FromValue",
@@ -217,7 +237,7 @@ public static partial class TabularReportPdf
 
             new ReportParameter(
                 "ToLabel",
-                (isSalesReport || isManagementPaymentReport) ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
+                (isSalesReport || isManagementPaymentReport || isStaffReport) ? "To / إلى تاريخ" : (isArabic ? "إلى تاريخ" : "To")),
 
             new ReportParameter(
                 "ToValue",
@@ -796,6 +816,19 @@ public static partial class TabularReportPdf
         string Both(string english, string arabic) =>
             arabicFirst ? arabic + "\n" + english : english + "\n" + arabic;
         return new ReportHeadings(Both(en.Key, ar.Key), Both(en.Label, ar.Label),
+            Both(en.Detail, ar.Detail), Both(en.Count, ar.Count),
+            Both(en.Value, ar.Value), Both(en.Secondary, ar.Secondary));
+    }
+
+    private static ReportHeadings GetBilingualStaffHeadings(string reportKey)
+    {
+        var en = GetEnglishHeadings(reportKey);
+        var ar = GetArabicHeadings(reportKey);
+        static string Both(string english, string arabic) =>
+            string.Equals(english, arabic, StringComparison.OrdinalIgnoreCase)
+                ? english : english + "\n" + arabic;
+        return new ReportHeadings(
+            Both(en.Key, ar.Key), Both(en.Label, ar.Label),
             Both(en.Detail, ar.Detail), Both(en.Count, ar.Count),
             Both(en.Value, ar.Value), Both(en.Secondary, ar.Secondary));
     }
