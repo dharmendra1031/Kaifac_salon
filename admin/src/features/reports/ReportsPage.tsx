@@ -553,9 +553,16 @@ export function ReportsPage() {
         "paymentMethodCode"
     ]
 };
-  const activeSalesFilterFields = categoryKey === 'sales-reports'
-    ? (salesFilterFields[reportKey] ?? [])
-    : [];
+  const hasStaffSalesLayout = categoryKey === 'staff-reports' &&
+    ['staff-sales-report', 'staff-wise-service-sales', 'staff-performance-ranking',
+      'staff-target-vs-achievement', 'staff-average-bill-value',
+      'staff-discount-given', 'staff-wise-daily-collection', 'staff-customer-count'].includes(reportKey);
+  const hasStaffEmployeeFilter = categoryKey === 'staff-reports' &&
+    definition.isAvailable;
+  const activeSalesFilterFields: readonly (keyof ReportFilterSelection)[] =
+    categoryKey === 'sales-reports'
+      ? (salesFilterFields[reportKey] ?? [])
+      : hasStaffEmployeeFilter ? ['employeeId'] : [];
   const usesSalesSpecificFilters = activeSalesFilterFields.length > 0;
   const isDateSelectionPending =
     from !== range.from || (isSingleDateReport ? from !== range.to : to !== range.to);
@@ -1260,8 +1267,8 @@ export function ReportsPage() {
         {salesFilterControls
           .filter(({ field }) => activeSalesFilterFields.includes(field))
           .map(({ field, title, placeholder, search, options }) => (
-            <label className="reports-filter-control reports-filter-control--searchable" key={field}>
-              {t(title)}{' '}
+            <label className={`reports-filter-control reports-filter-control--searchable${hasStaffEmployeeFilter && field === 'employeeId' ? ' reports-filter-control--staff-employee' : ''}`} key={field}>
+              {t(hasStaffEmployeeFilter && field === 'employeeId' ? 'Employee' : title)}{' '}
               <SearchableSelect
                 id={`reports-${field}-filter`}
                 value={reportFilters[field] ? String(reportFilters[field]) : ''}
@@ -1277,7 +1284,7 @@ export function ReportsPage() {
                     [field]: field === 'paymentMethodCode' ? value || null : value ? Number(value) : null,
                   }));
                 }}
-                placeholder={t(placeholder)}
+                placeholder={t(hasStaffEmployeeFilter && field === 'employeeId' ? 'All Employees' : placeholder)}
                 searchPlaceholder={t(search)}
               />
             </label>
@@ -1561,19 +1568,23 @@ export function ReportsPage() {
                 {formatCount(totalRows)} {t('rows')}
               </span>
             </header>
-            {categoryKey === 'dashboard-management' &&
+            {(categoryKey === 'dashboard-management' || hasStaffSalesLayout) &&
               (activeTabularReport?.rows ?? []).some((row) => row.dashboard) && hasActiveReportData ? (
               <div className="reports-sales-table-wrap">
                 <table className="reports-sales-table">
                   <thead>
                     <tr>
-                      <th>{t('S.No.')}</th>
+                      <th>{hasStaffSalesLayout ? (
+                        <><div>S.No.</div><div>م</div></>
+                      ) : t('S.No.')}</th>
                       {(activeTabularReport?.rows[0]?.dashboard?.headingsEnglish ?? []).map((heading, index) => {
                         const arabic = activeTabularReport?.rows[0]?.dashboard?.headingsArabic[index] ?? '';
                         return (
                           <th key={index}>
-                            <div>{locale === 'ar' ? arabic : heading}</div>
-                            <div>{locale === 'ar' ? heading : arabic}</div>
+                            <div>{hasStaffSalesLayout ? heading
+                              : locale === 'ar' ? arabic : heading}</div>
+                            <div>{hasStaffSalesLayout ? arabic
+                              : locale === 'ar' ? heading : arabic}</div>
                           </th>
                         );
                       })}
@@ -1588,8 +1599,13 @@ export function ReportsPage() {
                           const isTargetStatus = ['sales-target-vs-achievement',
                             'sales-target-vs-achievement-staff-wise'].includes(reportKey) &&
                             (heading === 'Status' || heading === 'Target Status');
+                          const nameParts = hasStaffSalesLayout &&
+                            (heading === 'Employee Name' || heading === 'Service Name')
+                            ? cell.split(/\r?\n/).filter(Boolean) : [];
+                          const displayCell = nameParts.length === 2
+                            ? (locale === 'ar' ? nameParts[1] : nameParts[0]) : cell;
                           return <td key={cellIndex}>{locale === 'ar' && isTargetStatus
-                            ? (arabicTargetStatuses[cell] ?? cell) : cell}</td>;
+                            ? (arabicTargetStatuses[cell] ?? cell) : displayCell}</td>;
                         })}
                       </tr>
                     ))}
@@ -1645,7 +1661,7 @@ export function ReportsPage() {
                               : new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 2 })
                                 .format(100 * actualSum / targetSum) + '%';
                           }
-                          const wholeCount = ['Invoice Count', 'Transactions', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
+                          const wholeCount = ['Invoice Count', 'Unique Customers', 'Registered Customers', 'Walk-in Invoices', 'Transactions', 'Txn Count', 'Records', 'Service Lines', 'Staff Count'].includes(heading) ||
                             (targetReport && heading === 'Invoices');
                           const quantity = heading.toLowerCase().includes('quantity');
                           const decimals = wholeCount ? 0 : quantity ? 0 :
@@ -1655,12 +1671,31 @@ export function ReportsPage() {
                             minimumFractionDigits: quantity ? 0 : decimals,
                             maximumFractionDigits: quantity ? 3 : decimals,
                           }).format(sumValue);
+                          let staffWeightedTotal: string | null = null;
+                          if (reportKey === 'staff-average-bill-value' && heading === 'Avg. Net Sale / Invoice') {
+                            const allRows = activeTabularReport?.rows ?? [];
+                            const invoices = allRows.reduce((sum, row) => sum + (row.dashboard?.totals[2] ?? 0), 0);
+                            const sales = allRows.reduce((sum, row) => sum + (row.dashboard?.totals[3] ?? 0), 0);
+                            const shownAverage = invoices > 0
+                              ? Math.trunc(Math.round(sales * 1000) / invoices) / 1000 : 0;
+                            staffWeightedTotal = new Intl.NumberFormat(numberLocale, {
+                              minimumFractionDigits: 3, maximumFractionDigits: 3,
+                            }).format(shownAverage);
+                          }
+                          if (reportKey === 'staff-target-vs-achievement' && heading === 'Avg. Unit Price') {
+                            const allRows = activeTabularReport?.rows ?? [];
+                            const gross = allRows.reduce((sum, row) => sum + (row.dashboard?.weightedNumerator ?? 0), 0);
+                            const quantityTotal = allRows.reduce((sum, row) => sum + (row.dashboard?.weightedDenominator ?? 0), 0);
+                            staffWeightedTotal = new Intl.NumberFormat(numberLocale, {
+                              minimumFractionDigits: decimals, maximumFractionDigits: decimals,
+                            }).format(quantityTotal > 0 ? gross / quantityTotal : 0);
+                          }
                           const signedTotal = targetReport && heading === 'Difference' && sumValue > 0
                             ? '+' + numericTotal : numericTotal;
                           return (
                             <td key={cellIndex} className="number">
                               <strong>{unavailableProfitTotal ? 'N/A' : incompleteStaffScope && ['Target', 'Difference'].includes(heading)
-                                ? '—' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : total === null || values.length === 0 ? '—'
+                                ? '—' : targetPercentTotal !== null ? targetPercentTotal : profitMarginTotal !== null ? profitMarginTotal : staffWeightedTotal !== null ? staffWeightedTotal : total === null || values.length === 0 ? '—'
                                 : signedTotal}</strong>
                             </td>
                           );

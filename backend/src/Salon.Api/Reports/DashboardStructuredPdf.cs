@@ -19,7 +19,10 @@ public static class DashboardStructuredPdf
         "cash-card-knet-online-summary", "top-performing-branches",
         "top-performing-staff", "top-selling-services",
         "branch-wise-profitability", "sales-target-vs-achievement",
-        "sales-target-vs-achievement-staff-wise"
+        "sales-target-vs-achievement-staff-wise",
+        "staff-sales-report", "staff-wise-service-sales", "staff-performance-ranking",
+        "staff-target-vs-achievement", "staff-average-bill-value",
+        "staff-discount-given", "staff-wise-daily-collection", "staff-customer-count"
     };
     public static bool Supports(string key) => Keys.Contains(key);
 
@@ -46,12 +49,73 @@ public static class DashboardStructuredPdf
         return cell;
     }
 
+    // PDF receives every detail page; insert a subtotal only after the complete service group.
+    // Subtotal numeric fields remain null so Grand Total never counts them twice.
+    public static IReadOnlyList<TabularReportRowResult> GroupStaffServiceDetailsRows(
+        IReadOnlyCollection<TabularReportRowResult> rows, int currencyDigits)
+    {
+        static string GroupKey(TabularReportRowResult row)
+        {
+            var key = row.Key;
+            if (!key.StartsWith("staff-service-line:", StringComparison.Ordinal) ||
+                key.LastIndexOf(':') < 0)
+                throw new InvalidOperationException("Invalid staff service detail grouping key.");
+            return key[..key.LastIndexOf(':')];
+        }
+
+        var ordered = rows.ToArray();
+        var result = new List<TabularReportRowResult>(ordered.Length);
+        var digits = Math.Clamp(currencyDigits, 0, 4);
+        var start = 0;
+        while (start < ordered.Length)
+        {
+            var groupKey = GroupKey(ordered[start]);
+            var end = start;
+            while (end < ordered.Length &&
+                   string.Equals(GroupKey(ordered[end]), groupKey, StringComparison.Ordinal))
+            {
+                result.Add(ordered[end]);
+                end++;
+            }
+
+            var sample = ordered[start].Dashboard ??
+                throw new InvalidOperationException("Staff service detail columns missing.");
+            if (sample.Cells.Length != 9)
+                throw new InvalidOperationException("Staff service details require nine fields.");
+            var cells = (string[])sample.Cells.Clone();
+            cells[0] = "";
+            cells[1] = "";
+            cells[4] = "Service Subtotal / الإجمالي الفرعي";
+            for (var i = 5; i < 9; i++)
+            {
+                var sum = ordered.Skip(start).Take(end - start)
+                    .Sum(row => row.Dashboard!.Totals[i] ?? 0m);
+                cells[i] = sum.ToString(i == 5 ? "0.###" : "N" + digits,
+                    CultureInfo.InvariantCulture);
+            }
+            result.Add(new TabularReportRowResult(
+                "staff-service-subtotal:" + start, "", "", 0, 0m, 0m)
+            {
+                Dashboard = new DashboardRowColumns(sample.HeadingsEnglish,
+                    sample.HeadingsArabic, cells, new decimal?[9])
+            });
+            start = end;
+        }
+        return result;
+    }
+
     public static byte[] Render(TabularReportResult report,
         IReadOnlyCollection<TabularReportRowResult> rows, string title,
-        ReportBrandingData branding, string? language, string printedBy)
+        ReportBrandingData branding, string? language, string printedBy,
+        string selectedFilters = "")
     {
         var first = rows.FirstOrDefault()?.Dashboard ??
             throw new InvalidOperationException("Structured Dashboard rows were not supplied.");
+        var isStaffServiceDetail = report.ReportKey == "staff-wise-service-sales" &&
+            report.ViewMode == "details";
+        var printedRows = isStaffServiceDetail
+            ? GroupStaffServiceDetailsRows(rows, report.CurrencyDecimalDigits)
+            : rows;
         var count = first.Cells.Length;
         // The Total label spans all non-numeric columns, including S.No.
         // Example: Date, Invoice, Customer, Mobile, Cashier => ColSpan=6.
@@ -83,8 +147,13 @@ public static class DashboardStructuredPdf
         var sampleTotal = Child(total, "TablixCells").Elements(Rdl + "TablixCell").Last();
 
         var colCount = count + 1; // S.No is a real separate column.
-        const decimal width = 27.2m; // A4 landscape, margins 1.25cm each.
-        const decimal serialWidth = 1.10m;
+        var isStaffSales = report.ReportKey is "staff-sales-report" or
+            "staff-wise-service-sales" or "staff-performance-ranking" or
+            "staff-target-vs-achievement" or "staff-average-bill-value" or
+            "staff-discount-given" or "staff-wise-daily-collection" or "staff-customer-count";
+        var staffSalesOnly = isStaffSales;
+        var width = isStaffSales ? 18.5m : 27.2m; // A4 portrait for Staff Sales only.
+        var serialWidth = staffSalesOnly ? 0.95m : isStaffSales ? 0.72m : 1.10m;
         // Give invoice, employee and service names more room so they do not
         // wrap unnecessarily. The total table width stays unchanged.
         decimal ColumnWeight(string heading) => heading switch
@@ -129,6 +198,37 @@ public static class DashboardStructuredPdf
                 "Target Status" or "Status" => 1.2m,
                 _ => 1m
             }).ToArray();
+        if (isStaffSales)
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Employee Name" or "Service Name" => 1.6m,
+                "Branch Name" => 1.4m,
+                "Invoice No." => 1.15m,
+                "Date" => 0.95m,
+                "Quantity" or "Discount" => 0.85m,
+                _ => 1m
+            }).ToArray();
+        if (staffSalesOnly)
+            weights = first.HeadingsEnglish.Select(h => h switch
+            {
+                "Employee Name" => report.ViewMode == "details" ? 1.8m : 2.1m,
+                "Branch Name" => report.ViewMode == "details" ? 1.65m : 1.8m,
+                "Service Name" => 1.8m,
+                "Invoice No." => 1.3m,
+                "Date" => 1.05m,
+                "Quantity" => 0.8m,
+                "Total Services" => 1.05m,
+                "Net Sales" or "Discount" or "Total Sales" => 0.95m,
+                "Net Service Sales (KWD)" or "Avg. Net Sale / Invoice" => 1.35m,
+                "Avg. Unit Price" or "Achieved Sales" => 1.2m,
+                "Transactions" => report.ReportKey == "staff-target-vs-achievement"
+                    ? 1.45m : 1m,
+                "Service Qty" => report.ReportKey == "staff-target-vs-achievement"
+                    ? 1.15m : 1m,
+                "Txn Count" or "Unit Price" => 1m,
+                "Registered Customers" or "Walk-in Invoices" => 1.15m,
+                _ => 1m
+            }).ToArray();
         var totalWeight = weights.Sum();
         var widths = new decimal[colCount];
         widths[0] = serialWidth;
@@ -154,11 +254,26 @@ public static class DashboardStructuredPdf
         }
 
         Cells(header, sampleHeader, i => i == 0
-            ? "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")"
+            ? (staffSalesOnly
+                ? "=\"S.No.\" & vbLf & \"م\""
+                : "=IIF(Parameters!IsRtl.Value, \"م / S.No.\", \"S.No. / م\")")
             : "=Parameters!MgmtHeading" + (i - 1) + ".Value", "MgmtH");
         Cells(detail, sampleDetail, i => i == 0
-            ? "=RowNumber(Nothing)"
+            ? (isStaffServiceDetail ? "=Fields!MgmtSerial.Value" : "=RowNumber(Nothing)")
             : "=Fields!MgmtCell" + (i - 1) + ".Value", "MgmtD");
+        if (isStaffServiceDetail)
+        {
+            foreach (var cell in Child(detail, "TablixCells").Elements(Rdl + "TablixCell"))
+            {
+                var textbox = cell.Descendants(Rdl + "Textbox").First();
+                var textStyle = Child(textbox.Descendants(Rdl + "TextRun").First(), "Style");
+                Child(textStyle, "FontSize").AddAfterSelf(new XElement(Rdl + "FontWeight",
+                    "=IIF(Fields!MgmtSubtotal.Value, \"Bold\", \"Normal\")"));
+                Child(Child(textbox, "Style"), "Border").AddAfterSelf(
+                    new XElement(Rdl + "BackgroundColor",
+                        "=IIF(Fields!MgmtSubtotal.Value, \"#EAF2FA\", \"White\")"));
+            }
+        }
 
         if (report.ReportKey == "branch-wise-profitability")
         {
@@ -206,6 +321,10 @@ public static class DashboardStructuredPdf
         var profitIndex = Array.IndexOf(first.HeadingsEnglish, "Net Profit");
         var profitPercentIndex = Array.IndexOf(first.HeadingsEnglish, "Profit %");
         var isProfitability = report.ReportKey == "branch-wise-profitability";
+        var isStaffAverageSummary = report.ReportKey == "staff-average-bill-value" &&
+            report.ViewMode == "summary";
+        var isStaffTargetSummary = report.ReportKey == "staff-target-vs-achievement" &&
+            report.ViewMode == "summary";
         var missingProductCost = isProfitability && productCostIndex >= 0 &&
             rows.Any(r => r.Dashboard!.Cells[productCostIndex] == "N/A");
         var isSalesTarget = report.ReportKey is "sales-target-vs-achievement" or
@@ -245,6 +364,23 @@ public static class DashboardStructuredPdf
                     "IIF(" + totalTarget + " = 0, 1, " + totalTarget +
                     "), 2) & \"%\")";
             }
+            else if (isStaffAverageSummary && first.HeadingsEnglish[i] == "Avg. Net Sale / Invoice")
+            {
+                var invoices = "Sum(Fields!MgmtAmount2.Value)";
+                var revenue = "Sum(Fields!MgmtAmount3.Value)";
+                expression = "=IIF(" + invoices + " = 0, \"0.000\", FormatNumber(Fix((" +
+                    revenue + " / IIF(" + invoices + " = 0, 1, " + invoices +
+                    ")) * 1000) / 1000, 3))";
+            }
+            else if (isStaffTargetSummary && first.HeadingsEnglish[i] == "Avg. Unit Price")
+            {
+                var gross = rows.Sum(row => row.Dashboard?.WeightedNumerator ?? 0m);
+                var quantity = rows.Sum(row => row.Dashboard?.WeightedDenominator ?? 0m);
+                var average = quantity > 0m ? gross / quantity : 0m;
+                expression = "=FormatNumber(" +
+                    average.ToString("0.########################", CultureInfo.InvariantCulture) +
+                    ", Parameters!MgmtDigits" + i + ".Value)";
+            }
             else if (isProfitability && i == profitPercentIndex &&
                      netSalesIndex >= 0 && profitIndex >= 0)
             {
@@ -268,11 +404,12 @@ public static class DashboardStructuredPdf
         for (var i = 0; i < colCount; i++)
             memberSet.Add(new XElement(Rdl + "TablixMember"));
 
-        Child(table, "Width").Value = "27.2cm";
-        Child(section, "Width").Value = "27.2cm";
+        var pageWidth = isStaffSales ? "18.5cm" : "27.2cm";
+        Child(table, "Width").Value = pageWidth;
+        Child(section, "Width").Value = pageWidth;
         var page = Child(section, "Page");
-        Child(page, "PageWidth").Value = "29.7cm";
-        Child(page, "PageHeight").Value = "21cm";
+        Child(page, "PageWidth").Value = isStaffSales ? "21cm" : "29.7cm";
+        Child(page, "PageHeight").Value = isStaffSales ? "29.7cm" : "21cm";
         Child(page, "LeftMargin").Value = "1.25cm";
         Child(page, "RightMargin").Value = "1.25cm";
 
@@ -282,21 +419,40 @@ public static class DashboardStructuredPdf
                 .FirstOrDefault(x => (string?)x.Attribute("Name") == name);
             if (item is not null) Child(item, "Width").Value = newWidth;
         }
-        WidthOf("ReportSalonName", "27.2cm");
-        WidthOf("ReportTitleText", "27.2cm");
-        WidthOf("SalonHeaderRule", "27.2cm");
+        WidthOf("ReportSalonName", pageWidth);
+        WidthOf("ReportTitleText", pageWidth);
+        WidthOf("SalonHeaderRule", pageWidth);
         var branchLabel = reportItems.Descendants(Rdl + "Textbox")
             .First(x => (string?)x.Attribute("Name") == "BranchInfoText");
-        Child(branchLabel, "Left").Value = "1cm";
-        Child(branchLabel, "Width").Value = "12cm";
+        Child(branchLabel, "Left").Value = isStaffSales ? "0.25cm" : "1cm";
+        Child(branchLabel, "Width").Value = isStaffSales ? "8.35cm" : "12cm";
+        if (isStaffSales)
+        {
+            Child(branchLabel, "Height").Value = "1.0cm";
+            Child(table, "Top").Value = "4.1cm";
+            Child(detail, "Height").Value = "0.6cm";
+        }
+        if (staffSalesOnly)
+        {
+            var detailsLayout = report.ViewMode == "details";
+            Child(header, "Height").Value = detailsLayout ? "1.05cm" : "0.92cm";
+            Child(detail, "Height").Value = detailsLayout ? "0.56cm" : "0.62cm";
+            foreach (var row in new[] { header, detail })
+            {
+                var fontSize = detailsLayout ? "7.4pt" : "8pt";
+                foreach (var size in Child(row, "TablixCells")
+                    .Descendants(Rdl + "FontSize"))
+                    size.Value = fontSize;
+            }
+        }
         var dates = reportItems.Descendants(Rdl + "Textbox")
             .First(x => (string?)x.Attribute("Name") == "PeriodInfoText");
-        Child(dates, "Left").Value = "14cm";
-        Child(dates, "Width").Value = "12cm";
+        Child(dates, "Left").Value = isStaffSales ? "9cm" : "14cm";
+        Child(dates, "Width").Value = isStaffSales ? "9cm" : "12cm";
         var footerPage = page.Descendants(Rdl + "Textbox")
             .FirstOrDefault(x => (string?)x.Attribute("Name") == "PageNumberText");
         if (footerPage is not null)
-            Child(footerPage, "Left").Value = "22.8cm";
+            Child(footerPage, "Left").Value = isStaffSales ? "14cm" : "22.8cm";
 
         var dataSet = document.Descendants(Rdl + "DataSet")
             .Single(x => (string?)x.Attribute("Name") == "TabularReportRows");
@@ -323,6 +479,17 @@ public static class DashboardStructuredPdf
                     new XElement(Rdl + "Prompt", name)));
         }
 
+        if (isStaffServiceDetail)
+        {
+            foreach (var (fieldName, typeName) in new[]
+            {
+                ("MgmtSerial", "System.String"), ("MgmtSubtotal", "System.Boolean")
+            })
+                fields.Add(new XElement(Rdl + "Field",
+                    new XAttribute("Name", fieldName),
+                    new XElement(Rdl + "DataField", fieldName),
+                    new XElement(Designer + "TypeName", typeName)));
+        }
         var dataset = new DataTable("TabularReportRows") { Locale = CultureInfo.InvariantCulture };
         // Preserve the existing template datasource contract.
         dataset.Columns.Add("KeyText", typeof(string));
@@ -338,14 +505,28 @@ public static class DashboardStructuredPdf
             dataset.Columns.Add("MgmtCell" + i, typeof(string));
             dataset.Columns.Add("MgmtAmount" + i, typeof(decimal));
         }
+        if (isStaffServiceDetail)
+        {
+            dataset.Columns.Add("MgmtSerial", typeof(string));
+            dataset.Columns.Add("MgmtSubtotal", typeof(bool));
+        }
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
-        foreach (var r in rows)
+        var serial = 0;
+        foreach (var r in printedRows)
         {
             var values = new List<object> { r.Key, r.Label, r.Detail,
                 r.Count, "", r.Value, r.SecondaryValue, report.CurrencyCode };
             for (var i = 0; i < count; i++)
             {
                 var cell = r.Dashboard!.Cells[i];
+                if (staffSalesOnly &&
+                    (first.HeadingsEnglish[i] is "Employee Name" or "Service Name"))
+                {
+                    var parts = cell.Split(['\r', '\n'],
+                        StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                    if (parts.Length == 2)
+                        cell = isArabic ? parts[1] : parts[0];
+                }
                 if (isArabic && isSalesTarget &&
                     (first.HeadingsEnglish[i] is "Status" or "Target Status"))
                     cell = cell switch
@@ -359,6 +540,13 @@ public static class DashboardStructuredPdf
                     };
                 values.Add(cell);
                 values.Add(r.Dashboard.Totals[i] ?? 0m);
+            }
+            if (isStaffServiceDetail)
+            {
+                var subtotal = r.Key.StartsWith("staff-service-subtotal:",
+                    StringComparison.Ordinal);
+                values.Add(subtotal ? "" : (++serial).ToString(CultureInfo.InvariantCulture));
+                values.Add(subtotal);
             }
             dataset.Rows.Add(values.ToArray());
         }
@@ -384,10 +572,27 @@ public static class DashboardStructuredPdf
             "branch-wise-profitability" => "الربحية حسب الفرع",
             "sales-target-vs-achievement" => "أهداف المبيعات والإنجاز حسب الفرع",
             "sales-target-vs-achievement-staff-wise" => "أهداف المبيعات والإنجاز حسب الموظف",
+            "staff-sales-report" => "تقرير مبيعات الموظفين",
+            "staff-wise-service-sales" => "مبيعات الخدمات حسب الموظف",
+            "staff-performance-ranking" => "ترتيب أداء الموظفين",
+            "staff-target-vs-achievement" => "الهدف مقابل الإنجاز للموظفين",
+            "staff-average-bill-value" => "متوسط قيمة الفاتورة حسب الموظف",
+            "staff-discount-given" => "الخصومات المقدمة حسب الموظف",
+            "staff-wise-daily-collection" => "التحصيل اليومي حسب الموظف",
+            "staff-customer-count" => "عدد العملاء حسب الموظف",
             _ => ""
         };
         var englishTitle = title;
         var bilingualTitle = englishTitle + (arabicTitle.Length > 0 ? " / " + arabicTitle : "");
+        var staffTitle = englishTitle +
+            (report.ViewMode == "details" ? " - Details" : " - Summary") +
+            "\n" + arabicTitle +
+            (report.ViewMode == "details" ? " - تفاصيل" : " - ملخص");
+        var staffFilters = selectedFilters;
+        var staffBranch = staffSalesOnly &&
+            string.Equals(report.BranchDisplay, "All Branches",
+                StringComparison.OrdinalIgnoreCase)
+            ? "All Branches / كل الفروع" : report.BranchDisplay ?? "All Branches / كل الفروع";
         var digits = Math.Clamp(report.CurrencyDecimalDigits, 0, 4);
         var parameters = new List<ReportParameter>();
         foreach (var param in parameterRoot.Elements(Rdl + "ReportParameter"))
@@ -395,11 +600,16 @@ public static class DashboardStructuredPdf
             var name = (string?)param.Attribute("Name") ?? "";
             var value = name switch
             {
-                "ReportTitle" => bilingualTitle + " - " + (report.ViewMode == "details"
-                    ? "Details / تفاصيل" : "Summary / ملخص"),
+                "ReportTitle" => staffSalesOnly ? staffTitle :
+                    bilingualTitle + " - " + (report.ViewMode == "details"
+                        ? "Details / تفاصيل" : "Summary / ملخص"),
                 "KeyHeading" => "Date / التاريخ",
                 "BranchLabel" => "Branch / الفرع",
-                "BranchValue" => report.BranchDisplay ?? "All Branches",
+                "BranchValue" => (staffSalesOnly ? staffBranch : report.BranchDisplay ?? "All Branches") +
+                    (isStaffSales ? "\n" + (selectedFilters.Length > 0
+                        ? (staffSalesOnly ? staffFilters : selectedFilters)
+                        : (staffSalesOnly ? "Employee / الموظف: All / الكل"
+                            : "Staff / الموظف: All / الكل")) : ""),
                 "FromLabel" => "From / من",
                 "FromValue" => report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
                 "ToLabel" => "To / إلى",
@@ -413,17 +623,22 @@ public static class DashboardStructuredPdf
             };
             if (name.StartsWith("MgmtHeading", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtHeading".Length..], out var headingIndex))
-                value = (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex] +
-                    "\n" + (isArabic ? first.HeadingsEnglish : first.HeadingsArabic)[headingIndex];
+                value = staffSalesOnly
+                    ? first.HeadingsEnglish[headingIndex] + "\n" + first.HeadingsArabic[headingIndex]
+                    : (isArabic ? first.HeadingsArabic : first.HeadingsEnglish)[headingIndex] +
+                        "\n" + (isArabic ? first.HeadingsEnglish : first.HeadingsArabic)[headingIndex];
             if (name.StartsWith("MgmtSum", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtSum".Length..], out var sumIndex))
                 value = first.Totals[sumIndex].HasValue ? "True" : "False";
             if (name.StartsWith("MgmtDigits", StringComparison.Ordinal) &&
                 int.TryParse(name["MgmtDigits".Length..], out var digitsIndex))
-                value = first.HeadingsEnglish[digitsIndex] is
-                    "Invoice Count" or "Invoices" or
-                    "Transactions" or "Records" or "Service Lines" or
-                    "Staff Count"
+                value = isStaffAverageSummary &&
+                    first.HeadingsEnglish[digitsIndex] == "Avg. Net Sale / Invoice"
+                    ? "3" : first.HeadingsEnglish[digitsIndex] is
+                    "Invoice Count" or "Invoices" or "Unique Customers" or
+                    "Registered Customers" or "Walk-in Invoices" or
+                    "Transactions" or "Txn Count" or "Records" or "Service Lines" or
+                    "Discounted Invoices" or "Staff Count"
                     ? "0" : first.HeadingsEnglish[digitsIndex] == "Service Qty"
                         ? "3" : digits.ToString(CultureInfo.InvariantCulture);
             parameters.Add(new ReportParameter(name, value));

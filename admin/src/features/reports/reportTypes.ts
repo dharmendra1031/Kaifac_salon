@@ -200,6 +200,8 @@ export interface TabularReportRow {
     headingsArabic: string[];
     cells: string[];
     totals: Array<number | null>;
+    weightedNumerator?: number | null;
+    weightedDenominator?: number | null;
   } | null;
   sales?: {
     date: string;

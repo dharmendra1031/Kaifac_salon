@@ -62,7 +62,13 @@ public sealed record DashboardRowColumns(
     string[] HeadingsEnglish,
     string[] HeadingsArabic,
     string[] Cells,
-    decimal?[] Totals);
+    decimal?[] Totals)
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? WeightedNumerator { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? WeightedDenominator { get; init; }
+}
 
 public sealed record TabularReportRowResult(string Key, string Label, string Detail, int Count, decimal Value, decimal SecondaryValue)
 {

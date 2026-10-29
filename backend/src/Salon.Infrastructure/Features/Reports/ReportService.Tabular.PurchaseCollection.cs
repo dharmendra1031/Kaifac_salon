@@ -1,3 +1,4 @@
+using System.Globalization;
 using Salon.Application.Abstractions;
 using Salon.Application.Features.Reports;
 using Salon.Domain.Entities;
@@ -211,11 +212,8 @@ public sealed partial class ReportService
 
             case "staff-wise-daily-collection":
                 {
-                    // This report attributes the daily cash desk collection to
-                    // the invoice's original cashier/staff snapshot, not to a
-                    // service worker. Refunds reduce net collection.
-                    var dailyPayments = _dbContext.InvoicePayments
-                        .AsNoTracking()
+                    // Collection belongs to the original invoice cashier; refund entries reduce net.
+                    var dailyPayments = _dbContext.InvoicePayments.AsNoTracking()
                         .Where(item =>
                             item.SalonId == branch.SalonId &&
                             item.BranchId == branch.BranchId &&
@@ -224,7 +222,10 @@ public sealed partial class ReportService
                             item.Invoice.CreatedAtUtc <= asOfUtc &&
                             item.Invoice.Status == InvoiceStatuses.Posted &&
                             item.Invoice.LocalBusinessDate >= from &&
-                            item.Invoice.LocalBusinessDate <= to)
+                            item.Invoice.LocalBusinessDate <= to &&
+                            (!employeeFilterId.HasValue || _dbContext.InvoiceLineEmployees.Any(e =>
+                                e.InvoiceId == item.InvoiceId && e.EmployeeId == employeeFilterId.Value &&
+                                e.CreatedAtUtc <= asOfUtc)))
                         .GroupBy(item => new
                         {
                             item.Invoice.LocalBusinessDate,
@@ -244,15 +245,29 @@ public sealed partial class ReportService
                         })
                         .OrderBy(item => item.LocalBusinessDate)
                         .ThenBy(item => item.CashierName)
-                        .Skip(skip).Take(pageSize)
-                        .ToArrayAsync(token);
-                    rows = dailyPage.Select(item => new TabularReportRowResult(
-                        item.LocalBusinessDate.ToString("dd/MM/yyyy") + ":" + item.CashierName,
-                        item.CashierName,
-                        item.LocalBusinessDate.ToString("dd/MM/yyyy"),
-                        item.Transactions,
-                        item.Collections - item.Refunds,
-                        item.Refunds)).ToArray();
+                        .Skip(skip).Take(pageSize).ToArrayAsync(token);
+                    rows = dailyPage.Select(item =>
+                    {
+                        var net = item.Collections - item.Refunds;
+                        var date = item.LocalBusinessDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                        string Money(decimal amount) => amount.ToString(
+                            "N" + resultCurrencyDigits, CultureInfo.InvariantCulture);
+                        return new TabularReportRowResult(
+                            date + ":" + item.CashierName, item.CashierName, date,
+                            item.Transactions, net, item.Refunds)
+                        {
+                            Dashboard = new DashboardRowColumns(
+                                ["Date", "Cashier Name", "Branch Name", "Transactions",
+                                 "Collections", "Refunds", "Net Collection"],
+                                ["التاريخ", "اسم أمين الصندوق", "اسم الفرع", "المعاملات",
+                                 "التحصيلات", "المبالغ المستردة", "صافي التحصيل"],
+                                [date, item.CashierName, branch.Code + " - " + branch.Name,
+                                 item.Transactions.ToString(CultureInfo.InvariantCulture),
+                                 Money(item.Collections), Money(item.Refunds), Money(net)],
+                                [null, null, null, item.Transactions,
+                                 item.Collections, item.Refunds, net])
+                        };
+                    }).ToArray();
                     break;
                 }
 

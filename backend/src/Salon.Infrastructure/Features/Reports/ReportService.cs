@@ -142,7 +142,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
-                (canonicalKey == "daily-sales" || item.IsPrimary) &&
+                (canonicalKey == "daily-sales" || canonicalKey == "top-performing-staff" || item.IsPrimary) &&
                 optionBranchIds.Contains(item.InvoiceLine.Invoice.BranchId) &&
                 item.InvoiceLine.Invoice.Status == InvoiceStatuses.Posted &&
                 item.CreatedAtUtc <= asOfUtc &&
@@ -170,6 +170,36 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                     ? string.Empty
                     : " · " + item.EmployeeNameArabicSnapshot)))
             .ToArray();
+
+        // Staff reports also include employees with no invoice activity (for targets/commissions).
+        if (ReportCatalog.All.Single(category => category.Key == "staff-reports")
+                .Reports.Any(item => item.Key == reportKey && item.IsAvailable))
+        {
+            var assignedStaff = await _dbContext.EmployeeBranchAssignments
+                .AsNoTracking()
+                .Where(item => item.SalonId == branch.SalonId &&
+                    optionBranchIds.Contains(item.BranchId) &&
+                    item.IsActive && item.DeletedAtUtc == null &&
+                    item.Employee.IsActive && item.Employee.DeletedAtUtc == null &&
+                    item.CreatedAtUtc <= asOfUtc)
+                .Select(item => new
+                {
+                    item.EmployeeId,
+                    item.Employee.Code,
+                    item.Employee.NameEnglish,
+                    item.Employee.NameArabic
+                })
+                .Distinct()
+                .ToArrayAsync(token);
+            employees = employees.Concat(assignedStaff.Select(item => new ReportFilterOption(
+                    item.EmployeeId.ToString(),
+                    item.Code + " · " + item.NameEnglish +
+                    (string.IsNullOrWhiteSpace(item.NameArabic) ? "" : " · " + item.NameArabic))))
+                .GroupBy(item => item.Value)
+                .Select(group => group.Last())
+                .OrderBy(item => item.Label)
+                .ToArray();
+        }
 
         var customerRows = await _dbContext.SalonInvoices
             .AsNoTracking()
@@ -300,6 +330,9 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
             throw new ArgumentException("Report snapshot time cannot be in the future.");
         // Dashboard-specific contract must be selected by the original key,
         // BEFORE aliases normalize to frozen Sales report queries.
+        if (requestedReportKey is "staff-sales-report" or "staff-wise-service-sales" or "staff-performance-ranking")
+            return await GetStaffSalesReportAsync(requestedReportKey, from, to, asOfUtc, page,
+                pageSize, branchFilterId, filters, false, token);
         if (DashboardSeparatedKeys.Contains(requestedReportKey))
             return await GetDashboardSeparatedReportAsync(requestedReportKey,
                 from, to, asOfUtc, page, pageSize, branchFilterId,
@@ -403,6 +436,9 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
 
         // Dashboard-specific contract must be selected by the original key,
         // BEFORE aliases normalize to frozen Sales report queries.
+        if (requestedReportKey is "staff-sales-report" or "staff-wise-service-sales" or "staff-performance-ranking")
+            return await GetStaffSalesReportAsync(requestedReportKey, from, to, asOfUtc, page,
+                pageSize, branchFilterId, filters, true, token);
         if (DashboardSeparatedKeys.Contains(requestedReportKey))
             return await GetDashboardSeparatedReportAsync(requestedReportKey,
                 from, to, asOfUtc, page, pageSize, branchFilterId,

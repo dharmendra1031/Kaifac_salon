@@ -470,11 +470,26 @@ public static class ReportEndpoints
                 SalesReportPdf.Supports(ReportKeys.Normalize(reportKey));
 
             // Print filters show database labels from existing report dropdowns.
-            var selectedFiltersText = isSalesReport ? "All / الكل" : string.Empty;
-            if (isSalesReport && hasSalesSelection)
+            var isStaffSalesLayout = reportKey is "staff-sales-report" or
+                "staff-wise-service-sales" or "staff-performance-ranking" or
+                "staff-target-vs-achievement" or "staff-average-bill-value" or
+                "staff-discount-given" or "staff-wise-daily-collection" or "staff-customer-count";
+            var isStaffEmployeeReport = ReportCatalog.All
+                .First(category => category.Key == "staff-reports")
+                .Reports.Any(item => item.Key == reportKey && item.IsAvailable);
+            if (isStaffEmployeeReport)
+                generatedByText = generatedByText
+                    .Replace("Printed By:", "Printed By / طبع بواسطة:", StringComparison.Ordinal)
+                    .Replace("Role:", "Role / الدور:", StringComparison.Ordinal)
+                    .Replace("Generated:", "Printed Date / تاريخ الطباعة:", StringComparison.Ordinal);
+            var selectedFiltersText = isStaffEmployeeReport
+                ? "Employee / الموظف: All / الكل"
+                : isSalesReport ? "All / الكل" : string.Empty;
+            if ((isSalesReport || isStaffEmployeeReport) && hasSalesSelection)
             {
                 var choices = await service.GetReportFilterOptionsAsync(
-                    salesPrintKey, from.Value, to.Value, snapshotUtc, branchId, token);
+                    isStaffEmployeeReport ? reportKey : salesPrintKey,
+                    from.Value, to.Value, snapshotUtc, branchId, token);
                 var active = new List<string>();
 
                 if (filters.InvoiceId is long invoiceKey)
@@ -486,9 +501,10 @@ public static class ReportEndpoints
                         item.Value == serviceKey.ToString(CultureInfo.InvariantCulture))?.Label ??
                         serviceKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.EmployeeId is long employeeKey)
-                    active.Add("Staff / الموظف: " + (choices.Employees.FirstOrDefault(item =>
-                        item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
-                        employeeKey.ToString(CultureInfo.InvariantCulture)));
+                    active.Add((isStaffEmployeeReport ? "Employee / الموظف: " : "Staff / الموظف: ") +
+                        (choices.Employees.FirstOrDefault(item =>
+                            item.Value == employeeKey.ToString(CultureInfo.InvariantCulture))?.Label ??
+                            employeeKey.ToString(CultureInfo.InvariantCulture)));
                 if (filters.CustomerId is long customerKey)
                     active.Add("Customer / العميل: " + (choices.Customers.FirstOrDefault(item =>
                         item.Value == customerKey.ToString(CultureInfo.InvariantCulture))?.Label ??
@@ -538,10 +554,12 @@ public static class ReportEndpoints
                     dashboardPage++;
                 }
                 if (dashboardRows.Count == 0)
-                    throw new ArgumentException("No Dashboard report data for selected filters.");
+                    throw new ArgumentException(isStaffSalesLayout
+                        ? "Data not found." : "No Dashboard report data for selected filters.");
                 pdf = DashboardStructuredPdf.Render(firstPage!, dashboardRows,
                     requestedDefinition?.Title ?? reportKey, branding,
-                    printLanguage, generatedByText);
+                    printLanguage, generatedByText,
+                    isStaffSalesLayout ? selectedFiltersText : string.Empty);
             }
             else if (isDetails && (SalesStructuredDetailPdf.Supports(reportKey) ||
                 reportKey == "monthly-sales-summary"))

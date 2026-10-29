@@ -16,6 +16,64 @@ public sealed class DashboardSeparatedReportsTests
     ];
 
     [Fact]
+    public void StaffSalesReportSupportsDedicatedStructuredPrintAndDetails()
+    {
+        Assert.True(DashboardStructuredPdf.Supports("staff-sales-report"));
+        Assert.True(DashboardStructuredPdf.Supports("staff-wise-service-sales"));
+        Assert.True(DashboardStructuredPdf.Supports("staff-performance-ranking"));
+        foreach (var key in new[] { "staff-target-vs-achievement", "staff-average-bill-value",
+            "staff-discount-given", "staff-wise-daily-collection", "staff-customer-count" })
+        {
+            Assert.True(DashboardStructuredPdf.Supports(key));
+            Assert.True(ReportKeys.SupportsDetails(key));
+        }
+        Assert.True(ReportKeys.SupportsDetails("staff-sales-report"));
+        Assert.True(ReportKeys.SupportsDetails("staff-wise-service-sales"));
+        Assert.True(ReportKeys.SupportsDetails("staff-performance-ranking"));
+    }
+
+    [Fact]
+    public void StaffWiseServiceDetailsAddSubtotalsWithoutDoublingGrandTotal()
+    {
+        TabularReportRowResult Line(string key, decimal qty, decimal gross,
+            decimal discount, decimal net) =>
+            new(key, "Ravi", "Service", 1, net, discount)
+            {
+                Dashboard = new DashboardRowColumns(
+                    ["Date", "Invoice No.", "Employee Name", "Branch Name",
+                     "Service Name", "Quantity", "Gross Sales", "Discount", "Net Sales"],
+                    ["التاريخ", "رقم الفاتورة", "اسم الموظف", "اسم الفرع",
+                     "اسم الخدمة", "الكمية", "إجمالي المبيعات", "الخصم", "صافي المبيعات"],
+                    ["10/10/2026", "INV001", "Ravi", "Branch 1", "Hair Cut",
+                     qty.ToString(), gross.ToString(), discount.ToString(), net.ToString()],
+                    [null, null, null, null, null, qty, gross, discount, net])
+            };
+
+        var lines = new[]
+        {
+            Line("staff-service-line:1:1:10:HC:100", 1, 2m, 0m, 2m),
+            Line("staff-service-line:1:1:10:HC:101", 2, 4m, 1m, 3m),
+            Line("staff-service-line:1:1:20:FAC:102", 1, 5m, 0m, 5m)
+        };
+        var grouped = DashboardStructuredPdf.GroupStaffServiceDetailsRows(lines, 3);
+
+        Assert.Equal(5, grouped.Count);
+        Assert.Equal(lines[0], grouped[0]);
+        Assert.Equal(lines[1], grouped[1]);
+        Assert.StartsWith("staff-service-subtotal:", grouped[2].Key);
+        Assert.Equal("Service Subtotal / الإجمالي الفرعي", grouped[2].Dashboard!.Cells[4]);
+        Assert.Equal("3", grouped[2].Dashboard!.Cells[5]);
+        Assert.Equal("6.000", grouped[2].Dashboard!.Cells[6]);
+        Assert.Equal("1.000", grouped[2].Dashboard!.Cells[7]);
+        Assert.Equal("5.000", grouped[2].Dashboard!.Cells[8]);
+        Assert.StartsWith("staff-service-subtotal:", grouped[4].Key);
+        Assert.All(grouped.Where(row => row.Key.StartsWith("staff-service-subtotal:")),
+            row => Assert.All(row.Dashboard!.Totals, amount => Assert.Null(amount)));
+        Assert.Equal(10m, grouped.Sum(row => row.Dashboard!.Totals[8] ?? 0m));
+        Assert.Empty(DashboardStructuredPdf.GroupStaffServiceDetailsRows([], 3));
+    }
+
+    [Fact]
     public void ManagementOnlyPrintableKeysHaveARegisteredReport()
     {
         var category = ReportCatalog.All.Single(c => c.Key == "dashboard-management");
@@ -43,6 +101,22 @@ public sealed class DashboardSeparatedReportsTests
     [InlineData("top-performing-staff", "summary", 3, 2)]
     [InlineData("top-selling-services", "summary", 8, 3)]
     [InlineData("top-selling-services", "details", 8, 5)]
+    [InlineData("staff-sales-report", "summary", 5, 2)]
+    [InlineData("staff-sales-report", "details", 9, 5)]
+    [InlineData("staff-wise-service-sales", "summary", 7, 3)]
+    [InlineData("staff-wise-service-sales", "details", 9, 5)]
+    [InlineData("staff-target-vs-achievement", "summary", 7, 2)]
+    [InlineData("staff-target-vs-achievement", "details", 10, 5)]
+    [InlineData("staff-average-bill-value", "summary", 5, 2)]
+    [InlineData("staff-average-bill-value", "details", 9, 4)]
+    [InlineData("staff-customer-count", "summary", 6, 2)]
+    [InlineData("staff-customer-count", "details", 7, 4)]
+    [InlineData("staff-discount-given", "summary", 7, 4)]
+    [InlineData("staff-discount-given", "details", 9, 5)]
+    [InlineData("staff-wise-daily-collection", "summary", 7, 3)]
+    [InlineData("staff-wise-daily-collection", "details", 8, 7)]
+    [InlineData("staff-performance-ranking", "summary", 6, 2)]
+    [InlineData("staff-performance-ranking", "details", 9, 5)]
     public void ManagementPdfRendersColumnSpecificBilingualLayout(
         string key, string mode, int columnCount, int firstAmountIndex)
     {
