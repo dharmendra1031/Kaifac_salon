@@ -38,6 +38,12 @@
   max-height: calc(100vh - var(--admin-topbar-height) - 40px);
 }
 
+.administration-users-panel .admin-resource-editor__index {
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+}
+
 .admin-resource-editor__index .admin-index__header,
 .admin-resource-editor__index .admin-index__row {
   min-width: 0;
