@@ -122,6 +122,8 @@ public sealed record PackageServiceOptionResponse(
     bool IsActive,
     bool IsCategoryActive)
 {
+    public IReadOnlyCollection<long> BranchIds { get; init; } = [];
+
     public static PackageServiceOptionResponse FromResult(PackageServiceOptionResult result) =>
         new(
             result.Id,
@@ -130,7 +132,10 @@ public sealed record PackageServiceOptionResponse(
             result.NameArabic,
             result.DefaultPrice,
             result.IsActive,
-            result.IsCategoryActive);
+            result.IsCategoryActive)
+        {
+            BranchIds = result.BranchIds
+        };
 }
 
 public sealed record PackageBranchOptionResponse(
