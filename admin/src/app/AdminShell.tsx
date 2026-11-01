@@ -119,7 +119,7 @@ const navigationSections: NavigationSection[] = [
       {
         label: 'Branch Service Prices',
         icon: 'services',
-        path: '/service-packages',
+        path: '/branch-service-prices',
         requiredPermission: 'services.view',
       },
     ],
