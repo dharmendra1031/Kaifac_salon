@@ -38,7 +38,8 @@ public sealed record CreateSalonServiceRequest(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
-    IReadOnlyCollection<long> BranchIds)
+    IReadOnlyCollection<long> BranchIds,
+    IReadOnlyCollection<ServiceBranchPriceInput>? BranchPrices = null)
 {
     public CreateSalonServiceCommand ToCommand() =>
         new(
@@ -52,7 +53,8 @@ public sealed record CreateSalonServiceRequest(
             DurationMinutes,
             Price,
             DisplayOrder,
-            BranchIds);
+            BranchIds,
+            BranchPrices);
 }
 
 public sealed record UpdateSalonServiceRequest(
