@@ -5,6 +5,14 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Verification hardening — audit branch only
+
+- **CI coverage:** `.github/workflows/project-ci.yml` now runs `npm run test:unit` for both Admin and POS after their normal `npm run check`. Previously, the Admin's new branch-price unit tests were not executed by Project CI.
+- **Staggered deployment safety:** `isServiceAssignedToBranch` now **fails closed** when the API omits `branchIds`. The old fallback treated missing data as assigned, even though the older backend did not validate assignment. The price editor shows a clear warning in English, Hindi and Arabic. New frontend must follow updated backend in deployment order.
+- **Unit regression:** `admin/tests/servicePackageTypes.test.mjs` explicitly tests that missing API assignments do not preselect a price-rule service or permit eligibility.
+- **Checks required:** CI Admin+POS build and unit tests, backend build, restricted-manager API access, appointment cross-branch SQL scenario, browser route/pricing smoke and existing POS checkout/regression.
+- **Status:** All changes committed to the audit branch. GitHub workflow results and actual local application tests are **NOT VERIFIED** in this session; do not mark Phase 1 complete.
+
 ## Continuation review — 2026-11-01
 
 - **Security review:** Scoped service-package options now return `services[].branchIds` filtered to the caller's readable branch IDs using `access.ReadableBranchIds`. [ScopedServicePackageManagementService](../../backend/src/Salon.Infrastructure/Features/ServicePackages/ScopedServicePackageManagementService.cs). Code committed; endpoint-level permission tests **NOT RUN**.
@@ -67,7 +75,7 @@
 - [ ] POS catalog and quote/posting resolve same effective branch price as before.
 - [ ] Multiple branches and a restricted branch manager do not expose or edit unrelated branch mappings; verify the HTTP `services[].branchIds` contains **only** the readable branch IDs after scoped-service filtering.
 - [ ] Old deployed frontend (without \`branchIds\`) can still read extra JSON fields; code remains backward-compatible.
-- [ ] New frontend with old API continues to render using optional fallback during rollout; backend remains authoritative.
+- [ ] Staggered deployment is **backend first**: if new frontend sees an old API with missing `branchIds`, editing branch prices remains disabled with an explanatory warning. Confirm existing rule/history remains viewable and no unsafe save is possible.
 
 ### Admin navigation
 
