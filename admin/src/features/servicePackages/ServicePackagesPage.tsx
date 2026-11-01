@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
@@ -49,7 +50,10 @@ const initialPackageFilters: ServicePackageFilters = {
 export function ServicePackagesPage() {
   const { session } = useAuth();
   const { t } = useLocale();
-  const [selectedTab, setSelectedTab] = useState<PackageTab>('packages');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const selectedTab: PackageTab =
+    location.pathname === '/branch-service-prices' ? 'prices' : 'packages';
   const [options, setOptions] = useState<ServicePackageOptions | null>(null);
   const [packageList, setPackageList] = useState<ServicePackageListResponse | null>(null);
   const [priceList, setPriceList] = useState<BranchServicePriceListResponse | null>(null);
@@ -203,11 +207,10 @@ export function ServicePackagesPage() {
 
   function changeTab(next: PackageTab) {
     if (next === activeTab || isBusy) return;
-    requestSequence.current += 1;
+    if ((next === 'packages' && !canViewPackages) || (next === 'prices' && !canViewPrices)) return;
     setError(null);
     setIsLoading(true);
-    if ((next === 'packages' && !canViewPackages) || (next === 'prices' && !canViewPrices)) return;
-    setSelectedTab(next);
+    navigate(next === 'prices' ? '/branch-service-prices' : '/service-packages');
   }
 
   function updatePackageFilters(change: Partial<ServicePackageFilters>) {
