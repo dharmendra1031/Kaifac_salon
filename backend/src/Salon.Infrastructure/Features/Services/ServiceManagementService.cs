@@ -570,7 +570,8 @@ public sealed class ServiceManagementService(
                     service.DurationMinutes,
                     service.Price,
                     service.DisplayOrder,
-                    BranchIds = branchIds
+                    BranchIds = branchIds,
+                    BranchPrices = branchPrices?.Select(item => new { item.BranchId, item.Price }).ToArray()
                 }),
             cancellationToken);
         return MapService(service);
