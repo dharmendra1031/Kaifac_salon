@@ -131,6 +131,14 @@ export function App() {
               }
             />
             <Route
+              path="/branch-service-prices"
+              element={
+                <PermissionRoute required={['services.view']}>
+                  <ServicePackagesPage />
+                </PermissionRoute>
+              }
+            />
+            <Route
               path="/customers"
               element={
                 <PermissionRoute required={['customers.view']}>
