@@ -59,6 +59,7 @@ jobs:
           cache-dependency-path: admin/package-lock.json
       - run: npm ci
       - run: npm run check
+      - run: npm run test:unit
       - run: npm audit --omit=dev
 
   pos:
@@ -75,4 +76,5 @@ jobs:
           cache-dependency-path: pos/package-lock.json
       - run: npm ci
       - run: npm run check
+      - run: npm run test:unit
       - run: npm audit --omit=dev
