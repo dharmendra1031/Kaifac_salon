@@ -437,6 +437,29 @@ public sealed class ServiceManagementService(
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
         EnsureManageableServiceBranches(access, branchIds);
+        var branchPrices = command.BranchPrices?.ToArray();
+        if (branchPrices is not null)
+        {
+            var pricedBranchIds = branchPrices.Select(item => item.BranchId).OrderBy(id => id).ToArray();
+            if (!pricedBranchIds.SequenceEqual(branchIds))
+            {
+                throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+                {
+                    ["branchPrices"] = ["Provide one price for each selected branch."]
+                });
+            }
+
+            var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
+            if (branchPrices.Any(item =>
+                    item.Price < 0 || item.Price > 999999999999999m ||
+                    decimal.Round(item.Price, currency.DecimalDigits) != item.Price))
+            {
+                throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+                {
+                    ["branchPrices"] = [$"Enter valid branch prices with up to {currency.DecimalDigits} decimal places."]
+                });
+            }
+        }
         //var code = NormalizeCode(command.Code);
         var code = await GenerateNextServiceCodeAsync(
     scope.SalonId,
@@ -499,6 +522,30 @@ public sealed class ServiceManagementService(
             CreatedByUserId = scope.UserId
         };
         SynchronizeServiceBranches(service, branchIds, scope.UserId);
+        if (branchPrices is not null)
+        {
+            var branchTimeZones = await _dbContext.Branches.AsNoTracking()
+                .Where(item => item.SalonId == scope.SalonId && branchIds.Contains(item.Id))
+                .Select(item => new { item.Id, TimeZoneId = item.Settings.TimeZoneId ?? item.TimeZoneId })
+                .ToDictionaryAsync(item => item.Id, item => item.TimeZoneId, cancellationToken);
+            var nowUtc = DateTime.UtcNow;
+
+            foreach (var branchPrice in branchPrices.Where(item => item.Price != command.Price))
+            {
+                var timeZone = TimeZoneInfo.FindSystemTimeZoneById(branchTimeZones[branchPrice.BranchId]);
+                var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(nowUtc, timeZone));
+                service.BranchPriceOverrides.Add(new BranchServicePriceOverride
+                {
+                    SalonId = scope.SalonId,
+                    BranchId = branchPrice.BranchId,
+                    Service = service,
+                    Price = branchPrice.Price,
+                    EffectiveFrom = localDate,
+                    CreatedByUserId = scope.UserId
+                });
+            }
+        }
+
         _dbContext.Services.Add(service);
         await SaveCreatedEntityWithAuditAsync(
             $"A service with code '{code}' already exists.",
