@@ -6,6 +6,7 @@ import { createBranchServicePrice, updateBranchServicePrice } from './servicePac
 import {
   branchPriceToDraft,
   emptyBranchPriceDraft,
+  isServiceAssignedToBranch,
   type BranchServicePrice,
   type BranchServicePriceDraft,
   type ServicePackageOptions,
@@ -46,9 +47,12 @@ export function BranchServicePriceForm({
     () =>
       options.services.filter(
         (service) =>
-          (service.isActive && service.isCategoryActive) || service.id === Number(draft.serviceId),
+          (service.isActive &&
+            service.isCategoryActive &&
+            isServiceAssignedToBranch(service, Number(draft.branchId))) ||
+          service.id === Number(draft.serviceId),
       ),
-    [draft.serviceId, options.services],
+    [draft.branchId, draft.serviceId, options.services],
   );
   const selectedBranch = options.branches.find((branch) => branch.id === Number(draft.branchId));
   const selectedService = options.services.find(
@@ -60,7 +64,8 @@ export function BranchServicePriceForm({
     !selectedBranch.isActive ||
     !selectedBranch.canManage ||
     !selectedService.isActive ||
-    !selectedService.isCategoryActive;
+    !selectedService.isCategoryActive ||
+    !isServiceAssignedToBranch(selectedService, selectedBranch.id);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -82,7 +87,18 @@ export function BranchServicePriceForm({
   }
 
   function update(field: keyof BranchServicePriceDraft, next: string) {
-    setDraft((current) => ({ ...current, [field]: next }));
+    setDraft((current) => ({
+      ...current,
+      [field]: next,
+      ...(field === 'branchId' &&
+      !options.services.some(
+        (service) =>
+          String(service.id) === current.serviceId &&
+          isServiceAssignedToBranch(service, Number(next)),
+      )
+        ? { serviceId: '' }
+        : {}),
+    }));
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
