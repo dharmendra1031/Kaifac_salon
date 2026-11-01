@@ -7,7 +7,10 @@ public sealed record PackageServiceOptionResult(
     string NameArabic,
     decimal DefaultPrice,
     bool IsActive,
-    bool IsCategoryActive);
+    bool IsCategoryActive)
+{
+    public IReadOnlyCollection<long> BranchIds { get; init; } = [];
+}
 
 public sealed record PackageBranchOptionResult(
     long Id,
