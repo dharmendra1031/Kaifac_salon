@@ -215,7 +215,7 @@ export function isServiceAssignedToBranch(
   service: PackageServiceOption,
   branchId: number,
 ): boolean {
-  return service.branchIds === undefined || service.branchIds.includes(branchId);
+  return Array.isArray(service.branchIds) && service.branchIds.includes(branchId);
 }
 
 export function emptyBranchPriceDraft(options: ServicePackageOptions): BranchServicePriceDraft {
