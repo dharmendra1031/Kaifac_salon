@@ -6,6 +6,7 @@ export interface PackageServiceOption {
   defaultPrice: number;
   isActive: boolean;
   isCategoryActive: boolean;
+  branchIds?: number[];
 }
 
 export interface PackageBranchOption {
@@ -210,13 +211,25 @@ export function newPackageItem(index: number): PackageItemDraft {
   };
 }
 
+export function isServiceAssignedToBranch(
+  service: PackageServiceOption,
+  branchId: number,
+): boolean {
+  return service.branchIds === undefined || service.branchIds.includes(branchId);
+}
+
 export function emptyBranchPriceDraft(options: ServicePackageOptions): BranchServicePriceDraft {
+  const branchId = options.branches.find((branch) => branch.isActive && branch.canManage)?.id;
   return {
-    branchId:
-      options.branches.find((branch) => branch.isActive && branch.canManage)?.id.toString() ?? '',
+    branchId: branchId?.toString() ?? '',
     serviceId:
       options.services
-        .find((service) => service.isActive && service.isCategoryActive)
+        .find((service) =>
+          service.isActive &&
+          service.isCategoryActive &&
+          branchId !== undefined &&
+          isServiceAssignedToBranch(service, branchId),
+        )
         ?.id.toString() ?? '',
     price: '',
     effectiveFrom: options.todayLocalDate,
