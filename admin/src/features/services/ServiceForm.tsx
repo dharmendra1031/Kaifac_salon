@@ -164,11 +164,9 @@ export function ServiceForm({
   function toggleBranch(branchId: number) {
     setDraft((current) => ({
       ...current,
-      branchIds: service && service.branchIds.length > 1
-        ? current.branchIds.includes(branchId)
-          ? current.branchIds.filter((id) => id !== branchId)
-          : [...current.branchIds, branchId]
-        : [branchId],
+      branchIds: current.branchIds.includes(branchId)
+        ? current.branchIds.filter((id) => id !== branchId)
+        : [...current.branchIds, branchId],
     }));
 
     setError(null);
@@ -818,9 +816,9 @@ export function ServiceForm({
               'branchIds',
             )}
             htmlFor="service-branch-select-trigger"
-            label={t('Branch')}
+            label={t('Branches')}
             hint={t(
-              'Each branch has its own service price and image.',
+              'The base price and image are shared. Use branch price overrides for different prices.',
             )}
           >
             <div className="service-branch-select">
@@ -843,7 +841,7 @@ export function ServiceForm({
                   {draft.branchIds
                     .length === 0
                     ? t(
-                      'Select branch',
+                      'Select branches',
                     )
                     : draft.branchIds.map((id) => branches.find((branch) => branch.id === id)?.name).filter(Boolean).join(', ')}
                 </span>
@@ -872,7 +870,7 @@ export function ServiceForm({
                   />
 
                   <div className="service-branch-select__options">
-                    {service && service.branchIds.length > 1 && <label className="service-branch-select__row service-branch-select__row--all">
+                    <label className="service-branch-select__row service-branch-select__row--all">
                       <input
                         checked={
                           allVisibleBranchesSelected
@@ -891,10 +889,10 @@ export function ServiceForm({
 
                       <span className="service-branch-select__branch">
                         <strong>
-                          {t('Select all')}
+                          {t('Select all shown')}
                         </strong>
                       </span>
-                    </label>}
+                    </label>
 
                     {visibleBranches.length ===
                       0 ? (
@@ -925,7 +923,7 @@ export function ServiceForm({
                                   branch.id,
                                 )
                               }
-                              type={service && service.branchIds.length > 1 ? 'checkbox' : 'radio'}
+                              type="checkbox"
                             />
 
                             <span className="service-branch-select__branch">
