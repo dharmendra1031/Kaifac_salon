@@ -92,6 +92,7 @@ export function ServiceForm({
   });
 
   const [branchSearch, setBranchSearch] = useState('');
+  const [branchPriceInputs, setBranchPriceInputs] = useState<Record<number, string>>({});
   const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -220,6 +221,10 @@ export function ServiceForm({
     const durationMinutes = Number(draft.durationMinutes);
     const price = Number(draft.price);
     const displayOrder = Number(draft.displayOrder);
+    const branchPrices = draft.branchIds.map((branchId) => {
+      const enteredPrice = branchPriceInputs[branchId] ?? draft.price;
+      return { branchId, price: Number(enteredPrice), isEmpty: !enteredPrice.trim() };
+    });
 
     const fieldErrors: Record<string, string[]> = {};
 
@@ -242,6 +247,12 @@ export function ServiceForm({
       fieldErrors.price = [
         t('Enter a valid price.'),
       ];
+    }
+
+    if (!service && branchPrices.some((item) =>
+      item.isEmpty || !Number.isFinite(item.price) || item.price < 0
+    )) {
+      fieldErrors.branchPrices = [t('Enter a valid price for every selected branch.')];
     }
 
     if (!Number.isInteger(displayOrder)) {
@@ -314,6 +325,12 @@ export function ServiceForm({
         price,
         displayOrder,
         branchIds: draft.branchIds,
+        ...(!service ? {
+          branchPrices: branchPrices.map(({ branchId, price: branchPrice }) => ({
+            branchId,
+            price: branchPrice,
+          })),
+        } : {}),
         ...(service
           ? {
             versionNumber: service.versionNumber,
@@ -948,6 +965,37 @@ export function ServiceForm({
               )}
             </div>
           </Field>
+
+          {!service && draft.branchIds.length > 0 && (
+            <div className="form-grid form-grid--two" id="service-branch-prices">
+              {draft.branchIds.map((branchId) => {
+                const branchName = branches.find((branch) => branch.id === branchId)?.name ?? String(branchId);
+                return (
+                  <Field
+                    key={branchId}
+                    error={getFieldError(error?.fieldErrors ?? {}, 'branchPrices')}
+                    htmlFor={`service-branch-price-${branchId}`}
+                    label={`${branchName} · ${t('Price ({currency})', { currency: currencyCode })}`}
+                  >
+                    <TextInput
+                      disabled={isSubmitting}
+                      id={`service-branch-price-${branchId}`}
+                      inputMode="decimal"
+                      min="0"
+                      onChange={(event) => setBranchPriceInputs((current) => ({
+                        ...current,
+                        [branchId]: event.target.value,
+                      }))}
+                      required
+                      step={priceStep}
+                      type="number"
+                      value={branchPriceInputs[branchId] ?? draft.price}
+                    />
+                  </Field>
+                );
+              })}
+            </div>
+          )}
 
           <footer className="editor-panel__actions">
             <ActionButton
