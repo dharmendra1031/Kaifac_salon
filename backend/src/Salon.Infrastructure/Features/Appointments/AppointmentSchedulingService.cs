@@ -175,6 +175,10 @@ public sealed class AppointmentSchedulingService(
                 && item.DeletedAtUtc == null
                 && item.Category.IsActive
                 && item.Category.DeletedAtUtc == null
+                && item.BranchAvailability.Any(availability =>
+                    availability.BranchId == runtime.BranchId
+                    && availability.IsActive
+                    && availability.DeletedAtUtc == null)
             )
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         if (services.Count != serviceIds.Length)
