@@ -438,6 +438,7 @@ public sealed class ServiceManagementService(
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
         EnsureManageableServiceBranches(access, branchIds);
         var branchPrices = command.BranchPrices?.ToArray();
+        var branchPriceSettings = new Dictionary<long, (string TimeZoneId, int DecimalDigits)>();
         if (branchPrices is not null)
         {
             var pricedBranchIds = branchPrices.Select(item => item.BranchId).OrderBy(id => id).ToArray();
@@ -450,13 +451,24 @@ public sealed class ServiceManagementService(
             }
 
             var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
+            var settings = await _dbContext.Branches.AsNoTracking()
+                .Where(item => item.SalonId == scope.SalonId && branchIds.Contains(item.Id))
+                .Select(item => new
+                {
+                    item.Id,
+                    TimeZoneId = item.Settings.TimeZoneId ?? item.TimeZoneId,
+                    DecimalDigits = item.Settings.CurrencyDecimalDigits ?? currency.DecimalDigits
+                })
+                .ToArrayAsync(cancellationToken);
+            branchPriceSettings = settings.ToDictionary(
+                item => item.Id, item => (item.TimeZoneId, item.DecimalDigits));
             if (branchPrices.Any(item =>
                     item.Price < 0 || item.Price > 999999999999999m ||
-                    decimal.Round(item.Price, currency.DecimalDigits) != item.Price))
+                    decimal.Round(item.Price, branchPriceSettings[item.BranchId].DecimalDigits) != item.Price))
             {
                 throw new ServiceManagementValidationException(new Dictionary<string, string[]>
                 {
-                    ["branchPrices"] = [$"Enter valid branch prices with up to {currency.DecimalDigits} decimal places."]
+                    ["branchPrices"] = ["Enter valid prices using each branch's currency precision."]
                 });
             }
         }
@@ -524,15 +536,10 @@ public sealed class ServiceManagementService(
         SynchronizeServiceBranches(service, branchIds, scope.UserId);
         if (branchPrices is not null)
         {
-            var branchTimeZones = await _dbContext.Branches.AsNoTracking()
-                .Where(item => item.SalonId == scope.SalonId && branchIds.Contains(item.Id))
-                .Select(item => new { item.Id, TimeZoneId = item.Settings.TimeZoneId ?? item.TimeZoneId })
-                .ToDictionaryAsync(item => item.Id, item => item.TimeZoneId, cancellationToken);
             var nowUtc = DateTime.UtcNow;
-
             foreach (var branchPrice in branchPrices.Where(item => item.Price != command.Price))
             {
-                var timeZone = TimeZoneInfo.FindSystemTimeZoneById(branchTimeZones[branchPrice.BranchId]);
+                var timeZone = TimeZoneInfo.FindSystemTimeZoneById(branchPriceSettings[branchPrice.BranchId].TimeZoneId);
                 var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(nowUtc, timeZone));
                 service.BranchPriceOverrides.Add(new BranchServicePriceOverride
                 {
