@@ -1,0 +1,86 @@
+# Enterprise UX Implementation — Work Log
+
+**Branch:** audit/enterprise-ux-deep-20261101  
+**Base:** development at branch creation; development has NOT been modified by this work.  
+**Start date:** 2026-11-01.  
+**Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
+
+## Phase 1 — Source changes on THIS audit branch
+
+| Work item | Code affected | Change made | Status |
+|---|---|---|---|
+| UX-APPT-01 | backend/src/Salon.Infrastructure/Features/Appointments/AppointmentSchedulingService.cs | Branch availability check in service options, booking plan and staff skills list | CODE COMMITTED — BUILD/SQL/UAT PENDING |
+| UX-APPT-01 | backend/src/Salon.Infrastructure/Features/Appointments/AppointmentAvailabilityService.cs | Branch availability check in available-slot service candidates | CODE COMMITTED — BUILD/SQL/UAT PENDING |
+| UX-PRICE-01 | backend/src/Salon.Infrastructure/Features/ServicePackages/ServicePackageManagementService.cs | Validate assigned active branch service before creating, updating active, or activating a price rule | CODE COMMITTED — BUILD/SQL/UAT PENDING |
+| UX-PRICE-01 | backend/src/Salon.Application/Features/ServicePackages/ServicePackageContracts.cs | Add active BranchIds to service options contract | CODE COMMITTED — API CONTRACT CHECK PENDING |
+| UX-PRICE-01 | backend/src/Salon.Api/Endpoints/ServicePackages/ServicePackageApiModels.cs | Map the new BranchIds field into HTTP options response | CODE COMMITTED — API SERIALIZATION TEST PENDING |
+| UX-PRICE-01 | admin/src/features/servicePackages/servicePackageTypes.ts | Determine whether a service is eligible in a chosen branch; default to an eligible service, not any global service | CODE COMMITTED — TEST RUN PENDING |
+| UX-PRICE-01 | admin/src/features/servicePackages/BranchServicePriceForm.tsx | Limit price service choices by assigned branch and reset the service selection when branch makes it invalid | CODE COMMITTED — BROWSER/UAT PENDING |
+| UX-NAV-02 | admin/src/app/App.tsx, AdminShell.tsx, ServicePackagesPage.tsx | Dedicated /branch-service-prices route; tab selection follows URL, navigation goes directly to the intended tab | CODE COMMITTED — ROUTING TEST PENDING |
+| UX-PRICE-01 | admin/tests/servicePackageTypes.test.mjs | Node-native unit regressions for correct eligible service and legacy payload | TEST ADDED — **NOT EXECUTED** |
+| UX-SCOPE-01 | docs/ux-audit/findings.md | Corrected earlier branch-switch hypothesis after noticing existing keyed Outlet remount | AUDIT CORRECTED — BROWSER TEST PENDING |
+
+**Important:** A committed fix is not production-ready until the linked checks pass.
+
+## Audit correction: branch switching
+
+[AdminShell.tsx](../../admin/src/app/AdminShell.tsx) already uses an Outlet keyed by currentBranchId. This remounts the page on authenticated branch change and normally resets page-local view filters. **Do not introduce a duplicate global reset or declare this a confirmed wrong-branch bug.** The remaining work is to clarify Operating vs Viewing scope, protect dirty forms, and run actual browser tests to catch any stale async or route edge cases.
+
+## Pending verification checklist — exact dependency chain
+
+### Appointments (high risk)
+
+- [ ] Backend compiles with new EF Core \`BranchAvailability.Any\` predicates.
+- [ ] Branch A-only Haircut is absent from Branch B's appointment service dropdown.
+- [ ] Branch B rejects Haircut A in slot query, booking create, update and reschedule; clear API error.
+- [ ] Employee skill options only include services valid in chosen branch.
+- [ ] A continues to book and quote the correct current price.
+- [ ] Existing bookings and other branch appointments remain readable; historical invoice data unchanged.
+
+### Price overrides (high risk)
+
+- [ ] New Branch Service Prices endpoint returns \`branchIds\` in \`services[]\`.
+- [ ] Price form shows only assigned active branch services; changing branch clears an invalid selected service.
+- [ ] Create/Update Active/Reactivate reject an unassigned service with readable 409; inactive historical price can still be viewed or deactivated.
+- [ ] Existing valid override effective dates and overlap checks work.
+- [ ] POS catalog and quote/posting resolve same effective branch price as before.
+- [ ] Multiple branches and a restricted branch manager do not expose or edit unrelated branch mappings.
+- [ ] Old deployed frontend (without \`branchIds\`) can still read extra JSON fields; code remains backward-compatible.
+- [ ] New frontend with old API continues to render using optional fallback during rollout; backend remains authoritative.
+
+### Admin navigation
+
+- [ ] \`/branch-service-prices\` opens Prices tab, including direct URL and reload.
+- [ ] \`/service-packages\` continues opening Packages tab; no existing deep link broken.
+- [ ] Changing tabs updates URL and sidebar active item.
+- [ ] User with only services.view can access Prices; user with only packages.view cannot open Prices.
+- [ ] Browser back/forward, route changes and existing editors behave correctly.
+
+### Baseline regression
+
+- [ ] Run \`cd admin && npm ci && npm run check && npm run test:unit\`.
+- [ ] Run \`cd pos && npm ci && npm run check && npm run test:unit\`.
+- [ ] Run \`dotnet restore backend/Salon.sln && dotnet build backend/Salon.sln --configuration Release\`.
+- [ ] Run existing backend tests and isolated SQL/API smoke suites with an authorized test DB.
+- [ ] Run relevant cases T01–T20, T23–T30, T37–T40 from [42-scenario matrix](./implementation-plan.md).
+- [ ] Run desktop, 1280×853 touch, 390 mobile, English and Arabic RTL browser flows.
+- [ ] Have a non-builder receptionist and manager complete the changed tasks unassisted.
+- [ ] Inspect CI logs and any lint, format or TypeScript/EF translation failure before a release decision.
+
+### Constraints
+
+- **No .NET SDK available in current isolated execution environment; outbound GitHub clone is unavailable.** Therefore full builds, tests, SQL tests and browser UAT are **NOT VERIFIED** by this authoring session; do not report PASS.
+- No GitHub PR has been merged into development and no code deployed.
+- Existing [draft PR #33](https://github.com/dharmendra1031/Kaifac_salon/pull/33) for multi-branch service creation is **separate**, not silently copied here. Resolve it explicitly with regression verification when UX-SERVICE-01 is addressed.
+- Numeric SQL ID/identity conventions remain unchanged. No schema migration or data reset.
+
+## Next implementation actions (on this branch, subject to test evidence)
+
+1. Establish runnable CI / isolated SQL testing for this branch and fix any compiler/regression issues **before continuing to broad UX work**.
+2. Add effective branch price preview to Admin Services by sharing backend price resolution rather than duplicating the calculation.
+3. Implement shared dirty-form guard before touching global branch navigation.
+4. Revisit UX-SERVICE-01 with PR #33 and ensure branch master permission, skills, appointments, packages and historical IDs are safe.
+5. Start reusable simplified Services and Employee screens only after P1 functional correctness is verified.
+6. Continue phase-by-phase per [10/10 master plan](./ux-excellence-master-plan.md) and [scorecard](./ux-10-scorecard.md).
+
+**No feature is marked done by this log.** Each completion must include a commit, the exact tests executed and real pass/fail evidence.
