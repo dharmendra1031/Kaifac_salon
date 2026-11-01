@@ -5,6 +5,19 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Continuation review — 2026-11-01
+
+- **Security review:** Scoped service-package options now return `services[].branchIds` filtered to the caller's readable branch IDs using `access.ReadableBranchIds`. [ScopedServicePackageManagementService](../../backend/src/Salon.Infrastructure/Features/ServicePackages/ScopedServicePackageManagementService.cs). Code committed; endpoint-level permission tests **NOT RUN**.
+- **Navigation UX:** Admin search is now labelled `Go to page` (rather than `Search admin`), gives a visible `No matching page found` status when nothing matches and clears the status on editing/success. The new strings are translated in Hindi/Arabic; supporting CSS is localized to the feedback. Code committed; responsive/translation browser checks **NOT RUN**.
+- **Status:** The audit branch remains ahead of development without any commit/merge into `development`; independent compilation/SQL/E2E/UAT still pending. Build quality must not be inferred from GitHub file existence.
+
+### Targeted follow-up verification
+
+- [ ] Owner vs restricted branch manager options endpoint: branch IDs in `services[]` must exactly match readable locations, and no 403/permission bypass.
+- [ ] Admin search: matching English/Hindi/Arabic page names navigate; unmatched query shows status; editing query clears it; Ctrl+K and 1280×853 layout still work.
+- [ ] Translations compile and no other UI dictionary entries regress.
+- [ ] Existing POS/Admin/Backend tests, isolated SQL tests, and price/appointment E2E pass; sign off before deploying.
+
 ## Phase 1 — Source changes on THIS audit branch
 
 | Work item | Code affected | Change made | Status |
