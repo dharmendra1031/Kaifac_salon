@@ -14,6 +14,7 @@
 | UX-PRICE-01 | backend/src/Salon.Infrastructure/Features/ServicePackages/ServicePackageManagementService.cs | Validate assigned active branch service before creating, updating active, or activating a price rule | CODE COMMITTED — BUILD/SQL/UAT PENDING |
 | UX-PRICE-01 | backend/src/Salon.Application/Features/ServicePackages/ServicePackageContracts.cs | Add active BranchIds to service options contract | CODE COMMITTED — API CONTRACT CHECK PENDING |
 | UX-PRICE-01 | backend/src/Salon.Api/Endpoints/ServicePackages/ServicePackageApiModels.cs | Map the new BranchIds field into HTTP options response | CODE COMMITTED — API SERIALIZATION TEST PENDING |
+| UX-PRICE-01 | backend/src/Salon.Infrastructure/Features/ServicePackages/ScopedServicePackageManagementService.cs | Filter new BranchIds output to the user's readable branches, matching the existing branch option permissions | CODE COMMITTED — ACCESS CONTROL TEST PENDING |
 | UX-PRICE-01 | admin/src/features/servicePackages/servicePackageTypes.ts | Determine whether a service is eligible in a chosen branch; default to an eligible service, not any global service | CODE COMMITTED — TEST RUN PENDING |
 | UX-PRICE-01 | admin/src/features/servicePackages/BranchServicePriceForm.tsx | Limit price service choices by assigned branch and reset the service selection when branch makes it invalid | CODE COMMITTED — BROWSER/UAT PENDING |
 | UX-NAV-02 | admin/src/app/App.tsx, AdminShell.tsx, ServicePackagesPage.tsx | Dedicated /branch-service-prices route; tab selection follows URL, navigation goes directly to the intended tab | CODE COMMITTED — ROUTING TEST PENDING |
@@ -21,6 +22,13 @@
 | UX-SCOPE-01 | docs/ux-audit/findings.md | Corrected earlier branch-switch hypothesis after noticing existing keyed Outlet remount | AUDIT CORRECTED — BROWSER TEST PENDING |
 
 **Important:** A committed fix is not production-ready until the linked checks pass.
+
+## Latest independent verification
+
+- GitHub comparison `development...audit/enterprise-ux-deep-20261101` returned `ahead` and `behind_by: 0` during this review. This confirms work has been committed to the audit branch; it is not a build/test result.
+- The repo is not cloned into this runtime. `git ls-remote` failed because the container cannot resolve `github.com`, and the .NET SDK is unavailable here. Therefore compilation and full application/SQL/browser E2E are not runnable from this session.
+- Direct GitHub combined commit statuses and PR-triggered workflow query returned **no checks/runs** for the branch's latest documentation commit. No CI PASS is claimed.
+- Static code review identified a new permission leak in the recently added `BranchIds` response. The scoped backend option reader now filters that field using `access.ReadableBranchIds`, consistent with its already-filtered branch list. Real authorization tests remain pending.
 
 ## Audit correction: branch switching
 
@@ -44,7 +52,7 @@
 - [ ] Create/Update Active/Reactivate reject an unassigned service with readable 409; inactive historical price can still be viewed or deactivated.
 - [ ] Existing valid override effective dates and overlap checks work.
 - [ ] POS catalog and quote/posting resolve same effective branch price as before.
-- [ ] Multiple branches and a restricted branch manager do not expose or edit unrelated branch mappings.
+- [ ] Multiple branches and a restricted branch manager do not expose or edit unrelated branch mappings; verify the HTTP `services[].branchIds` contains **only** the readable branch IDs after scoped-service filtering.
 - [ ] Old deployed frontend (without \`branchIds\`) can still read extra JSON fields; code remains backward-compatible.
 - [ ] New frontend with old API continues to render using optional fallback during rollout; backend remains authoritative.
 
