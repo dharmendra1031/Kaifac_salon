@@ -4,13 +4,13 @@ Source reviewed: **`development` on 2026-11-01**. Every source path below is cli
 
 ## P0 / P1 — Fix correctness and misleading branch context before cosmetic redesign
 
-### UX-001 | P1 | C/R | Global branch switch vs page-local branch filter
+### UX-001 | P1 | C/V | Operating branch and viewing filter need clearer labels
 
-- **Evidence:** [AdminShell: switch branch](../../admin/src/app/AdminShell.tsx#L206-L236) calls an authenticated session switch; [AuthProvider](../../admin/src/app/AuthProvider.tsx#L141-L153) updates session. [Dashboard](../../admin/src/features/dashboard/DashboardPage.tsx#L38-L55) initializes `selectedBranchId` with `useState(user?.currentBranchId)`; [Appointments](../../admin/src/features/appointments/AppointmentsPage.tsx#L89-L100) initializes `filters.branchId`; [Inventory](../../admin/src/features/inventory/InventoryPurchasePage.tsx#L41-L48) initializes `branchId`. These states are not directly derived from each subsequent session switch.
-- **Code fact:** A page filter can survive a session change if React retains the mounted page.
-- **Risk:** Header shows Branch 109 but page displays Branch 105 data, or an edit targets a branch the operator did not intend. Runtime reproduction is **pending**; a full route remount may mask this in some paths.
-- **Fix:** Introduce explicit `OperatingScope` (`HEAD_OFFICE` vs `BRANCH`) separate from page `ViewingFilter`. On authorized branch switch, reset/reconcile page filters and optionally remount branch-scoped workspace; mark viewing branch prominently. Prevent unintentional changes when an editor is dirty.
-- **Tests:** Switch with Dashboard, Appointment calendar/list and Inventory open. Compare header, API request branch, visible branch badge and next Create/Edit target; include permission loss and slow responses.
+- **Evidence:** [AdminShell](../../admin/src/app/AdminShell.tsx#L408-L415) already renders `<Outlet key={currentBranchId} />`, which **remounts the current page when the authenticated branch changes**. [Dashboard](../../admin/src/features/dashboard/DashboardPage.tsx#L38-L55), [Appointments](../../admin/src/features/appointments/AppointmentsPage.tsx#L89-L100), and [Inventory](../../admin/src/features/inventory/InventoryPurchasePage.tsx#L41-L48) initialize local viewing filters from the current branch. A page can also deliberately view a branch different from the operating branch.
+- **Correction:** The earlier conclusion that old local filter state necessarily survives the global branch switch was **too strong**. The existing keyed Outlet is a meaningful safeguard; preserve it rather than add redundant reset logic. No wrong-branch mutation has been reproduced.
+- **Remaining UX risk:** The sidebar's `Current branch` and an independent page `Branch` filter can show different locations without clearly distinguishing `Working in` from `Viewing`. The global branch-switch confirmation is generic, and dirty forms need a reliable guard before remount.
+- **Fix:** Display both scopes explicitly when different. Keep the keyed remount, add a shared dirty-form guard, and only modify filter lifecycle if actual browser tests demonstrate inconsistent requests.
+- **Tests:** Switch 105→109 within Dashboard, Appointments, Inventory, Services, Reports and open editors; verify mounted page state, API request branch, viewing label, unsaved draft handling and pending responses.
 
 ### UX-002 | P1 | C | Services list shows global price under a branch filter
 
