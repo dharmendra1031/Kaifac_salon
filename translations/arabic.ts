@@ -3,6 +3,8 @@
 const admin = new Map<string, string>([
   // Admin dashboard and mobile header: don't leak English UI text in Arabic mode.
   ['Search admin', 'بحث في الإدارة'],
+  ['Service availability unavailable', 'بيانات توفر الخدمة غير متاحة'],
+  ['Service branch assignments could not be verified. Update the server and reload before setting branch prices.', 'تعذر التحقق من تعيين الخدمات للفروع. يرجى تحديث الخادم وإعادة تحميل الصفحة قبل تحديد أسعار الفروع.'],
   ['Go to page', 'انتقل إلى صفحة'],
   ['No matching page found. Try another page name.', 'لم يتم العثور على صفحة مطابقة. جرّب اسم صفحة آخر.'],
   ['Employees', 'الموظفون'],
