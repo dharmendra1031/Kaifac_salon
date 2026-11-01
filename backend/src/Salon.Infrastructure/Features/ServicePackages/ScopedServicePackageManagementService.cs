@@ -25,6 +25,14 @@ public sealed class ScopedServicePackageManagementService(
         return result with
         {
             CanManagePackageMaster = access.CanManagePackageMaster,
+            Services = result.Services
+                .Select(item => item with
+                {
+                    BranchIds = item.BranchIds
+                        .Where(access.ReadableBranchIds.Contains)
+                        .ToArray()
+                })
+                .ToArray(),
             Branches = result.Branches
                 .Where(item => access.ReadableBranchIds.Contains(item.Id))
                 .Select(item => item with
