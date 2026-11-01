@@ -65,6 +65,8 @@ public sealed record ChangeServiceCategoryStatusCommand(
     bool IsActive,
     long VersionNumber);
 
+public sealed record ServiceBranchPriceInput(long BranchId, decimal Price);
+
 public sealed record CreateSalonServiceCommand(
     long CategoryId,
     string Code,
@@ -76,7 +78,8 @@ public sealed record CreateSalonServiceCommand(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
-    IReadOnlyCollection<long> BranchIds);
+    IReadOnlyCollection<long> BranchIds,
+    IReadOnlyCollection<ServiceBranchPriceInput>? BranchPrices = null);
 
 public sealed record UpdateSalonServiceCommand(
     long Id,
