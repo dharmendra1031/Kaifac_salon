@@ -134,6 +134,7 @@ export function AdminShell() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchMessage, setSearchMessage] = useState('');
   const user = session?.user;
   const accessibleBranches = user?.branches ?? [];
   const currentBranchId = user?.currentBranchId ?? user?.defaultBranchId ?? 0;
@@ -243,7 +244,11 @@ export function AdminShell() {
         t(item.label).toLocaleLowerCase().includes(normalized) ||
         item.label.toLocaleLowerCase().includes(normalized),
     );
-    if (!match) return;
+    if (!match) {
+      setSearchMessage(t('No matching page found. Try another page name.'));
+      return;
+    }
+    setSearchMessage('');
     setSearchQuery('');
     navigate(match.path);
   }
@@ -362,9 +367,12 @@ export function AdminShell() {
             <span className="figma-admin-section-title">{t(activeNavigationLabel)}</span>
           </>
         }
-        onSearchChange={setSearchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          setSearchMessage('');
+        }}
         onSearchSubmit={submitAdminSearch}
-        searchPlaceholder={t('Search admin')}
+        searchPlaceholder={t('Go to page')}
         searchValue={searchQuery}
         trailing={
           <>
@@ -390,6 +398,12 @@ export function AdminShell() {
           </>
         }
       />
+
+      {searchMessage && (
+        <p className="admin-search-feedback" role="status">
+          {searchMessage}
+        </p>
+      )}
 
       <div className="figma-admin-contextbar">
         <span>{t('Home')}</span>
