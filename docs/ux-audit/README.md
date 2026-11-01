@@ -16,6 +16,9 @@ This is a **documentation-only branch**, not an implementation branch. Do not me
 1. [Detailed findings and evidence](./findings.md) — confirmed code behavior, inferred UX risks, open verification questions, and source references.
 2. [Target enterprise information architecture and task flows](./redesign-blueprint.md) — Head Office vs Branch operations, screen layout contracts, service/pricing/appointments/POS/closing workflows.
 3. [Prioritized engineering backlog and verification matrix](./implementation-plan.md) — change scope, sequencing, regression cases, rollout gates, acceptance criteria.
+4. [Full software screen coverage register](./screen-coverage.md) — every Admin route, POS feature and mobile shell, with runtime verification status.
+
+**Critical rule:** After *every* UX change, run the relevant cross-feature impact checks in the [post-change impact matrix](./implementation-plan.md#3-post-change-impact-matrix-do-not-skip). A visual improvement or green build alone is not completion; downstream billing, appointment, staff, reports, branch context and historical data must remain correct.
 
 ## Scope inspected
 
