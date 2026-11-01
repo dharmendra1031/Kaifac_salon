@@ -35,6 +35,7 @@ export function BranchServicePriceForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submitLock = useRef(false);
   const isEditing = value !== null;
+  const assignmentsUnavailable = options.services.some((service) => !Array.isArray(service.branchIds));
 
   const selectableBranches = useMemo(
     () =>
@@ -160,6 +161,15 @@ export function BranchServicePriceForm({
         </header>
 
         {error && <InlineAlert title={error.title} message={error.message} />}
+        {assignmentsUnavailable && (
+          <InlineAlert
+            title={t('Service availability unavailable')}
+            message={t(
+              'Service branch assignments could not be verified. Update the server and reload before setting branch prices.',
+            )}
+            tone="info"
+          />
+        )}
         {isEditing && (
           <InlineAlert
             message={t(
