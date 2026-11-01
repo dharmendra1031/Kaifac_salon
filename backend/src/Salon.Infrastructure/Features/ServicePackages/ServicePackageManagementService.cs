@@ -404,6 +404,7 @@ public sealed partial class ServicePackageManagementService(
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, "price", cancellationToken);
         var branch = await GetActiveBranchAsync(scope.SalonId, command.BranchId, cancellationToken);
         var service = await GetActiveServiceAsync(scope.SalonId, command.ServiceId, cancellationToken);
+        await EnsureServiceAssignedToBranchAsync(scope.SalonId, service.Id, branch.Id, cancellationToken);
 
         if (await HasOverlappingBranchPriceAsync(
                 scope.SalonId,
@@ -473,6 +474,10 @@ public sealed partial class ServicePackageManagementService(
         EnsureVersion(priceOverride.VersionNumber, command.VersionNumber);
         var branch = await GetActiveBranchAsync(scope.SalonId, command.BranchId, cancellationToken);
         var service = await GetActiveServiceAsync(scope.SalonId, command.ServiceId, cancellationToken);
+        if (priceOverride.IsActive)
+        {
+            await EnsureServiceAssignedToBranchAsync(scope.SalonId, service.Id, branch.Id, cancellationToken);
+        }
 
         if (priceOverride.IsActive && await HasOverlappingBranchPriceAsync(
                 scope.SalonId,
@@ -544,6 +549,9 @@ public sealed partial class ServicePackageManagementService(
                 throw new ServicePackageConflictException(
                     "Activate the branch, service and service category before activating this price.");
             }
+
+            await EnsureServiceAssignedToBranchAsync(
+                scope.SalonId, priceOverride.ServiceId, priceOverride.BranchId, cancellationToken);
 
             if (await HasOverlappingBranchPriceAsync(
                     scope.SalonId,
@@ -707,6 +715,28 @@ public sealed partial class ServicePackageManagementService(
                 cancellationToken)
         ?? throw new ServicePackageConflictException(
             "Select an active service from an active category.");
+
+    private async Task EnsureServiceAssignedToBranchAsync(
+        long salonId,
+        long serviceId,
+        long branchId,
+        CancellationToken cancellationToken)
+    {
+        var assigned = await _dbContext.Services.AsNoTracking().AnyAsync(item =>
+            item.Id == serviceId &&
+            item.SalonId == salonId &&
+            item.BranchAvailability.Any(availability =>
+                availability.BranchId == branchId &&
+                availability.IsActive &&
+                availability.DeletedAtUtc == null),
+            cancellationToken);
+
+        if (!assigned)
+        {
+            throw new ServicePackageConflictException(
+                "Assign this service to the selected branch before setting its price.");
+        }
+    }
 
     private Task<bool> PackageCodeExistsAsync(
         long salonId,
