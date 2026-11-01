@@ -40,7 +40,17 @@ public sealed partial class ServicePackageManagementService(
                 item.NameArabic,
                 item.Price,
                 item.IsActive,
-                item.Category.IsActive))
+                item.Category.IsActive)
+            {
+                BranchIds = item.BranchAvailability
+                    .Where(availability =>
+                        availability.IsActive &&
+                        availability.DeletedAtUtc == null &&
+                        (!scope.BranchId.HasValue ||
+                            availability.BranchId == scope.BranchId.Value))
+                    .Select(availability => availability.BranchId)
+                    .ToArray()
+            })
             .ToListAsync(cancellationToken);
 
         var branchQuery = _dbContext.Branches
