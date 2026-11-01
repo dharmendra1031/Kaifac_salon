@@ -3,6 +3,8 @@
 const admin = new Map<string, string>([
   // Admin dashboard and mobile header: don't leak English UI text in Arabic mode.
   ['Search admin', 'بحث في الإدارة'],
+  ['Go to page', 'انتقل إلى صفحة'],
+  ['No matching page found. Try another page name.', 'لم يتم العثور على صفحة مطابقة. جرّب اسم صفحة آخر.'],
   ['Employees', 'الموظفون'],
   ['Employee Performance', 'أداء الموظفين'],
   ['Employee Name', 'اسم الموظف'],
