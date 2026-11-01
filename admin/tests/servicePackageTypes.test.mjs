@@ -59,6 +59,13 @@ test('no eligible service leaves the price rule service empty', () => {
   assert.equal(draft.serviceId, '');
 });
 
-test('legacy API service options are handled during staged rollout', () => {
-  assert.equal(isServiceAssignedToBranch({ ...options.services[0], branchIds: undefined }, 105), true);
+test('missing assignment data blocks price changes during an incomplete rollout', () => {
+  assert.equal(isServiceAssignedToBranch({ ...options.services[0], branchIds: undefined }, 109), false);
+  assert.equal(
+    emptyBranchPriceDraft({
+      ...options,
+      services: options.services.map((service) => ({ ...service, branchIds: undefined })),
+    }).serviceId,
+    '',
+  );
 });
