@@ -43,6 +43,8 @@ const admin = new Map<string, string>([
   ['Connected', 'कनेक्टेड'],
   ['Open navigation', 'नेविगेशन खोलें'],
   ['Search admin', 'एडमिन में खोजें'],
+  ['Go to page', 'पेज खोलें'],
+  ['No matching page found. Try another page name.', 'ऐसा कोई पेज नहीं मिला। दूसरा पेज नाम खोजें।'],
   ['No active role', 'कोई सक्रिय रोल नहीं'],
   ['Sign out', 'साइन आउट'],
   ['Home', 'होम'],
