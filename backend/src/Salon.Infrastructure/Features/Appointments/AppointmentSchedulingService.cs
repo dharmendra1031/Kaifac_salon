@@ -102,6 +102,10 @@ public sealed class AppointmentSchedulingService(
                         && skill.Service.DeletedAtUtc == null
                         && skill.Service.Category.IsActive
                         && skill.Service.Category.DeletedAtUtc == null
+                        && skill.Service.BranchAvailability.Any(availability =>
+                            availability.BranchId == branchId
+                            && availability.IsActive
+                            && availability.DeletedAtUtc == null)
                     )
                     .Select(skill => skill.ServiceId)
                     .ToArray()
