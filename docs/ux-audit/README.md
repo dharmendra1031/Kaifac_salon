@@ -20,6 +20,7 @@ This is a **documentation-only branch**, not an implementation branch. Do not me
 5. [Usability reassessment](./usability-reassessment.md) — projected usability gain, eight simplifications to prevent redesign-induced confusion, and measurable UAT goals.
 6. [10/10 UX Master Plan](./ux-excellence-master-plan.md) — target architecture, all modules and delivery gates.
 7. [10/10 Quality Scorecard](./ux-10-scorecard.md) — objective acceptance criteria and safety blockers.
+8. [Active implementation work log](./implementation-progress.md) — committed Phase 1 source changes, impacts and precise tests still pending.
 
 **Critical rule:** After *every* UX change, run the relevant cross-feature impact checks in the [post-change impact matrix](./implementation-plan.md#3-post-change-impact-matrix-do-not-skip). A visual improvement or green build alone is not completion; downstream billing, appointment, staff, reports, branch context and historical data must remain correct.
 
