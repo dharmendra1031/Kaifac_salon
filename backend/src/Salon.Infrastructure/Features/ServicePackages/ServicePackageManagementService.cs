@@ -47,7 +47,7 @@ public sealed partial class ServicePackageManagementService(
                         availability.IsActive &&
                         availability.DeletedAtUtc == null &&
                         (!scope.BranchId.HasValue ||
-                            availability.BranchId == scope.BranchId.Value))
+                            availability.BranchId == scope.BranchId))
                     .Select(availability => availability.BranchId)
                     .ToArray()
             })
