@@ -130,7 +130,7 @@ export function DashboardPage() {
     >
       <FilterBar summary={t('Dashboard data by branch and date')}>
         <label>
-          {t('Branch')}
+          {t('Viewing branch')}
           <SelectInput
             value={selectedBranch?.branchId ?? ''}
             onChange={(event) => setSelectedBranchId(Number(event.target.value))}
