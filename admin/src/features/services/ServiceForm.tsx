@@ -97,6 +97,10 @@ export function ServiceForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const submitLock = useRef(false);
+  const initialDraft = useRef(draft);
+  const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(initialDraft.current);
+  const dirtyRef = useRef(hasUnsavedChanges);
+  dirtyRef.current = hasUnsavedChanges;
 
   const isEditing = Boolean(service);
   const pricesUnavailable = Boolean(service && !Array.isArray(service.branchPrices));
@@ -127,9 +131,7 @@ export function ServiceForm({
     document.body.style.overflow = 'hidden';
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !submitLock.current) {
-        onClose();
-      }
+      if (event.key === 'Escape') requestClose();
     }
 
     window.addEventListener('keydown', handleKeyDown);
@@ -138,12 +140,12 @@ export function ServiceForm({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose]);
+  }, [onClose, t]);
 
   function requestClose() {
-    if (!submitLock.current) {
-      onClose();
-    }
+    if (submitLock.current) return;
+    if (dirtyRef.current && !window.confirm(t('Discard unsaved changes?'))) return;
+    onClose();
   }
 
   function updateDraft(
@@ -405,7 +407,10 @@ export function ServiceForm({
         {existingService && (
           <ActionButton
             disabled={isSubmitting}
-            onClick={() => onEditExisting(existingService)}
+            onClick={() => {
+              if (dirtyRef.current && !window.confirm(t('Discard unsaved changes?'))) return;
+              onEditExisting(existingService);
+            }}
             type="button"
           >
             {t('Edit existing service')}: {existingService.nameEnglish}
