@@ -22,7 +22,6 @@ public sealed partial class ServicePackageManagementService(
         var scope = GetScope();
         var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
         var today = await GetSalonTodayAsync(scope.SalonId, cancellationToken);
-
         var services = await _dbContext.Services
             .AsNoTracking()
             .Where(item =>
@@ -40,17 +39,7 @@ public sealed partial class ServicePackageManagementService(
                 item.NameArabic,
                 item.Price,
                 item.IsActive,
-                item.Category.IsActive)
-            {
-                BranchIds = item.BranchAvailability
-                    .Where(availability =>
-                        availability.IsActive &&
-                        availability.DeletedAtUtc == null &&
-                        (!scope.BranchId.HasValue ||
-                            availability.BranchId == scope.BranchId))
-                    .Select(availability => availability.BranchId)
-                    .ToArray()
-            })
+                item.Category.IsActive))
             .ToListAsync(cancellationToken);
 
         var branchQuery = _dbContext.Branches
@@ -357,242 +346,6 @@ public sealed partial class ServicePackageManagementService(
         return MapPackage(package, today);
     }
 
-    public async Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        long? branchId,
-        long? serviceId,
-        bool includeInactive,
-        CancellationToken cancellationToken = default)
-    {
-        var scope = GetScope();
-        ValidateBranchScope(scope, branchId);
-
-        var query = _dbContext.BranchServicePriceOverrides
-            .AsNoTracking()
-            .Include(item => item.Branch)
-            .Include(item => item.Service)
-            .ThenInclude(item => item.Category)
-            .Where(item =>
-                item.SalonId == scope.SalonId &&
-                item.DeletedAtUtc == null &&
-                (includeInactive || item.IsActive));
-
-        if (scope.BranchId is long restrictedBranchId)
-        {
-            query = query.Where(item => item.BranchId == restrictedBranchId);
-        }
-        else if (branchId is long requestedBranchId)
-        {
-            query = query.Where(item => item.BranchId == requestedBranchId);
-        }
-
-        if (serviceId is long requestedServiceId)
-        {
-            query = query.Where(item => item.ServiceId == requestedServiceId);
-        }
-
-        var items = await query
-            .OrderBy(item => item.Branch.Name)
-            .ThenBy(item => item.Service.NameEnglish)
-            .ThenByDescending(item => item.EffectiveFrom)
-            .ToListAsync(cancellationToken);
-        var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
-
-        return new BranchServicePriceOverrideListResult(
-            currency.CurrencyCode,
-            currency.CurrencySymbol,
-            currency.DecimalDigits,
-            items.Select(MapBranchPriceOverride).ToArray());
-    }
-
-    public async Task<BranchServicePriceOverrideResult> CreateBranchPriceOverrideAsync(
-        CreateBranchServicePriceOverrideCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        ServicePackageValidators.ValidateAndThrow(command);
-        var scope = GetScope();
-        ValidateBranchScope(scope, command.BranchId);
-        await ValidatePricePrecisionAsync(scope.SalonId, command.Price, "price", cancellationToken);
-        var branch = await GetActiveBranchAsync(scope.SalonId, command.BranchId, cancellationToken);
-        var service = await GetActiveServiceAsync(scope.SalonId, command.ServiceId, cancellationToken);
-        await EnsureServiceAssignedToBranchAsync(scope.SalonId, service.Id, branch.Id, cancellationToken);
-
-        if (await HasOverlappingBranchPriceAsync(
-                scope.SalonId,
-                command.BranchId,
-                command.ServiceId,
-                command.EffectiveFrom,
-                command.EffectiveTo,
-                excludedId: null,
-                cancellationToken))
-        {
-            throw new ServicePackageConflictException(
-                "This service already has an active branch price in the selected date range.");
-        }
-
-        var priceOverride = new BranchServicePriceOverride
-        {
-            SalonId = scope.SalonId,
-            BranchId = branch.Id,
-            Branch = branch,
-            ServiceId = service.Id,
-            Service = service,
-            Price = command.Price,
-            EffectiveFrom = command.EffectiveFrom,
-            EffectiveTo = command.EffectiveTo,
-            CreatedByUserId = scope.UserId
-        };
-
-        _dbContext.BranchServicePriceOverrides.Add(priceOverride);
-        await SaveWithWriteHandlingAsync(
-            "A branch service price with the same start date already exists.",
-            cancellationToken);
-
-        AddAudit(
-            scope,
-            "BRANCH_SERVICE_PRICE_CREATED",
-            nameof(BranchServicePriceOverride),
-            priceOverride.Id,
-            new
-            {
-                priceOverride.BranchId,
-                priceOverride.ServiceId,
-                priceOverride.Price,
-                priceOverride.EffectiveFrom,
-                priceOverride.EffectiveTo
-            });
-
-        await SaveWithWriteHandlingAsync(
-            "A branch service price with the same start date already exists.",
-            cancellationToken);
-        return MapBranchPriceOverride(priceOverride);
-    }
-
-    public async Task<BranchServicePriceOverrideResult> UpdateBranchPriceOverrideAsync(
-        UpdateBranchServicePriceOverrideCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        ServicePackageValidators.ValidateAndThrow(command);
-        var scope = GetScope();
-        ValidateBranchScope(scope, command.BranchId);
-        await ValidatePricePrecisionAsync(scope.SalonId, command.Price, "price", cancellationToken);
-
-        var priceOverride = await GetBranchPriceOverrideEntityAsync(
-            scope.SalonId,
-            command.Id,
-            cancellationToken);
-        ValidateBranchScope(scope, priceOverride.BranchId);
-        EnsureVersion(priceOverride.VersionNumber, command.VersionNumber);
-        var branch = await GetActiveBranchAsync(scope.SalonId, command.BranchId, cancellationToken);
-        var service = await GetActiveServiceAsync(scope.SalonId, command.ServiceId, cancellationToken);
-        if (priceOverride.IsActive)
-        {
-            await EnsureServiceAssignedToBranchAsync(scope.SalonId, service.Id, branch.Id, cancellationToken);
-        }
-
-        if (priceOverride.IsActive && await HasOverlappingBranchPriceAsync(
-                scope.SalonId,
-                command.BranchId,
-                command.ServiceId,
-                command.EffectiveFrom,
-                command.EffectiveTo,
-                priceOverride.Id,
-                cancellationToken))
-        {
-            throw new ServicePackageConflictException(
-                "This service already has an active branch price in the selected date range.");
-        }
-
-        SetOriginalVersion(priceOverride, command.VersionNumber);
-        priceOverride.BranchId = branch.Id;
-        priceOverride.Branch = branch;
-        priceOverride.ServiceId = service.Id;
-        priceOverride.Service = service;
-        priceOverride.Price = command.Price;
-        priceOverride.EffectiveFrom = command.EffectiveFrom;
-        priceOverride.EffectiveTo = command.EffectiveTo;
-        priceOverride.UpdatedByUserId = scope.UserId;
-
-        AddAudit(
-            scope,
-            "BRANCH_SERVICE_PRICE_UPDATED",
-            nameof(BranchServicePriceOverride),
-            priceOverride.Id,
-            new
-            {
-                priceOverride.BranchId,
-                priceOverride.ServiceId,
-                priceOverride.Price,
-                priceOverride.EffectiveFrom,
-                priceOverride.EffectiveTo
-            });
-
-        await SaveWithWriteHandlingAsync(
-            "A branch service price with the same start date already exists.",
-            cancellationToken);
-        return MapBranchPriceOverride(priceOverride);
-    }
-
-    public async Task<BranchServicePriceOverrideResult> ChangeBranchPriceOverrideStatusAsync(
-        ChangeBranchServicePriceOverrideStatusCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        ServicePackageValidators.ValidateAndThrow(command);
-        var scope = GetScope();
-        var priceOverride = await GetBranchPriceOverrideEntityAsync(
-            scope.SalonId,
-            command.Id,
-            cancellationToken);
-        ValidateBranchScope(scope, priceOverride.BranchId);
-        EnsureVersion(priceOverride.VersionNumber, command.VersionNumber);
-
-        if (priceOverride.IsActive == command.IsActive)
-        {
-            return MapBranchPriceOverride(priceOverride);
-        }
-
-        if (command.IsActive)
-        {
-            if (!priceOverride.Branch.IsActive ||
-                !priceOverride.Service.IsActive ||
-                !priceOverride.Service.Category.IsActive)
-            {
-                throw new ServicePackageConflictException(
-                    "Activate the branch, service and service category before activating this price.");
-            }
-
-            await EnsureServiceAssignedToBranchAsync(
-                scope.SalonId, priceOverride.ServiceId, priceOverride.BranchId, cancellationToken);
-
-            if (await HasOverlappingBranchPriceAsync(
-                    scope.SalonId,
-                    priceOverride.BranchId,
-                    priceOverride.ServiceId,
-                    priceOverride.EffectiveFrom,
-                    priceOverride.EffectiveTo,
-                    priceOverride.Id,
-                    cancellationToken))
-            {
-                throw new ServicePackageConflictException(
-                    "This service already has an active branch price in the selected date range.");
-            }
-        }
-
-        SetOriginalVersion(priceOverride, command.VersionNumber);
-        var previousStatus = priceOverride.IsActive;
-        priceOverride.IsActive = command.IsActive;
-        priceOverride.UpdatedByUserId = scope.UserId;
-
-        AddAudit(
-            scope,
-            "BRANCH_SERVICE_PRICE_STATUS_CHANGED",
-            nameof(BranchServicePriceOverride),
-            priceOverride.Id,
-            new { PreviousIsActive = previousStatus, priceOverride.IsActive });
-
-        await SaveWithConcurrencyHandlingAsync(cancellationToken);
-        return MapBranchPriceOverride(priceOverride);
-    }
-
     private IQueryable<ServicePackage> PackageQuery(bool asTracking)
     {
         IQueryable<ServicePackage> query = _dbContext.ServicePackages
@@ -616,21 +369,6 @@ public sealed partial class ServicePackageManagementService(
             item.DeletedAtUtc == null,
             cancellationToken)
         ?? throw new ServicePackageNotFoundException("Service package was not found.");
-
-    private async Task<BranchServicePriceOverride> GetBranchPriceOverrideEntityAsync(
-        long salonId,
-        long id,
-        CancellationToken cancellationToken) =>
-        await _dbContext.BranchServicePriceOverrides
-            .Include(item => item.Branch)
-            .Include(item => item.Service)
-                .ThenInclude(item => item.Category)
-            .SingleOrDefaultAsync(item =>
-                item.Id == id &&
-                item.SalonId == salonId &&
-                item.DeletedAtUtc == null,
-                cancellationToken)
-        ?? throw new ServicePackageNotFoundException("Branch service price was not found.");
 
     private async Task<IReadOnlyDictionary<long, SalonService>> LoadPackageServicesAsync(
         long salonId,
@@ -697,57 +435,6 @@ public sealed partial class ServicePackageManagementService(
         return byId;
     }
 
-    private async Task<Branch> GetActiveBranchAsync(
-        long salonId,
-        long branchId,
-        CancellationToken cancellationToken) =>
-        await _dbContext.Branches.SingleOrDefaultAsync(item =>
-            item.Id == branchId &&
-            item.SalonId == salonId &&
-            item.IsActive &&
-            item.DeletedAtUtc == null,
-            cancellationToken)
-        ?? throw new ServicePackageConflictException("Select an active salon branch.");
-
-    private async Task<SalonService> GetActiveServiceAsync(
-        long salonId,
-        long serviceId,
-        CancellationToken cancellationToken) =>
-        await _dbContext.Services
-            .Include(item => item.Category)
-            .SingleOrDefaultAsync(item =>
-                item.Id == serviceId &&
-                item.SalonId == salonId &&
-                item.IsActive &&
-                item.DeletedAtUtc == null &&
-                item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null,
-                cancellationToken)
-        ?? throw new ServicePackageConflictException(
-            "Select an active service from an active category.");
-
-    private async Task EnsureServiceAssignedToBranchAsync(
-        long salonId,
-        long serviceId,
-        long branchId,
-        CancellationToken cancellationToken)
-    {
-        var assigned = await _dbContext.Services.AsNoTracking().AnyAsync(item =>
-            item.Id == serviceId &&
-            item.SalonId == salonId &&
-            item.BranchAvailability.Any(availability =>
-                availability.BranchId == branchId &&
-                availability.IsActive &&
-                availability.DeletedAtUtc == null),
-            cancellationToken);
-
-        if (!assigned)
-        {
-            throw new ServicePackageConflictException(
-                "Assign this service to the selected branch before setting its price.");
-        }
-    }
-
     private Task<bool> PackageCodeExistsAsync(
         long salonId,
         string code,
@@ -759,28 +446,6 @@ public sealed partial class ServicePackageManagementService(
             item.DeletedAtUtc == null &&
             (!excludedId.HasValue || item.Id != excludedId.Value),
             cancellationToken);
-
-    private Task<bool> HasOverlappingBranchPriceAsync(
-        long salonId,
-        long branchId,
-        long serviceId,
-        DateOnly effectiveFrom,
-        DateOnly? effectiveTo,
-        long? excludedId,
-        CancellationToken cancellationToken)
-    {
-        var requestedEnd = effectiveTo ?? DateOnly.MaxValue;
-        return _dbContext.BranchServicePriceOverrides.AsNoTracking().AnyAsync(item =>
-            item.SalonId == salonId &&
-            item.BranchId == branchId &&
-            item.ServiceId == serviceId &&
-            item.IsActive &&
-            item.DeletedAtUtc == null &&
-            item.EffectiveFrom <= requestedEnd &&
-            (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= effectiveFrom) &&
-            (!excludedId.HasValue || item.Id != excludedId.Value),
-            cancellationToken);
-    }
 
     private void SynchronizePackageItems(
         ServicePackage package,

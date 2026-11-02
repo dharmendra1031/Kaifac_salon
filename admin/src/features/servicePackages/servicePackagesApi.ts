@@ -1,8 +1,5 @@
 import { apiRequest } from '../../core/apiClient';
 import type {
-  BranchServicePrice,
-  BranchServicePriceDraft,
-  BranchServicePriceListResponse,
   ServicePackage,
   ServicePackageDraft,
   ServicePackageFilters,
@@ -56,17 +53,6 @@ function packagePayload(
         availableTo: nullableText(branch.availableTo),
         isActive: branch.isActive,
       })),
-  };
-}
-
-function branchPricePayload(draft: BranchServicePriceDraft, versionNumber?: number) {
-  return {
-    branchId: Number(draft.branchId),
-    serviceId: Number(draft.serviceId),
-    price: Number(draft.price),
-    effectiveFrom: draft.effectiveFrom,
-    effectiveTo: nullableText(draft.effectiveTo),
-    ...(versionNumber == null ? {} : { versionNumber }),
   };
 }
 
@@ -136,55 +122,4 @@ export function changeServicePackageStatus(
       versionNumber: value.versionNumber,
     }),
   }).then(normalizeServicePackage);
-}
-
-export function getBranchServicePrices(
-  token: string,
-  branchId: string,
-  includeInactive: boolean,
-): Promise<BranchServicePriceListResponse> {
-  const query = new URLSearchParams();
-  query.set('includeInactive', String(includeInactive));
-  if (branchId) query.set('branchId', branchId);
-
-  return apiRequest<BranchServicePriceListResponse>(`/api/branch-service-prices?${query}`, {
-    token,
-  });
-}
-
-export function createBranchServicePrice(
-  token: string,
-  draft: BranchServicePriceDraft,
-): Promise<BranchServicePrice> {
-  return apiRequest<BranchServicePrice>('/api/branch-service-prices', {
-    token,
-    method: 'POST',
-    body: JSON.stringify(branchPricePayload(draft)),
-  });
-}
-
-export function updateBranchServicePrice(
-  token: string,
-  value: BranchServicePrice,
-  draft: BranchServicePriceDraft,
-): Promise<BranchServicePrice> {
-  return apiRequest<BranchServicePrice>(`/api/branch-service-prices/${value.id}`, {
-    token,
-    method: 'PUT',
-    body: JSON.stringify(branchPricePayload(draft, value.versionNumber)),
-  });
-}
-
-export function changeBranchServicePriceStatus(
-  token: string,
-  value: BranchServicePrice,
-): Promise<BranchServicePrice> {
-  return apiRequest<BranchServicePrice>(`/api/branch-service-prices/${value.id}/status`, {
-    token,
-    method: 'PATCH',
-    body: JSON.stringify({
-      isActive: !value.isActive,
-      versionNumber: value.versionNumber,
-    }),
-  });
 }

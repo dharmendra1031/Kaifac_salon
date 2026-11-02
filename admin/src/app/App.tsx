@@ -125,15 +125,7 @@ export function App() {
             <Route
               path="/service-packages"
               element={
-                <PermissionRoute anyOf={['packages.view', 'services.view']}>
-                  <ServicePackagesPage />
-                </PermissionRoute>
-              }
-            />
-            <Route
-              path="/branch-service-prices"
-              element={
-                <PermissionRoute required={['services.view']}>
+                <PermissionRoute required={['packages.view']}>
                   <ServicePackagesPage />
                 </PermissionRoute>
               }

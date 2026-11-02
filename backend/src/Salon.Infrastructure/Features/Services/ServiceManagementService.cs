@@ -1047,7 +1047,7 @@ public sealed class ServiceManagementService(
             if (currentRules.Length > 1)
             {
                 throw new ServiceManagementConflictException(
-                    "Overlapping branch prices exist. Resolve them in Branch Service Prices before saving.");
+                    "Overlapping branch prices exist. Ask an administrator to correct the existing price data before saving.");
             }
             var current = currentRules.SingleOrDefault();
             var wantsCustom = customByBranch.TryGetValue(branchId, out var requestedPrice);

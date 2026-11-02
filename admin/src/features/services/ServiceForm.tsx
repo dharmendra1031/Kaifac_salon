@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { focusFirstErrorField } from '../../shared/formFocus';
@@ -867,8 +866,7 @@ export function ServiceForm({
                   )}
                   {service?.scheduledPriceBranchIds?.includes(branch.id) && (
                     <small className="service-branches__scheduled">
-                      {t('A future price is scheduled for this branch.')}{' '}
-                      <Link to="/branch-service-prices">{t('Manage schedule')}</Link>
+                      {t('A future price is scheduled for this branch.')}
                     </small>
                   )}
                 </div>
