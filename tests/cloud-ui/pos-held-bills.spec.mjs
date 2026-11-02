@@ -219,3 +219,44 @@ test('an old schema hold can be discarded after a stale version is refreshed', a
   await expect(panel).not.toContainText('Old hold');
   expect(discardAttempts).toBe(2);
 });
+
+test('an older Chrome hold migrates once and survives a browser refresh on the server', async ({ page }) => {
+  await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] });
+  await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
+  let serverHold = null;
+  let creates = 0;
+  const createKeys = [];
+  await page.goto(posBase);
+  await page.evaluate(() => {
+    localStorage.setItem('SALON:pos:held-bills:1:1', JSON.stringify([{
+      schemaVersion: 2, id: 'held-from-old-chrome', branchId: 1, label: 'Older Chrome hold',
+      draft: { branchId: 1, guestName: 'Older customer', guestMobile: '', notes: '',
+        discount: { calculationMethod: 'AMOUNT', valueText: '', reason: '' },
+        lines: [{ id: 21, type: 'PRODUCT', quantity: 1 }] },
+    }]));
+  });
+  await page.route('**/api/pos/held-bills**', async (route) => {
+    if (route.request().method() === 'POST') {
+      creates++;
+      const payload = JSON.parse(route.request().postData() || '{}');
+      expect(payload.schemaVersion).toBe(4);
+      expect(payload.idempotencyKey).toContain('held-from-old-chrome');
+      createKeys.push(payload.idempotencyKey);
+      serverHold = { id: 41, branchId: 1, label: payload.label, itemCount: 1,
+        guestName: 'Older customer', guestMobile: '', createdAtUtc: '2026-10-12T09:00:00Z', versionNumber: 1 };
+      await route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify({
+        summary: serverHold, schemaVersion: 4, draft: payload.draft, context: payload.context,
+      }) });
+    } else {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(serverHold ? [serverHold] : []) });
+    }
+  });
+  await page.reload();
+  await expect(page.locator('.held-customers-bar__card')).toContainText(['Older Chrome hold']);
+  expect(await page.evaluate(() => localStorage.getItem('SALON:pos:held-bills:1:1'))).toBeNull();
+  const createsBeforeRefresh = creates;
+  await page.reload();
+  await expect(page.locator('.held-customers-bar__card')).toContainText(['Older Chrome hold']);
+  expect(new Set(createKeys).size).toBe(1);
+  expect(creates).toBe(createsBeforeRefresh);
+});

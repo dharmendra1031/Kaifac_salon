@@ -44,6 +44,7 @@ export function useHeldBills(
   const [isSaving, setIsSaving] = useState(false);
   const loadSequenceRef = useRef(0);
   const initializedRef = useRef(false);
+  const initializationKeyRef = useRef<string | null>(null);
   const createIdempotencyKeyRef = useRef<string | null>(null);
 
   function activeHasData() {
@@ -61,6 +62,9 @@ export function useHeldBills(
   }
 
   useEffect(() => {
+    const key = `${session.user.salonId}:${branchId}:${session.accessToken}`;
+    if (initializationKeyRef.current === key) return;
+    initializationKeyRef.current = key;
     initializedRef.current = false;
     setHeldBills([]);
     setInvalidLegacyBills([]);
