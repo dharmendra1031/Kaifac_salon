@@ -11,6 +11,8 @@ test('five customers can be held, resumed after reload, and billed once', async 
   let completedHeldBillId = null;
   let completedHeldBillVersion = null;
   let salePosts = 0;
+  let failNextPayment = true;
+  const saleKeys = [];
   let failNextSave = false;
   const headers = { 'Access-Control-Allow-Origin': '*' };
 
@@ -68,6 +70,12 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await page.route('**/api/pos/sales', async (route) => {
     salePosts++;
     const body = JSON.parse(route.request().postData() || '{}');
+    saleKeys.push(body.idempotencyKey);
+    if (failNextPayment) {
+      failNextPayment = false;
+      await route.fulfill({ status: 500, headers, contentType: 'application/json', body: JSON.stringify({ detail: 'Temporary payment failure' }) });
+      return;
+    }
     completedHeldBillId = body.heldBillId;
     completedHeldBillVersion = body.heldBillVersionNumber;
     held.splice(held.findIndex((item) => item.summary.id === body.heldBillId), 1);
@@ -111,10 +119,15 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await expect(page.locator('.modern-payment-overlay')).toBeVisible();
   await page.locator('.modern-payment-overlay').getByRole('button', { name: 'Add payment' }).click();
   await page.locator('.modern-confirm-payment').dblclick();
+  await expect(page.getByRole('alert').filter({ hasText: 'Temporary payment failure' })).toBeVisible();
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(5);
+  await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
+  await page.getByRole('dialog', { name: 'Collect payment' }).getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByText('INV-TEST-101').first()).toBeVisible();
   expect(completedHeldBillId).toBe(3);
   expect(completedHeldBillVersion).toBe(2);
-  expect(salePosts).toBe(1);
+  expect(salePosts).toBe(2);
+  expect(new Set(saleKeys).size).toBe(1);
   await expect(page.locator('.held-customers-bar__card')).toHaveCount(4);
 
   await page.locator('.held-customers-bar__heading button').click();

@@ -177,7 +177,7 @@ function CheckoutScreen({
           {reportError}
         </div>
       )}
-      {checkout.isCompletionUncertain && (
+      {checkout.isCompletionUncertain && !checkout.payment.isOpen && (
         <div className="modern-pos-alert" role="alert">
           The sale may already be complete. Retry the saved request to confirm its outcome.
           <button
@@ -299,6 +299,7 @@ function CheckoutScreen({
           error={checkout.error}
           isCompleting={checkout.isCompleting}
           isLocked={checkout.payment.isLocked}
+          isCompletionUncertain={checkout.isCompletionUncertain}
           billReference={checkout.payment.billReference}
           onAddPayment={checkout.payment.add}
           onClose={checkout.payment.close}
