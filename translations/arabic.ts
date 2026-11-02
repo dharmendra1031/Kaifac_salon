@@ -9,6 +9,7 @@ const admin = new Map<string, string>([
   ['Working in', 'العمل في'],
   ['Viewing branch', 'الفرع المعروض'],
   ['Manage categories', 'إدارة الفئات'],
+  ['Show more services', 'عرض المزيد من الخدمات'],
   ['View services', 'عرض الخدمات'],
   ['Base price ({currency})', 'السعر الأساسي ({currency})'],
   ['No matching page found. Try another page name.', 'لم يتم العثور على صفحة مطابقة. جرّب اسم صفحة آخر.'],
