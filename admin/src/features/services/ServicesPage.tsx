@@ -28,6 +28,7 @@ import type {
 } from './serviceTypes';
 
 const maximumSearchLength = 100;
+const initialVisibleServiceCount = 20;
 
 const initialFilters: ServiceFilters = {
   branchId: '',
@@ -46,6 +47,7 @@ export function ServicesPage() {
   const [filters, setFilters] = useState<ServiceFilters>(initialFilters);
   const [searchInput, setSearchInput] = useState('');
   const [showCategories, setShowCategories] = useState(false);
+  const [visibleServiceCount, setVisibleServiceCount] = useState(initialVisibleServiceCount);
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -172,16 +174,19 @@ export function ServicesPage() {
   }
 
   function refresh() {
+    setVisibleServiceCount(initialVisibleServiceCount);
     beginReload();
     setRefreshKey((current) => current + 1);
   }
 
   function handleSearchInputChange(value: string) {
+    setVisibleServiceCount(initialVisibleServiceCount);
     beginReload();
     setSearchInput(value);
   }
 
   function changeFilters(change: Partial<ServiceFilters>) {
+    setVisibleServiceCount(initialVisibleServiceCount);
     beginReload();
     setFilters((current) => ({ ...current, ...change }));
   }
@@ -466,7 +471,7 @@ export function ServicesPage() {
             t('Actions'),
           ]}
         >
-          {catalog?.items.map((service) => (
+          {catalog?.items.slice(0, visibleServiceCount).map((service) => (
             <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
               <IndexCell>
                 <strong>{service.nameEnglish}</strong>
@@ -517,6 +522,17 @@ export function ServicesPage() {
             </IndexRow>
           ))}
         </IndexTable>
+      )}
+      {!showCategories && !isLoading && catalog && catalog.items.length > visibleServiceCount && (
+        <div className="services-load-more">
+          <ActionButton
+            onClick={() => setVisibleServiceCount((count) => count + initialVisibleServiceCount)}
+            type="button"
+            variant="secondary"
+          >
+            {t('Show more services')}
+          </ActionButton>
+        </div>
       )}
 
       {categoryEditor !== undefined && token && (
