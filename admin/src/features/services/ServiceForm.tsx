@@ -97,10 +97,8 @@ export function ServiceForm({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const submitLock = useRef(false);
-  const initialDraft = useRef(draft);
-  const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(initialDraft.current);
-  const dirtyRef = useRef(hasUnsavedChanges);
-  dirtyRef.current = hasUnsavedChanges;
+  const [initialDraft] = useState(draft);
+  const hasUnsavedChanges = JSON.stringify(draft) !== JSON.stringify(initialDraft);
 
   const isEditing = Boolean(service);
   const pricesUnavailable = Boolean(service && !Array.isArray(service.branchPrices));
@@ -140,11 +138,11 @@ export function ServiceForm({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [onClose, t]);
+  }, [hasUnsavedChanges, onClose, t]);
 
   function requestClose() {
     if (submitLock.current) return;
-    if (dirtyRef.current && !window.confirm(t('Discard unsaved changes?'))) return;
+    if (hasUnsavedChanges && !window.confirm(t('Discard unsaved changes?'))) return;
     onClose();
   }
 
@@ -408,7 +406,7 @@ export function ServiceForm({
           <ActionButton
             disabled={isSubmitting}
             onClick={() => {
-              if (dirtyRef.current && !window.confirm(t('Discard unsaved changes?'))) return;
+              if (hasUnsavedChanges && !window.confirm(t('Discard unsaved changes?'))) return;
               onEditExisting(existingService);
             }}
             type="button"
