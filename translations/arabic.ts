@@ -8,6 +8,8 @@ const admin = new Map<string, string>([
   ['Go to page', 'انتقل إلى صفحة'],
   ['Working in', 'العمل في'],
   ['Viewing branch', 'الفرع المعروض'],
+  ['View your branch services and edit only your branch prices.', 'اعرض خدمات فرعك وعدّل أسعار فرعك فقط.'],
+  ['View available salon services.', 'عرض خدمات الصالون المتاحة.'],
   ['Edit branch price', 'تعديل سعر الفرع'],
   ['Your branch price ({currency})', 'سعر فرعك ({currency})'],
   ['Edit price', 'تعديل السعر'],
