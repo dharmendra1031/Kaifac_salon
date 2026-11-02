@@ -491,7 +491,7 @@ export function ServicesPage() {
               <IndexCell className="is-numeric">
                 {formatPrice(
                   isBranchView
-                    ? service.branchPrices.find((price) => price.branchId === branch?.id)?.price ?? service.price
+                    ? service.branchPrices?.find((price) => price.branchId === branch?.id)?.price ?? service.price
                     : service.price,
                   currencySymbol,
                   currencyDecimalDigits,
