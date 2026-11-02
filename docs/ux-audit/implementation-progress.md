@@ -5,6 +5,25 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Services UX and SQL pagination — 2026-11-02
+
+**Audit branch implementation committed (not production):**
+- The Services endpoint accepts `page` (1-based) and `pageSize` (10/20/50/100), validates inputs, applies **readable-branch security, active/category/search filters before** SQL `CountAsync`, and retrieves only the ordered page via stable `ThenBy(Id)`, `Skip` and `Take`. Response returns `items`, `page`, `pageSize`, `totalCount`, branches and the existing currency/permissions. No database schema change; service IDs are unchanged numeric values.
+- Admin has a four-column Service/Price/Status/Actions list. Category, duration and code are shown beneath the service name; selecting a viewing branch shows its current effective override or inherited base price. With All Branches, the column explicitly says Base Price. Branch Manager's single-branch edit permission remains unchanged.
+- Replaced client-side `Show more services` with SQL-backed **Previous / Next**, page number, record range and 10/20/50/100 page-size selection. Search/filters reset to page 1; after deleting or filtering past the end, the view returns to the last valid page. Debounced search no longer clears the list after every keystroke.
+- Simplified master Service Form with three visible sections: Service Details, Base Service Settings, Branch Availability and Prices. Optional image/description fields are expandable. A new service's code is created authoritatively by the backend on save; no potentially misleading client-side preview is displayed during creation. The existing backend validations and confirmed unsaved-change guard remain.
+- Removed the unbounded secondary `getServices(...includeInactive)` request from the Admin Services screen. **Limitation:** the existing form's duplicate-name advisory now only sees the loaded page. The server's global same-name/branch conflict validation remains authoritative and will reject duplicates even when they are not on the current page.
+- Added isolated SQL integration assertions for page metadata, empty page 2 with stable total, filtered search and refusal to read unauthorized branch B. Hindi/Arabic strings and responsive styles added.
+- **Deployment dependency:** Backend API introducing required pagination response fields **must be deployed before** this frontend. Do not deploy only the Admin build against an older API.
+- **Not verified by these commits alone:** real browser keyboard/RTL/touch screenshots, full 42-scenario regression matrix, real user test, data-rich 200+ service catalog performance, POS/appointment price parity and full release signoff. Check the exact latest CI run, do not infer it from an earlier green run.
+
+**Next release checks:**
+- [ ] Latest Admin/Backend/POS/Customer CI job suite finishes PASS on the exact head SHA.
+- [ ] SQL test with more than 20 services checks page 1/2 boundary, stable sort, category/search combinations and count; no cross-branch records.
+- [ ] Owner All Branches vs specific branch price and Branch Manager only-own-branch price parity against POS, including business date and future overrides.
+- [ ] Browser 1280×853 touch, 1440 desktop, Arabic RTL, 390px width; keyboard focus in collapsible form sections, dialog save/error/dirty close, and Next/Previous navigation.
+- [ ] Backend old API compatibility assessed for staged release; never ship Admin first.
+
 ## Services UI clarity feedback — 2026-11-02
 
 The Services UI is still **PARTIAL**, not user-tested or a 10/10 experience. The screen still exposes a six-column table (Service, Category, Duration, Base/Current Branch Price, Status, Actions). The full salon Service Form remains a long multi-field editor, and service assignment, global base price and branch overrides occupy one flow. Progressive display (20 rows) is not server-side pagination.
