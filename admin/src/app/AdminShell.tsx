@@ -413,7 +413,7 @@ export function AdminShell() {
           {isSwitchingBranch
             ? t('Switching branch')
             : currentBranch
-              ? `${currentBranch.code} · ${t('Active branch')}`
+              ? `${t('Working in')}: ${currentBranch.name} · ${currentBranch.code}`
               : t('Branch context')}
         </small>
       </div>
