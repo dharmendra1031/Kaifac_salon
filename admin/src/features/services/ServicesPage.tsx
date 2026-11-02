@@ -294,7 +294,7 @@ export function ServicesPage() {
         ) : undefined
       }
       secondaryActions={
-        <>
+        canManageMaster ? (
           <ActionButton
             onClick={() => setShowCategories((current) => !current)}
             variant="secondary"
@@ -302,11 +302,15 @@ export function ServicesPage() {
           >
             {showCategories ? t('View services') : t('Manage categories')}
           </ActionButton>
-        </>
+        ) : undefined
       }
-      subtitle={t(
-        'Manage service categories, duration, bilingual names, pricing and branch availability.',
-      )}
+      subtitle={
+        canManageMaster
+          ? t('Manage service categories, duration, bilingual names, pricing and branch availability.')
+          : canEditCurrentBranchPrice
+            ? t('View your branch services and edit only your branch prices.')
+            : t('View available salon services.')
+      }
       title={t('Services')}
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
