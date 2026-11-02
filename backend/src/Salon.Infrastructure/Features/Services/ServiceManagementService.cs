@@ -50,6 +50,7 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        EnsureServiceMasterPermission(await GetBranchAccessAsync(scope, cancellationToken));
         var code = await GenerateNextCategoryCodeAsync(scope.SalonId, cancellationToken);
         var nameEnglish = NormalizeRequired(command.NameEnglish);
         var nameArabic = NormalizeRequired(command.NameArabic);
@@ -135,6 +136,7 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        EnsureServiceMasterPermission(await GetBranchAccessAsync(scope, cancellationToken));
         var category = await GetCategoryEntityAsync(scope.SalonId, command.Id, cancellationToken);
         EnsureVersion(category.VersionNumber, command.VersionNumber);
 
@@ -214,6 +216,7 @@ public sealed class ServiceManagementService(
     {
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
+        EnsureServiceMasterPermission(await GetBranchAccessAsync(scope, cancellationToken));
         var category = await GetCategoryEntityAsync(scope.SalonId, command.Id, cancellationToken);
         EnsureVersion(category.VersionNumber, command.VersionNumber);
 
@@ -867,7 +870,7 @@ public sealed class ServiceManagementService(
 
         var userBranchSet = userBranchIds.ToHashSet();
 
-        if (hasSalonView)
+        if (hasSalonView && (hasSalonManage || branchManageIds.Count == 0))
         {
             return new BranchAccess(
                 activeBranchIds.ToHashSet(),
@@ -882,7 +885,7 @@ public sealed class ServiceManagementService(
             currentBranchId.HasValue &&
             activeBranchIds.Contains(currentBranchId.Value) &&
             userBranchSet.Contains(currentBranchId.Value) &&
-            branchViewIds.Contains(currentBranchId.Value);
+            (hasSalonView || branchViewIds.Contains(currentBranchId.Value));
 
         var readableBranchIds = canReadCurrentBranch
             ? new HashSet<long> { currentBranchId!.Value }
