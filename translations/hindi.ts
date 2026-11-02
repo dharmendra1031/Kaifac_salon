@@ -48,6 +48,7 @@ const admin = new Map<string, string>([
   ['Go to page', 'पेज खोलें'],
   ['Working in', 'यहाँ काम कर रहे हैं'],
   ['Viewing branch', 'देखी जा रही ब्रांच'],
+  ['Base price ({currency})', 'मूल कीमत ({currency})'],
   ['No matching page found. Try another page name.', 'ऐसा कोई पेज नहीं मिला। दूसरा पेज नाम खोजें।'],
   ['No active role', 'कोई सक्रिय रोल नहीं'],
   ['Sign out', 'साइन आउट'],
