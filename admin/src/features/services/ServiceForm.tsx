@@ -420,6 +420,8 @@ export function ServiceForm({
           noValidate
           onSubmit={handleSubmit}
         >
+          <section className="service-form-section" aria-label={t('Service details')}>
+            <h3>{t('Service details')}</h3>
           <ImageUploadField
             label={t('Service image')}
             onChange={(imageUrl) =>
@@ -693,6 +695,10 @@ export function ServiceForm({
             </Field>
           </div>
 
+          </section>
+
+          <section className="service-form-section" aria-label={t('Base service settings')}>
+            <h3>{t('Base service settings')}</h3>
           <div className="form-grid form-grid--three">
             <Field
               error={getFieldError(
@@ -789,6 +795,10 @@ export function ServiceForm({
             </Field>
           </div>
 
+          </section>
+
+          <section className="service-form-section" aria-label={t('Branch availability and prices')}>
+            <h3>{t('Branch availability and prices')}</h3>
           <div className="service-branches" id="service-branches" tabIndex={-1}>
             <div className="service-branches__heading">
               <div>
@@ -877,6 +887,7 @@ export function ServiceForm({
             })}
             {visibleBranches.length === 0 && <p>{t('No branches found')}</p>}
           </div>
+          </section>
 
           <footer className="editor-panel__actions">
             <ActionButton
