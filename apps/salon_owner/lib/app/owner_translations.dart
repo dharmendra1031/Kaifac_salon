@@ -32,6 +32,9 @@ class OwnerTranslations extends Translations {
       'arabic': 'Arabic',
       'request_timeout': 'The request timed out. Please try again.',
       'server_unavailable': 'Unable to connect to the Salon server.',
+      'api_connection_hint': 'Check the configured API server:',
+      'secure_storage_unavailable':
+          'Secure login storage is unavailable on this device.',
       'request_failed': 'The request could not be completed.',
       'branch': 'Branch',
       'refresh': 'Refresh',
@@ -73,6 +76,9 @@ class OwnerTranslations extends Translations {
       'arabic': 'العربية',
       'request_timeout': 'انتهت مهلة الطلب. حاول مرة أخرى.',
       'server_unavailable': 'تعذر الاتصال بخادم Salon.',
+      'api_connection_hint': 'تحقق من عنوان الخادم:',
+      'secure_storage_unavailable':
+          'تعذر حفظ جلسة الدخول بشكل آمن على هذا الجهاز.',
       'request_failed': 'تعذر إكمال الطلب.',
       'branch': 'الفرع',
       'refresh': 'تحديث',

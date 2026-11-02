@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../core/config/app_environment.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_owner_storage.dart';
 import '../domain/owner_session.dart';
@@ -67,7 +68,13 @@ class OwnerSessionController extends GetxController {
     try {
       session.value = await _repository.login(login: login, password: password);
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message.tr;
+      if (failure.statusCode == null) {
+        final server = Uri.parse(AppEnvironment.apiBaseUrl).origin;
+        errorMessage.value =
+            '${failure.message.tr}\n${'api_connection_hint'.tr} $server';
+      } else {
+        errorMessage.value = failure.message.tr;
+      }
     } catch (_) {
       errorMessage.value = 'unexpected_error'.tr;
     } finally {

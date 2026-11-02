@@ -65,10 +65,17 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       expiresAtUtc: expiresAt.toUtc(),
       user: user,
     );
-    await _storage.saveSession(
-      accessToken: session.accessToken,
-      expiresAtUtc: session.expiresAtUtc,
-    );
+    try {
+      await _storage.saveSession(
+        accessToken: session.accessToken,
+        expiresAtUtc: session.expiresAtUtc,
+      );
+    } catch (_) {
+      throw const ApiFailure(
+        statusCode: 0,
+        message: 'secure_storage_unavailable',
+      );
+    }
     return session;
   }
 
