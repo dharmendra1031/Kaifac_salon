@@ -403,6 +403,7 @@ public sealed class ServiceManagementService(
             currency.DecimalDigits,
             branches,
             access.CanViewAllBranches,
+            access.CanManageServiceMaster,
             items);
     }
 
@@ -441,6 +442,7 @@ public sealed class ServiceManagementService(
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
+        EnsureServiceMasterPermission(access);
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
@@ -545,6 +547,7 @@ public sealed class ServiceManagementService(
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
+        EnsureServiceMasterPermission(access);
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
         var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
         EnsureManageableServiceBranches(access, service.BranchAvailability
@@ -692,6 +695,7 @@ public sealed class ServiceManagementService(
         ServiceManagementValidators.ValidateAndThrow(command);
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
+        EnsureServiceMasterPermission(access);
         var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
         EnsureManageableServiceBranches(access, service.BranchAvailability
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
@@ -810,7 +814,8 @@ public sealed class ServiceManagementService(
                 activeBranchIds.ToHashSet(),
                 activeBranchIds.Where(id => hasSalonManage ||
                     (userBranchSet.Contains(id) && branchManageIds.Contains(id))).ToHashSet(),
-                true);
+                true,
+                hasSalonManage);
         }
 
         var currentBranchId = scope.BranchId;
@@ -833,6 +838,7 @@ public sealed class ServiceManagementService(
         return new BranchAccess(
             readableBranchIds,
             readableBranchIds.Where(id => hasSalonManage || branchManageIds.Contains(id)).ToHashSet(),
+            false,
             false);
     }
 
@@ -919,6 +925,12 @@ public sealed class ServiceManagementService(
         }
 
         return validIds;
+    }
+
+    private static void EnsureServiceMasterPermission(BranchAccess access)
+    {
+        if (!access.CanManageServiceMaster)
+            throw new ServiceManagementNotFoundException("Service master changes require salon-level permission.");
     }
 
     private static void EnsureManageableServiceBranches(
@@ -1351,7 +1363,8 @@ public sealed class ServiceManagementService(
     private sealed record BranchAccess(
         IReadOnlySet<long> ReadableBranchIds,
         IReadOnlySet<long> ManageableBranchIds,
-        bool CanViewAllBranches);
+        bool CanViewAllBranches,
+        bool CanManageServiceMaster);
 
     private sealed record CurrentScope(long UserId, long SalonId, long? BranchId);
 
