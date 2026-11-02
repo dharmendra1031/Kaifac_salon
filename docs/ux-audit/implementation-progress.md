@@ -5,6 +5,15 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Services simplified list — 2026-11-02
+
+- **Default view:** Services list loads first. The Category management table is accessible through `Manage categories` and returns through `View services`; the two dense tables no longer compete side-by-side. All previous Category add/edit/status actions stay available in that workspace.
+- **List length:** First 20 service records are shown, with `Show more services` revealing another 20 at a time. Search/branch/category/status filter changes reset to the first 20. This is **client-side progressive display**, not server-side pagination or proof that large-catalog performance improved.
+- **Clean-up:** Removed unused Services split-grid styles; kept category table as an optional detailed view with its own minimum width. Added Hindi/Arabic translations for the new navigation and reveal actions.
+- **Not touched:** Backend services, price calculation, POS, invoices, branch assignment rules, existing record IDs, API requests, SQL schema and production environment.
+- **Required regression (NOT TESTED):** Permission-limited user category view/read-only state, Add/Edit/Activate/Deactivate category, Add/Edit/Activate/Deactivate service, filtered/large catalogs, keyboard focus on view switch, RTL, mobile/tablet/1280x853 layout, save refresh and no stale counts. Verify that returning from Categories does not lose an in-progress editor. Later add server-side paging/search if a realistic dataset warrants it.
+- **Status:** Code committed to audit branch; compilation, test execution and browser/device verification still **PENDING**.
+
 ## Service base-price clarity — 2026-11-02
 
 - **Service list:** Renamed the price column to `Base price (currency)`. It continues to display the actual shared master `service.price` returned by `GET /api/services`; it is **not** mislabelled as an effective branch price.
