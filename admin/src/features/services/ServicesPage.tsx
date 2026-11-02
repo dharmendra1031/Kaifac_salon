@@ -176,7 +176,6 @@ export function ServicesPage() {
   }
 
   function handleSearchInputChange(value: string) {
-    beginReload();
     setSearchInput(value);
   }
 
