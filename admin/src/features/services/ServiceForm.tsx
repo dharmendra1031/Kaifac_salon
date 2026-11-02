@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
 import { focusFirstErrorField } from '../../shared/formFocus';
@@ -124,6 +124,12 @@ export function ServiceForm({
     );
   }, [branchSearch, branches]);
 
+  const requestClose = useCallback(() => {
+    if (submitLock.current) return;
+    if (hasUnsavedChanges && !window.confirm(t('Discard unsaved changes?'))) return;
+    onClose();
+  }, [hasUnsavedChanges, onClose, t]);
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -138,13 +144,7 @@ export function ServiceForm({
       document.body.style.overflow = previousOverflow;
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [hasUnsavedChanges, onClose, t]);
-
-  function requestClose() {
-    if (submitLock.current) return;
-    if (hasUnsavedChanges && !window.confirm(t('Discard unsaved changes?'))) return;
-    onClose();
-  }
+  }, [requestClose]);
 
   function updateDraft(
     field: keyof SalonServiceDraft,
