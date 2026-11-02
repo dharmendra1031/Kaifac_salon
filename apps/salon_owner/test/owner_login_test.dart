@@ -36,7 +36,7 @@ class TestStorage extends SecureOwnerStorage {
 
 class TestApiClient extends ApiClient {
   TestApiClient(SecureOwnerStorage storage)
-      : super(baseUrl: 'https://example.test', storage: storage);
+    : super(baseUrl: 'https://example.test', storage: storage);
 
   Map<String, dynamic>? response;
   ApiFailure? failure;
@@ -67,10 +67,8 @@ Map<String, dynamic> loginResponse({
   String userType = 'OWNER',
 }) => <String, dynamic>{
   'accessToken': 'test-session-token',
-  'expiresAtUtc': DateTime.now()
-      .toUtc()
-      .add(const Duration(hours: 1))
-      .toIso8601String(),
+  'expiresAtUtc':
+      DateTime.now().toUtc().add(const Duration(hours: 1)).toIso8601String(),
   'user': <String, dynamic>{
     'userId': 11,
     'salonId': 3,
@@ -136,11 +134,13 @@ void main() {
 
     await expectLater(
       repository.login(login: 'owner@example.com', password: 'wrong'),
-      throwsA(isA<ApiFailure>().having(
-        (error) => error.statusCode,
-        'statusCode',
-        401,
-      )),
+      throwsA(
+        isA<ApiFailure>().having(
+          (error) => error.statusCode,
+          'statusCode',
+          401,
+        ),
+      ),
     );
     expect(storage.token, isNull);
   });
@@ -153,11 +153,13 @@ void main() {
 
     await expectLater(
       repository.login(login: 'staff@example.com', password: 'valid'),
-      throwsA(isA<ApiFailure>().having(
-        (error) => error.statusCode,
-        'statusCode',
-        403,
-      )),
+      throwsA(
+        isA<ApiFailure>().having(
+          (error) => error.statusCode,
+          'statusCode',
+          403,
+        ),
+      ),
     );
     expect(storage.token, isNull);
   });
@@ -177,19 +179,24 @@ void main() {
     expect(storage.token, switched.accessToken);
   });
 
-  test('secure-storage failure is reported instead of a generic error', () async {
-    final storage = TestStorage()..rejectSave = true;
-    final api = TestApiClient(storage)..response = loginResponse();
-    final repository = OwnerSessionRepositoryImpl(api, storage);
+  test(
+    'secure-storage failure is reported instead of a generic error',
+    () async {
+      final storage = TestStorage()..rejectSave = true;
+      final api = TestApiClient(storage)..response = loginResponse();
+      final repository = OwnerSessionRepositoryImpl(api, storage);
 
-    await expectLater(
-      repository.login(login: 'owner@example.com', password: 'valid'),
-      throwsA(isA<ApiFailure>().having(
-        (error) => error.message,
-        'message',
-        'secure_storage_unavailable',
-      )),
-    );
-    expect(storage.token, isNull);
-  });
+      await expectLater(
+        repository.login(login: 'owner@example.com', password: 'valid'),
+        throwsA(
+          isA<ApiFailure>().having(
+            (error) => error.message,
+            'message',
+            'secure_storage_unavailable',
+          ),
+        ),
+      );
+      expect(storage.token, isNull);
+    },
+  );
 }

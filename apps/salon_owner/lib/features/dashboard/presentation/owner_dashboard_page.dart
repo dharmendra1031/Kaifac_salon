@@ -1,219 +1,158 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/owner_branding_controller.dart';
 import '../../../app/owner_theme.dart';
+import '../../session/domain/owner_session.dart';
 import '../../session/presentation/owner_session_controller.dart';
 import '../domain/owner_dashboard_report.dart';
 import 'owner_dashboard_controller.dart';
+import 'owner_dashboard_sections.dart';
 
-class OwnerDashboardPage extends GetView<OwnerDashboardController> {
+class OwnerDashboardPage extends StatefulWidget {
   const OwnerDashboardPage({super.key});
 
   @override
+  State<OwnerDashboardPage> createState() => _OwnerDashboardPageState();
+}
+
+class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
+  final _dashboard = Get.find<OwnerDashboardController>();
+  final _session = Get.find<OwnerSessionController>();
+  final _branding = Get.find<OwnerBrandingController>();
+  int _selectedTab = 0;
+
+  @override
   Widget build(BuildContext context) {
-    final session = Get.find<OwnerSessionController>();
+    final width = MediaQuery.sizeOf(context).width;
     return Scaffold(
       appBar: AppBar(
-        title: Text('app_title'.tr),
+        toolbarHeight: 66,
+        titleSpacing: 16,
+        title: Obx(
+          () => Text(
+            '${_branding.salonName.value} Owner',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              color: OwnerColors.navy,
+            ),
+          ),
+        ),
         actions: <Widget>[
           PopupMenuButton<String>(
             tooltip: 'language'.tr,
-            onSelected: session.changeLanguage,
-            itemBuilder:
-                (_) => <PopupMenuEntry<String>>[
-                  PopupMenuItem(value: 'en', child: Text('english'.tr)),
-                  PopupMenuItem(value: 'ar', child: Text('arabic'.tr)),
-                ],
+            onSelected: _session.changeLanguage,
+            itemBuilder: (_) => <PopupMenuEntry<String>>[
+              PopupMenuItem(value: 'en', child: Text('english'.tr)),
+              PopupMenuItem(value: 'ar', child: Text('arabic'.tr)),
+            ],
             icon: const Icon(Icons.language_rounded),
           ),
           IconButton(
             tooltip: 'logout'.tr,
-            onPressed: session.logout,
+            onPressed: _session.logout,
             icon: const Icon(Icons.logout_rounded),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        height: 72,
+        elevation: 1,
+        backgroundColor: Colors.white,
+        indicatorColor: const Color(0xFFE1EFFF),
+        labelBehavior: width < 390
+            ? NavigationDestinationLabelBehavior.onlyShowSelected
+            : NavigationDestinationLabelBehavior.alwaysShow,
+        selectedIndex: _selectedTab,
+        onDestinationSelected: (index) => setState(() => _selectedTab = index),
+        destinations: <NavigationDestination>[
+          NavigationDestination(
+            icon: const Icon(Icons.dashboard_outlined),
+            selectedIcon: const Icon(Icons.dashboard_rounded),
+            label: 'dashboard'.tr,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.event_outlined),
+            selectedIcon: const Icon(Icons.event_rounded),
+            label: 'appointments'.tr,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.bar_chart_outlined),
+            selectedIcon: const Icon(Icons.bar_chart_rounded),
+            label: 'reports'.tr,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.inventory_2_outlined),
+            selectedIcon: const Icon(Icons.inventory_2_rounded),
+            label: 'inventory'.tr,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.more_horiz_rounded),
+            label: 'more'.tr,
           ),
         ],
       ),
       body: SafeArea(
         child: Obx(() {
-          final currentSession = session.session.value;
-          if (currentSession == null) return const SizedBox.shrink();
-          final report = controller.report.value;
+          final current = _session.session.value;
+          if (current == null) return const SizedBox.shrink();
+          final report = _dashboard.report.value;
           return RefreshIndicator(
-            onRefresh: controller.load,
+            onRefresh: _dashboard.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: EdgeInsets.symmetric(
+                horizontal: width >= 720 ? 28 : 16,
+                vertical: 16,
+              ),
               children: <Widget>[
-                Container(
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: <Color>[OwnerColors.navy, OwnerColors.royal],
-                    ),
-                    borderRadius: BorderRadius.circular(24),
-                    boxShadow: const <BoxShadow>[
-                      BoxShadow(
-                        color: Color(0x292962FF),
-                        blurRadius: 24,
-                        offset: Offset(0, 10),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    children: <Widget>[
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.auto_graph_rounded,
-                          color: Colors.white,
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              '${'welcome'.tr},',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: OwnerColors.periwinkle),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              currentSession.user.fullName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(
-                                context,
-                              ).textTheme.headlineSmall?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Wrap(
-                      spacing: 12,
-                      runSpacing: 12,
-                      crossAxisAlignment: WrapCrossAlignment.center,
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: <Widget>[
-                        SizedBox(
-                          width: 260,
-                          child: DropdownButtonFormField<int>(
-                            key: ValueKey(currentSession.user.currentBranchId),
-                            isExpanded: true,
-                            initialValue: currentSession.user.currentBranchId,
-                            decoration: InputDecoration(
-                              labelText: 'branch'.tr,
-                              prefixIcon: const Icon(Icons.store_rounded),
-                            ),
-                            items: currentSession.user.branches
-                                .map(
-                                  (branch) => DropdownMenuItem(
-                                    value: branch.branchId,
-                                    child: Text(
-                                      '${branch.name} · ${branch.code}',
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
-                                  ),
-                                )
-                                .toList(growable: false),
-                            onChanged:
-                                session.isSwitchingBranch.value
-                                    ? null
-                                    : (value) {
-                                      if (value != null) {
-                                        controller.switchBranch(value);
-                                      }
-                                    },
+                        _WelcomeBanner(owner: current),
+                        const SizedBox(height: 16),
+                        _filters(current),
+                        if (_dashboard.errorMessage.value != null) ...<Widget>[
+                          const SizedBox(height: 12),
+                          MaterialBanner(
+                            content: Text(_dashboard.errorMessage.value!),
+                            actions: <Widget>[
+                              TextButton(
+                                onPressed: _dashboard.load,
+                                child: Text('retry'.tr),
+                              ),
+                            ],
                           ),
-                        ),
-                        OutlinedButton.icon(
-                          onPressed: () => _pickRange(context),
-                          icon: const Icon(Icons.date_range_rounded),
-                          label: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              '${_date(controller.from.value)} — ${_date(controller.to.value)}',
+                        ],
+                        if (_dashboard.isLoading.value && report == null)
+                          const Padding(
+                            padding: EdgeInsets.all(48),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        if (report != null) ...<Widget>[
+                          const SizedBox(height: 20),
+                          AnimatedSwitcher(
+                            duration: MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 280),
+                            child: Column(
+                              key: ValueKey(_selectedTab),
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: _reportSections(report),
                             ),
                           ),
-                        ),
-                        IconButton(
-                          tooltip: 'refresh'.tr,
-                          onPressed:
-                              controller.isLoading.value
-                                  ? null
-                                  : controller.load,
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
+                        ],
                       ],
                     ),
                   ),
                 ),
-                if (controller.errorMessage.value != null) ...<Widget>[
-                  const SizedBox(height: 12),
-                  MaterialBanner(
-                    content: Text(controller.errorMessage.value!),
-                    actions: <Widget>[
-                      TextButton(
-                        onPressed: controller.load,
-                        child: Text('retry'.tr),
-                      ),
-                    ],
-                  ),
-                ],
-                if (controller.isLoading.value && report == null)
-                  const Padding(
-                    padding: EdgeInsets.all(48),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                if (report != null) ...<Widget>[
-                  const SizedBox(height: 16),
-                  _MetricGrid(report: report),
-                  const SizedBox(height: 16),
-                  _BreakdownCard(
-                    title: 'appointment_status'.tr,
-                    icon: Icons.calendar_month_rounded,
-                    values: report.appointmentStatuses,
-                    valueBuilder: (item) => item.count.toString(),
-                  ),
-                  const SizedBox(height: 12),
-                  _BreakdownCard(
-                    title: 'payment_methods'.tr,
-                    icon: Icons.payments_rounded,
-                    values: report.paymentMethods,
-                    valueBuilder: (item) => _money(report, item.value),
-                  ),
-                  const SizedBox(height: 12),
-                  _BreakdownCard(
-                    title: 'top_services'.tr,
-                    icon: Icons.content_cut_rounded,
-                    values: report.topServices,
-                    valueBuilder: (item) => _money(report, item.value),
-                  ),
-                  const SizedBox(height: 12),
-                  _BreakdownCard(
-                    title: 'top_employees'.tr,
-                    icon: Icons.groups_rounded,
-                    values: report.topEmployees,
-                    valueBuilder: (item) => _money(report, item.value),
-                  ),
-                ],
               ],
             ),
           );
@@ -222,177 +161,301 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
     );
   }
 
+  Widget _filters(OwnerSession current) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: OwnerColors.border),
+      boxShadow: const <BoxShadow>[
+        BoxShadow(
+          color: Color(0x0C234E86),
+          blurRadius: 24,
+          offset: Offset(0, 8),
+        ),
+      ],
+    ),
+    child: LayoutBuilder(
+      builder: (context, constraints) {
+        final branch = DropdownButtonFormField<int>(
+          key: ValueKey(current.user.currentBranchId),
+          isExpanded: true,
+          initialValue: current.user.currentBranchId,
+          decoration: InputDecoration(
+            labelText: 'branch'.tr,
+            prefixIcon: const Icon(Icons.storefront_rounded),
+          ),
+          items: current.user.branches
+              .map(
+                (item) => DropdownMenuItem(
+                  value: item.branchId,
+                  child: Text(item.name, overflow: TextOverflow.ellipsis),
+                ),
+              )
+              .toList(growable: false),
+          onChanged: _session.isSwitchingBranch.value
+              ? null
+              : (id) {
+                  if (id != null) _dashboard.switchBranch(id);
+                },
+        );
+        final range = SizedBox(
+          height: 56,
+          child: OutlinedButton.icon(
+            onPressed: () => _pickRange(context),
+            icon: const Icon(Icons.calendar_today_rounded, size: 20),
+            label: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '${_date(_dashboard.from.value)} – ${_date(_dashboard.to.value)}',
+                maxLines: 1,
+              ),
+            ),
+          ),
+        );
+        final refresh = IconButton.filledTonal(
+          tooltip: 'refresh'.tr,
+          onPressed: _dashboard.isLoading.value ? null : _dashboard.load,
+          icon: const Icon(Icons.refresh_rounded),
+          style: IconButton.styleFrom(
+            minimumSize: const Size(54, 54),
+            backgroundColor: const Color(0xFFE9F3FF),
+            foregroundColor: OwnerColors.royal,
+          ),
+        );
+        if (constraints.maxWidth < 620) {
+          return Column(
+            children: <Widget>[
+              branch,
+              const SizedBox(height: 12),
+              Row(
+                children: <Widget>[
+                  Expanded(child: range),
+                  const SizedBox(width: 10),
+                  refresh,
+                ],
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: <Widget>[
+            Expanded(flex: 3, child: branch),
+            const SizedBox(width: 12),
+            Expanded(flex: 3, child: range),
+            const SizedBox(width: 12),
+            refresh,
+          ],
+        );
+      },
+    ),
+  );
+
+  List<Widget> _reportSections(DashboardReport report) {
+    switch (_selectedTab) {
+      case 1:
+        return <Widget>[
+          OwnerMetricGrid(report: report, metricIndices: const <int>[4]),
+          const SizedBox(height: 16),
+          OwnerBreakdownCard(
+            title: 'appointment_status'.tr,
+            icon: Icons.event_available_rounded,
+            values: report.appointmentStatuses,
+            valueBuilder: (item) => item.count.toString(),
+          ),
+        ];
+      case 2:
+        return <Widget>[
+          _salesPanels(report),
+        ];
+      case 3:
+        return <Widget>[
+          OwnerInventorySummary(count: report.lowStockProductCount),
+        ];
+      case 4:
+        return <Widget>[
+          OwnerBreakdownCard(
+            title: 'top_services'.tr,
+            icon: Icons.content_cut_rounded,
+            values: report.topServices,
+            valueBuilder: (item) => formatOwnerMoney(report, item.value),
+          ),
+          const SizedBox(height: 14),
+          OwnerBreakdownCard(
+            title: 'top_employees'.tr,
+            icon: Icons.people_alt_rounded,
+            values: report.topEmployees,
+            valueBuilder: (item) => formatOwnerMoney(report, item.value),
+          ),
+        ];
+      default:
+        return <Widget>[
+          OwnerMetricGrid(report: report),
+          const SizedBox(height: 18),
+          _salesPanels(report),
+          const SizedBox(height: 14),
+          OwnerBreakdownCard(
+            title: 'appointment_status'.tr,
+            icon: Icons.event_available_rounded,
+            values: report.appointmentStatuses,
+            valueBuilder: (item) => item.count.toString(),
+          ),
+        ];
+    }
+  }
+
+  Widget _salesPanels(DashboardReport report) => LayoutBuilder(
+    builder: (context, constraints) {
+      final sales = OwnerSalesBreakdown(report: report);
+      final payments = OwnerPaymentMix(report: report);
+      if (constraints.maxWidth >= 720) {
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Expanded(child: sales),
+            const SizedBox(width: 14),
+            Expanded(child: payments),
+          ],
+        );
+      }
+      return Column(
+        children: <Widget>[
+          sales,
+          const SizedBox(height: 14),
+          payments,
+        ],
+      );
+    },
+  );
+
   Future<void> _pickRange(BuildContext context) async {
+    final today = DateUtils.dateOnly(DateTime.now());
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: DateTime.now().subtract(const Duration(days: 366)),
-      lastDate: DateTime.now(),
+      firstDate: today.subtract(const Duration(days: 366)),
+      lastDate: today,
       initialDateRange: DateTimeRange(
-        start: controller.from.value,
-        end: controller.to.value,
+        start: _dashboard.from.value,
+        end: _dashboard.to.value,
       ),
     );
-    if (picked != null) await controller.setRange(picked.start, picked.end);
+    if (picked != null) await _dashboard.setRange(picked.start, picked.end);
   }
 
   static String _date(DateTime value) =>
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
-  static String _money(DashboardReport report, double value) =>
-      '${report.currencyCode} ${value.toStringAsFixed(report.currencyDecimalDigits)}';
 }
 
-class _MetricGrid extends StatelessWidget {
-  const _MetricGrid({required this.report});
-  final DashboardReport report;
+class _WelcomeBanner extends StatelessWidget {
+  const _WelcomeBanner({required this.owner});
+
+  final OwnerSession owner;
 
   @override
-  Widget build(BuildContext context) {
-    final metrics = <({String label, String value, IconData icon})>[
-      (
-        label: 'net_sales'.tr,
-        value: OwnerDashboardPage._money(report, report.netSales),
-        icon: Icons.trending_up_rounded,
+  Widget build(BuildContext context) => Container(
+    constraints: const BoxConstraints(minHeight: 150),
+    clipBehavior: Clip.antiAlias,
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: AlignmentDirectional.topStart,
+        end: AlignmentDirectional.bottomEnd,
+        colors: <Color>[
+          Color(0xFFF8FBFF),
+          Color(0xFFE5F0FF),
+          Color(0xFFACD5FF),
+        ],
       ),
-      (
-        label: 'gross_sales'.tr,
-        value: OwnerDashboardPage._money(report, report.grossSales),
-        icon: Icons.point_of_sale_rounded,
-      ),
-      (
-        label: 'refunds'.tr,
-        value: OwnerDashboardPage._money(report, report.refunds),
-        icon: Icons.currency_exchange_rounded,
-      ),
-      (
-        label: 'invoices'.tr,
-        value: report.invoiceCount.toString(),
-        icon: Icons.receipt_long_rounded,
-      ),
-      (
-        label: 'appointments'.tr,
-        value: report.appointmentCount.toString(),
-        icon: Icons.event_available_rounded,
-      ),
-      (
-        label: 'low_stock'.tr,
-        value: report.lowStockProductCount.toString(),
-        icon: Icons.inventory_2_rounded,
-      ),
-    ];
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: metrics.length,
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 260,
-        mainAxisExtent: 132,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemBuilder: (_, index) {
-        final metric = metrics[index];
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: <Widget>[
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: OwnerColors.royal.withValues(alpha: .10),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(metric.icon, color: OwnerColors.royal, size: 20),
-                ),
-                const Spacer(),
-                Text(
-                  metric.value,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  metric.label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(color: OwnerColors.muted),
-                ),
-              ],
+      borderRadius: BorderRadius.circular(28),
+      border: Border.all(color: const Color(0xFFCFDFF9)),
+    ),
+    child: Stack(
+      children: <Widget>[
+        PositionedDirectional(
+          end: -60,
+          top: -90,
+          child: Container(
+            width: 260,
+            height: 260,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: OwnerColors.royal.withValues(alpha: .09),
             ),
           ),
-        );
-      },
-    );
-  }
-}
-
-class _BreakdownCard extends StatelessWidget {
-  const _BreakdownCard({
-    required this.title,
-    required this.icon,
-    required this.values,
-    required this.valueBuilder,
-  });
-  final String title;
-  final IconData icon;
-  final List<DashboardValue> values;
-  final String Function(DashboardValue) valueBuilder;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
+        ),
+        PositionedDirectional(
+          end: 24,
+          bottom: -25,
+          child: Icon(
+            Icons.chair_alt_rounded,
+            size: 156,
+            color: OwnerColors.royal.withValues(alpha: .12),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: Row(
             children: <Widget>[
               Container(
-                width: 36,
-                height: 36,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: OwnerColors.royal.withValues(alpha: .10),
-                  borderRadius: BorderRadius.circular(11),
+                  color: const Color(0xFFDDEEFF),
+                  borderRadius: BorderRadius.circular(18),
+                  boxShadow: const <BoxShadow>[
+                    BoxShadow(color: Color(0x184A84D2), blurRadius: 14),
+                  ],
                 ),
-                child: Icon(icon, color: OwnerColors.royal, size: 19),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: OwnerColors.royal,
+                  size: 32,
+                ),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 16),
               Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      '${'welcome'.tr},',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        color: OwnerColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      owner.user.fullName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(color: OwnerColors.navy),
+                    ),
+                    const SizedBox(height: 9),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFD6E8FF),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        'owner'.tr,
+                        style: const TextStyle(
+                          color: OwnerColors.royal,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          if (values.isEmpty)
-            Text('no_data'.tr)
-          else
-            ...values
-                .take(5)
-                .map(
-                  (item) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(item.code.replaceAll('_', ' ')),
-                    trailing: Text(
-                      valueBuilder(item),
-                      style: const TextStyle(
-                        color: OwnerColors.navy,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
 }

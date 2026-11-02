@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import '../core/network/api_client.dart';
+import 'owner_translations.dart';
 
 class OwnerBrandingController extends GetxController {
   OwnerBrandingController(this._api);
@@ -44,12 +45,15 @@ class OwnerBrandingController extends GetxController {
   }
 
   void _applyTranslations(String name) {
+    final translations = OwnerTranslations().keys;
     Get.addTranslations(<String, Map<String, String>>{
       'en': <String, String>{
+        ...translations['en']!,
         'app_title': '$name Owner',
         'server_unavailable': 'Unable to connect to the $name server.',
       },
       'ar': <String, String>{
+        ...translations['ar']!,
         'app_title': 'لوحة مالك $name',
         'server_unavailable': 'تعذر الاتصال بخادم $name.',
       },

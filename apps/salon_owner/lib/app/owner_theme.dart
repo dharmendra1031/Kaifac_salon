@@ -4,7 +4,7 @@ abstract final class OwnerColors {
   static const navy = Color(0xFF122F69);
   static const royal = Color(0xFF2962FF);
   static const periwinkle = Color(0xFF94B0FF);
-  static const canvas = Color(0xFFF7F9FC);
+  static const canvas = Color(0xFFF8FAFF);
   static const surface = Color(0xFFFFFFFF);
   static const surfaceSoft = Color(0xFFF3F6FC);
   static const text = Color(0xFF17233B);
