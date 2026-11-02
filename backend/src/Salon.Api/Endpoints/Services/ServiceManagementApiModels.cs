@@ -172,6 +172,7 @@ public sealed record ServiceListResponse(
     int CurrencyDecimalDigits,
     IReadOnlyCollection<ServiceBranchOptionResponse> Branches,
      bool CanViewAllBranches,
+    bool CanManageServiceMaster,
     IReadOnlyCollection<SalonServiceResponse> Items)
 {
     public static ServiceListResponse FromResult(ServiceListResult result) =>
