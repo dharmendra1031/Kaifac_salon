@@ -339,38 +339,19 @@ export function ServicesPage() {
           {t('Viewing branch')}
           <SelectInput
             aria-label={t('Viewing branch')}
-          disabled={
-            isMutating ||
-            serviceBranches.length === 0
-          }
-          onChange={(event) =>
-            changeFilters({
-              branchId: event.target.value,
-            })
-          }
-          value={filters.branchId}
-        >
-          {catalog?.canViewAllBranches && (
-            <option value="">
-              {t('All branches')}
-            </option>
-          )}
-
-          {/*{!catalog?.canViewAllBranches && (*/}
-          {/*  <option value="">*/}
-          {/*    {t('Current branch')}*/}
-          {/*  </option>*/}
-          {/*)}*/}
-
-          {serviceBranches.map((branch) => (
-            <option
-              key={branch.id}
-              value={branch.id}
-            >
-              {branch.name} · {branch.code}
-            </option>
-          ))}
-        </SelectInput>
+            disabled={isMutating || serviceBranches.length === 0}
+            onChange={(event) => changeFilters({ branchId: event.target.value })}
+            value={filters.branchId}
+          >
+            {catalog?.canViewAllBranches && (
+              <option value="">{t('All branches')}</option>
+            )}
+            {serviceBranches.map((branch) => (
+              <option key={branch.id} value={branch.id}>
+                {branch.name} · {branch.code}
+              </option>
+            ))}
+          </SelectInput>
         </label>
         <SelectInput
           aria-label={t('Filter by category')}
