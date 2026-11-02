@@ -195,6 +195,77 @@ public sealed class ServiceBranchPricePersistenceTests
             Assert.Empty(firstTen.Items.Select(item => item.Id)
                 .Intersect(remaining.Items.Select(item => item.Id)));
             Assert.All(remaining.Items, item => Assert.Equal(new[] { branchA.Id }, item.BranchIds));
+
+            // Seed a realistic catalog in one batch so paging runs against SQL, not an in-memory list.
+            var additionalServices = Enumerable.Range(12, 488).Select(index => new SalonService
+            {
+                SalonId = salon.Id,
+                ServiceCategoryId = category.Id,
+                Code = $"PAGE-{index:000}",
+                NameEnglish = $"Catalog Service {index:000}",
+                NameArabic = $"Catalog Service {index:000}",
+                DurationMinutes = 30,
+                Price = 12m,
+                DisplayOrder = index,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchA.Id }
+                ]
+            }).ToArray();
+
+            var otherBranchServices = Enumerable.Range(1, 7).Select(index => new SalonService
+            {
+                SalonId = salon.Id,
+                ServiceCategoryId = category.Id,
+                Code = $"BRANCH-B-{index:000}",
+                NameEnglish = $"Other Branch Service {index:000}",
+                NameArabic = $"Other Branch Service {index:000}",
+                DurationMinutes = 30,
+                Price = 20m,
+                DisplayOrder = index,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchB.Id }
+                ]
+            }).ToArray();
+
+            db.Services.AddRange(additionalServices.Concat(otherBranchServices));
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var pageIds = new HashSet<long>();
+            for (var page = 1; page <= 5; page++)
+            {
+                var result = await branchManager.GetServicesAsync(null, null, false, null, page, 100);
+                Assert.Equal(500, result.TotalCount);
+                Assert.Equal(100, result.Items.Count);
+                Assert.All(result.Items, item => Assert.Equal(new[] { branchA.Id }, item.BranchIds));
+                foreach (var item in result.Items)
+                    Assert.True(pageIds.Add(item.Id), $"Service {item.Id} appeared on more than one page.");
+            }
+
+            Assert.Equal(500, pageIds.Count);
+            var emptyPage = await branchManager.GetServicesAsync(null, null, false, null, 6, 100);
+            Assert.Equal(500, emptyPage.TotalCount);
+            Assert.Empty(emptyPage.Items);
+
+            var lastTwenty = await branchManager.GetServicesAsync(null, null, false, null, 25, 20);
+            Assert.Equal(500, lastTwenty.TotalCount);
+            Assert.Equal(20, lastTwenty.Items.Count);
+
+            var lastFifty = await branchManager.GetServicesAsync(null, null, false, null, 10, 50);
+            Assert.Equal(500, lastFifty.TotalCount);
+            Assert.Equal(50, lastFifty.Items.Count);
+
+            var filtered = await branchManager.GetServicesAsync(
+                branchA.Id, category.Id, false, "Catalog Service 250", 1, 10);
+            Assert.Equal(1, filtered.TotalCount);
+            Assert.Equal("Catalog Service 250", Assert.Single(filtered.Items).NameEnglish);
+
+            var hiddenBranchSearch = await branchManager.GetServicesAsync(
+                null, null, false, "Other Branch Service", 1, 10);
+            Assert.Equal(0, hiddenBranchSearch.TotalCount);
+            Assert.Empty(hiddenBranchSearch.Items);
         }
         finally
         {
