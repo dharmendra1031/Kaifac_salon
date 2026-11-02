@@ -310,8 +310,17 @@ public sealed class ServiceManagementService(
         long? categoryId,
         bool includeInactive,
         string? search,
+        int page = 1,
+        int pageSize = 20,
         CancellationToken cancellationToken = default)
     {
+        if (page < 1 || pageSize is not (10 or 20 or 50 or 100))
+            throw new ServiceManagementValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["page"] = ["Select a valid page and a page size of 10, 20, 50 or 100."]
+                });
+
         var scope = GetScope();
         var access = await GetBranchAccessAsync(scope, cancellationToken);
         var normalizedSearch = NormalizeOptional(search);
@@ -382,11 +391,16 @@ public sealed class ServiceManagementService(
                 (item.DescriptionArabic != null && item.DescriptionArabic.Contains(normalizedSearch)));
         }
 
+        var totalCount = await query.CountAsync(cancellationToken);
+        var offset = ((long)page - 1) * pageSize;
         var entities = await query
             .OrderBy(item => item.Category.DisplayOrder)
             .ThenBy(item => item.Category.NameEnglish)
             .ThenBy(item => item.DisplayOrder)
             .ThenBy(item => item.NameEnglish)
+            .ThenBy(item => item.Id)
+            .Skip((int)Math.Min(offset, int.MaxValue))
+            .Take(offset > int.MaxValue ? 0 : pageSize)
             .ToListAsync(cancellationToken);
 
         var branchDates = await GetBranchDatesAsync(scope.SalonId, access.ReadableBranchIds, cancellationToken);
@@ -407,7 +421,10 @@ public sealed class ServiceManagementService(
             branches,
             access.CanViewAllBranches,
             access.CanManageServiceMaster,
-            items);
+            items,
+            page,
+            pageSize,
+            totalCount);
     }
 
     public async Task<SalonServiceResult> GetServiceAsync(
