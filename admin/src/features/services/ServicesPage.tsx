@@ -337,97 +337,176 @@ export function ServicesPage() {
 
       {!showCategories && (
         <FilterBar>
-        <TextInput
-          aria-label={t('Search services')}
-          disabled={isMutating}
-          maxLength={maximumSearchLength}
-          onChange={(event) => handleSearchInputChange(event.target.value)}
-          placeholder={t('Search code, English or Arabic name')}
-          value={searchInput}
-        />
+          <TextInput
+            aria-label={t('Search services')}
+            disabled={isMutating}
+            maxLength={maximumSearchLength}
+            onChange={(event) => handleSearchInputChange(event.target.value)}
+            placeholder={t('Search code, English or Arabic name')}
+            value={searchInput}
+          />
 
-        <label className="services-branch-filter">
-          {t('Viewing branch')}
+          <label className="services-branch-filter">
+            {t('Viewing branch')}
+            <SelectInput
+              aria-label={t('Viewing branch')}
+              disabled={isMutating || serviceBranches.length === 0}
+              onChange={(event) => changeFilters({ branchId: event.target.value })}
+              value={
+                filters.branchId ||
+                (catalog?.canViewAllBranches ? '' : String(session.user.currentBranchId))
+              }
+            >
+              {catalog?.canViewAllBranches && (
+                <option value="">{t('All branches')}</option>
+              )}
+              {serviceBranches.map((branch) => (
+                <option key={branch.id} value={branch.id}>
+                  {branch.name} · {branch.code}
+                </option>
+              ))}
+            </SelectInput>
+          </label>
           <SelectInput
-            aria-label={t('Viewing branch')}
-            disabled={isMutating || serviceBranches.length === 0}
-            onChange={(event) => changeFilters({ branchId: event.target.value })}
-            value={
-              filters.branchId ||
-              (catalog?.canViewAllBranches ? '' : String(session.user.currentBranchId))
-            }
+            aria-label={t('Filter by category')}
+            disabled={isMutating}
+            onChange={(event) => changeFilters({ categoryId: event.target.value })}
+            value={filters.categoryId}
           >
-            {catalog?.canViewAllBranches && (
-              <option value="">{t('All branches')}</option>
-            )}
-            {serviceBranches.map((branch) => (
-              <option key={branch.id} value={branch.id}>
-                {branch.name} · {branch.code}
+            <option value="">{t('All categories')}</option>
+            {visibleCategories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.nameEnglish}
+                {category.isActive ? '' : ` (${t('Inactive')})`}
               </option>
             ))}
           </SelectInput>
-        </label>
-        <SelectInput
-          aria-label={t('Filter by category')}
-          disabled={isMutating}
-          onChange={(event) => changeFilters({ categoryId: event.target.value })}
-          value={filters.categoryId}
-        >
-          <option value="">{t('All categories')}</option>
-          {visibleCategories.map((category) => (
-            <option key={category.id} value={category.id}>
-              {category.nameEnglish}
-              {category.isActive ? '' : ` (${t('Inactive')})`}
-            </option>
-          ))}
-        </SelectInput>
         </FilterBar>
       )}
 
       {showCategories ? (
         <section aria-label={t('Service categories')}>
           {canManage && (
-            <ActionButton
-              disabled={isBusy}
-              onClick={() => setCategoryEditor(null)}
-              type="button"
-            >
-              {t('Add category')}
-            </ActionButton>
+            <div className="services-category-actions">
+              <ActionButton
+                disabled={isBusy}
+                onClick={() => setCategoryEditor(null)}
+                type="button"
+              >
+                {t('Add category')}
+              </ActionButton>
+            </div>
           )}
+          <IndexTable
+            ariaLabel={t('Service categories')}
+            columns="minmax(150px, 1fr) 72px minmax(108px, auto)"
+            empty={t('No categories found')}
+            headers={[t('Category'), t('Status'), t('Actions')]}
+          >
+            {visibleCategories.map((category) => (
+              <IndexRow className={!category.isActive ? 'is-muted' : ''} key={category.id}>
+                <IndexCell>
+                  <strong>{category.nameEnglish}</strong>
+                  <small>{category.code}</small>
+                </IndexCell>
+                <IndexCell>
+                  <span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>
+                    {category.isActive ? t('Active') : t('Inactive')}
+                  </span>
+                </IndexCell>
+                <IndexCell className="resource-index__actions">
+                  {canManage ? (
+                    <>
+                      <ActionButton
+                        disabled={isBusy}
+                        onClick={() => setCategoryEditor(category)}
+                        type="button"
+                      >
+                        {t('Edit')}
+                      </ActionButton>
+                      <ActionButton
+                        disabled={isBusy}
+                        onClick={() => void handleCategoryStatus(category)}
+                        type="button"
+                      >
+                        {category.isActive ? t('Deactivate') : t('Activate')}
+                      </ActionButton>
+                    </>
+                  ) : (
+                    <span className="read-only-label">{t('Read only')}</span>
+                  )}
+                </IndexCell>
+              </IndexRow>
+            ))}
+        </IndexTable>
+        </section>
+      ) : isLoading ? (
+        <div className="service-loading">
+          <span className="loader-ring" />
+          <p>{t('Loading service catalog')}</p>
+        </div>
+      ) : (
         <IndexTable
-          ariaLabel={t('Service categories')}
-          columns="minmax(150px, 1fr) 72px minmax(108px, auto)"
-          empty={t('No categories found')}
-          headers={[t('Category'), t('Status'), t('Actions')]}
+          ariaLabel={t('Salon services')}
+          columns="minmax(170px, 1.35fr) minmax(125px, 1fr) 68px 102px 72px minmax(126px, auto)"
+          empty={
+            <div>
+              <Icon name="services" size={30} />
+              <strong>{t('No services found')}</strong>
+              <p>{t('Change the filters or create the first service.')}</p>
+            </div>
+          }
+          headers={[
+            t('Service'),
+            t('Category'),
+            t('Duration'),
+            t('Base price ({currency})', { currency: currencyCode }),
+            t('Status'),
+            t('Actions'),
+          ]}
         >
-          {visibleCategories.map((category) => (
-            <IndexRow className={!category.isActive ? 'is-muted' : ''} key={category.id}>
+          {catalog?.items.map((service) => (
+            <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
               <IndexCell>
-                <strong>{category.nameEnglish}</strong>
-                <small>{category.code}</small>
+                <strong>{service.nameEnglish}</strong>
+                <small>{service.code}</small>
+                <small>
+                  {service.branchIds
+                    .map((branchId) => branchNamesById.get(branchId))
+                    .filter(Boolean)
+                    .join(', ') || t('No active branch')}
+                </small>
               </IndexCell>
               <IndexCell>
-                <span className={`status-badge ${category.isActive ? 'is-active' : ''}`}>
-                  {category.isActive ? t('Active') : t('Inactive')}
+                <strong>{service.categoryNameEnglish}</strong>
+              </IndexCell>
+              <IndexCell>
+                {service.durationMinutes} {t('min')}
+              </IndexCell>
+              <IndexCell className="is-numeric">
+                {formatPrice(service.price, currencySymbol, currencyDecimalDigits)}
+              </IndexCell>
+              <IndexCell>
+                <span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>
+                  {service.isActive ? t('Active') : t('Inactive')}
                 </span>
               </IndexCell>
               <IndexCell className="resource-index__actions">
                 {canManage ? (
                   <>
                     <ActionButton
-                      disabled={isBusy}
-                      onClick={() => setCategoryEditor(category)}
+                      disabled={isBusy || activeCategories.length === 0 || serviceBranches.length === 0}
+                      onClick={() => openServiceEditor(service)}
                       type="button"
                     >
                       {t('Edit')}
                     </ActionButton>
                     <ActionButton
                       disabled={isBusy}
-                      onClick={() => void handleCategoryStatus(category)}
+                      onClick={() => void handleServiceStatus(service)}
                       type="button"
                     >
-                      {category.isActive ? t('Deactivate') : t('Activate')}
+                      {service.isActive ? t('Deactivate') : t('Activate')}
                     </ActionButton>
                   </>
                 ) : (
@@ -437,84 +516,7 @@ export function ServicesPage() {
             </IndexRow>
           ))}
         </IndexTable>
-        </section>
-      ) : isLoading ? (
-          <div className="service-loading">
-            <span className="loader-ring" />
-            <p>{t('Loading service catalog')}</p>
-          </div>
-        ) : (
-          <IndexTable
-            ariaLabel={t('Salon services')}
-            columns="minmax(170px, 1.35fr) minmax(125px, 1fr) 68px 102px 72px minmax(126px, auto)"
-            empty={
-              <div>
-                <Icon name="services" size={30} />
-                <strong>{t('No services found')}</strong>
-                <p>{t('Change the filters or create the first service.')}</p>
-              </div>
-            }
-            headers={[
-              t('Service'),
-              t('Category'),
-              t('Duration'),
-              t('Base price ({currency})', { currency: currencyCode }),
-              t('Status'),
-              t('Actions'),
-            ]}
-          >
-            {catalog?.items.map((service) => (
-              <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
-                <IndexCell>
-                  <strong>{service.nameEnglish}</strong>
-                  <small>{service.code}</small>
-                  <small>
-                    {service.branchIds
-                      .map((branchId) => branchNamesById.get(branchId))
-                      .filter(Boolean)
-                      .join(', ') || t('No active branch')}
-                  </small>
-                </IndexCell>
-                <IndexCell>
-                  <strong>{service.categoryNameEnglish}</strong>
-                </IndexCell>
-                <IndexCell>
-                  {service.durationMinutes} {t('min')}
-                </IndexCell>
-                <IndexCell className="is-numeric">
-                  {formatPrice(service.price, currencySymbol, currencyDecimalDigits)}
-                </IndexCell>
-                <IndexCell>
-                  <span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>
-                    {service.isActive ? t('Active') : t('Inactive')}
-                  </span>
-                </IndexCell>
-                <IndexCell className="resource-index__actions">
-                  {canManage ? (
-                    <>
-                      <ActionButton
-                        disabled={isBusy || activeCategories.length === 0 || serviceBranches.length === 0}
-                        onClick={() => openServiceEditor(service)}
-                        type="button"
-                      >
-                        {t('Edit')}
-                      </ActionButton>
-                      <ActionButton
-                        disabled={isBusy}
-                        onClick={() => void handleServiceStatus(service)}
-                        type="button"
-                      >
-                        {service.isActive ? t('Deactivate') : t('Activate')}
-                      </ActionButton>
-                    </>
-                  ) : (
-                    <span className="read-only-label">{t('Read only')}</span>
-                  )}
-                </IndexCell>
-              </IndexRow>
-            ))}
-          </IndexTable>
-        )}
+      )}
 
       {categoryEditor !== undefined && token && (
         <ServiceCategoryForm
@@ -546,9 +548,9 @@ export function ServicesPage() {
               setServiceEditor(undefined);
               refresh();
             }}
-          service={serviceEditor}
-          services={allServices}
-          token={token}
+            service={serviceEditor}
+            services={allServices}
+            token={token}
           />
         )}
     </AdminPage>
