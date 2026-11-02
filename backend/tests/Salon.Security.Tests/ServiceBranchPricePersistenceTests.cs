@@ -1,3 +1,4 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Salon.Application.Abstractions;
 using Salon.Application.Features.Services;
@@ -13,15 +14,27 @@ public sealed class ServiceBranchPricePersistenceTests
     [Fact]
     public async Task ServiceSavePersistsBaseAndCustomPricesAcrossBranches()
     {
-        var database = $"Keifac_ServicePrice_Test_{Guid.NewGuid():N}";
-        var connection = $"Server=(localdb)\\MSSQLLocalDB;Database={database};Trusted_Connection=True;TrustServerCertificate=True";
-        var options = new DbContextOptionsBuilder<SalonDbContext>()
-            .UseSqlServer(connection).Options;
+        var database = $"Keifac_ServicePrice_Test_{DateTime.UtcNow:yyyyMMddHHmmssfff}_{Environment.ProcessId}";
+        var serverConnection = Environment.GetEnvironmentVariable("SALON_TEST_SQL_CONNECTION");
+        if (string.IsNullOrWhiteSpace(serverConnection))
+        {
+            if (!OperatingSystem.IsWindows())
+                throw new InvalidOperationException("Set SALON_TEST_SQL_CONNECTION for SQL integration tests.");
 
+            serverConnection = @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True";
+        }
+
+        var builder = new SqlConnectionStringBuilder(serverConnection) { InitialCatalog = database };
+        var options = new DbContextOptionsBuilder<SalonDbContext>()
+            .UseSqlServer(builder.ConnectionString).Options;
+
+        await WaitForSqlServerAsync(serverConnection);
         await using var db = new SalonDbContext(options);
+        var databaseCreated = false;
         try
         {
             await db.Database.EnsureCreatedAsync();
+            databaseCreated = true;
             var country = new CountryProfile
             {
                 CountryCode = "KW", CountryName = "Kuwait", DefaultCurrencyCode = "KWD",
@@ -104,8 +117,29 @@ public sealed class ServiceBranchPricePersistenceTests
         finally
         {
             Assert.StartsWith("Keifac_ServicePrice_Test_", database);
-            await db.Database.EnsureDeletedAsync();
+            if (databaseCreated)
+                await db.Database.EnsureDeletedAsync();
         }
+    }
+
+    private static async Task WaitForSqlServerAsync(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master" };
+        for (var attempt = 0; attempt < 30; attempt++)
+        {
+            try
+            {
+                await using var connection = new SqlConnection(builder.ConnectionString);
+                await connection.OpenAsync();
+                return;
+            }
+            catch (SqlException) when (attempt < 29)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+        }
+
+        throw new InvalidOperationException("Test SQL Server was not available.");
     }
 
     private static Branch Branch(Salon.Domain.Entities.Salon salon, string code)
