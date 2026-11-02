@@ -48,7 +48,8 @@ class OwnerTranslations extends Translations {
       'discounts': 'Discounts',
       'tax': 'Tax',
       'payments_total': 'Payments total',
-      'inventory_note': 'This summary shows low-stock products for your branch.',
+      'inventory_note':
+          'This summary shows low-stock products for your branch.',
       'net_sales': 'Net sales',
       'gross_sales': 'Gross sales',
       'refunds': 'Refunds',

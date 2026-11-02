@@ -45,10 +45,11 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
           PopupMenuButton<String>(
             tooltip: 'language'.tr,
             onSelected: _session.changeLanguage,
-            itemBuilder: (_) => <PopupMenuEntry<String>>[
-              PopupMenuItem(value: 'en', child: Text('english'.tr)),
-              PopupMenuItem(value: 'ar', child: Text('arabic'.tr)),
-            ],
+            itemBuilder:
+                (_) => <PopupMenuEntry<String>>[
+                  PopupMenuItem(value: 'en', child: Text('english'.tr)),
+                  PopupMenuItem(value: 'ar', child: Text('arabic'.tr)),
+                ],
             icon: const Icon(Icons.language_rounded),
           ),
           IconButton(
@@ -64,9 +65,10 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
         elevation: 1,
         backgroundColor: Colors.white,
         indicatorColor: const Color(0xFFE1EFFF),
-        labelBehavior: width < 390
-            ? NavigationDestinationLabelBehavior.onlyShowSelected
-            : NavigationDestinationLabelBehavior.alwaysShow,
+        labelBehavior:
+            width < 390
+                ? NavigationDestinationLabelBehavior.onlyShowSelected
+                : NavigationDestinationLabelBehavior.alwaysShow,
         selectedIndex: _selectedTab,
         onDestinationSelected: (index) => setState(() => _selectedTab = index),
         destinations: <NavigationDestination>[
@@ -139,9 +141,10 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                         if (report != null) ...<Widget>[
                           const SizedBox(height: 20),
                           AnimatedSwitcher(
-                            duration: MediaQuery.disableAnimationsOf(context)
-                                ? Duration.zero
-                                : const Duration(milliseconds: 280),
+                            duration:
+                                MediaQuery.disableAnimationsOf(context)
+                                    ? Duration.zero
+                                    : const Duration(milliseconds: 280),
                             child: Column(
                               key: ValueKey(_selectedTab),
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -193,11 +196,12 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                 ),
               )
               .toList(growable: false),
-          onChanged: _session.isSwitchingBranch.value
-              ? null
-              : (id) {
-                  if (id != null) _dashboard.switchBranch(id);
-                },
+          onChanged:
+              _session.isSwitchingBranch.value
+                  ? null
+                  : (id) {
+                    if (id != null) _dashboard.switchBranch(id);
+                  },
         );
         final range = SizedBox(
           height: 56,
@@ -265,9 +269,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
           ),
         ];
       case 2:
-        return <Widget>[
-          _salesPanels(report),
-        ];
+        return <Widget>[_salesPanels(report)];
       case 3:
         return <Widget>[
           OwnerInventorySummary(count: report.lowStockProductCount),
@@ -319,11 +321,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
         );
       }
       return Column(
-        children: <Widget>[
-          sales,
-          const SizedBox(height: 14),
-          payments,
-        ],
+        children: <Widget>[sales, const SizedBox(height: 14), payments],
       );
     },
   );

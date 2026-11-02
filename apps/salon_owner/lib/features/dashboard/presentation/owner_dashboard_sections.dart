@@ -22,27 +22,65 @@ class OwnerMetricGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final metrics = <_Metric>[
-      _Metric('net_sales'.tr, report.netSales, Icons.trending_up_rounded,
-          const Color(0xFFE8FAF1), const Color(0xFF11966B), true),
-      _Metric('gross_sales'.tr, report.grossSales, Icons.point_of_sale_rounded,
-          const Color(0xFFF1EDFF), const Color(0xFF7754DB), true),
-      _Metric('refunds'.tr, report.refunds, Icons.currency_exchange_rounded,
-          const Color(0xFFFFF0F1), const Color(0xFFDA6372), true),
-      _Metric('invoices'.tr, report.invoiceCount.toDouble(),
-          Icons.receipt_long_rounded, const Color(0xFFE8F4FF),
-          const Color(0xFF267EE9), false),
-      _Metric('appointments'.tr, report.appointmentCount.toDouble(),
-          Icons.event_available_rounded, const Color(0xFFE9F5FF),
-          const Color(0xFF268FD2), false),
-      _Metric('low_stock'.tr, report.lowStockProductCount.toDouble(),
-          Icons.inventory_2_rounded, const Color(0xFFFFF5E8),
-          const Color(0xFFD78B24), false),
+      _Metric(
+        'net_sales'.tr,
+        report.netSales,
+        Icons.trending_up_rounded,
+        const Color(0xFFE8FAF1),
+        const Color(0xFF11966B),
+        true,
+      ),
+      _Metric(
+        'gross_sales'.tr,
+        report.grossSales,
+        Icons.point_of_sale_rounded,
+        const Color(0xFFF1EDFF),
+        const Color(0xFF7754DB),
+        true,
+      ),
+      _Metric(
+        'refunds'.tr,
+        report.refunds,
+        Icons.currency_exchange_rounded,
+        const Color(0xFFFFF0F1),
+        const Color(0xFFDA6372),
+        true,
+      ),
+      _Metric(
+        'invoices'.tr,
+        report.invoiceCount.toDouble(),
+        Icons.receipt_long_rounded,
+        const Color(0xFFE8F4FF),
+        const Color(0xFF267EE9),
+        false,
+      ),
+      _Metric(
+        'appointments'.tr,
+        report.appointmentCount.toDouble(),
+        Icons.event_available_rounded,
+        const Color(0xFFE9F5FF),
+        const Color(0xFF268FD2),
+        false,
+      ),
+      _Metric(
+        'low_stock'.tr,
+        report.lowStockProductCount.toDouble(),
+        Icons.inventory_2_rounded,
+        const Color(0xFFFFF5E8),
+        const Color(0xFFD78B24),
+        false,
+      ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.maxWidth;
-        final columns = width >= 760 ? 3 : width < 290 ? 1 : 2;
+        final columns =
+            width >= 760
+                ? 3
+                : width < 290
+                ? 1
+                : 2;
         return GridView.builder(
           itemCount: metricIndices.length,
           shrinkWrap: true,
@@ -59,9 +97,7 @@ class OwnerMetricGrid extends StatelessWidget {
               padding: EdgeInsets.all(width < 380 ? 13 : 17),
               decoration: BoxDecoration(
                 color: metric.background,
-                border: Border.all(
-                  color: metric.accent.withValues(alpha: .18),
-                ),
+                border: Border.all(color: metric.accent.withValues(alpha: .18)),
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: const <BoxShadow>[
                   BoxShadow(
@@ -102,26 +138,28 @@ class OwnerMetricGrid extends StatelessWidget {
                       alignment: AlignmentDirectional.centerStart,
                       child: TweenAnimationBuilder<double>(
                         tween: Tween<double>(begin: 0, end: metric.amount),
-                        duration: MediaQuery.disableAnimationsOf(context)
-                            ? Duration.zero
-                            : const Duration(milliseconds: 650),
+                        duration:
+                            MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 650),
                         curve: Curves.easeOutCubic,
-                        builder: (context, value, _) => FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(
-                            metric.isMoney
-                                ? formatOwnerMoney(report, value)
-                                : value.round().toString(),
-                            maxLines: 1,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              height: 1.1,
-                              fontWeight: FontWeight.w800,
-                              color: OwnerColors.navy,
+                        builder:
+                            (context, value, _) => FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                metric.isMoney
+                                    ? formatOwnerMoney(report, value)
+                                    : value.round().toString(),
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 24,
+                                  height: 1.1,
+                                  fontWeight: FontWeight.w800,
+                                  color: OwnerColors.navy,
+                                ),
+                              ),
                             ),
-                          ),
-                        ),
                       ),
                     ),
                   ),
@@ -171,11 +209,7 @@ class OwnerSalesBreakdown extends StatelessWidget {
         amount: report.discounts,
         color: const Color(0xFFA48AE3),
       ),
-      (
-        label: 'tax'.tr,
-        amount: report.tax,
-        color: const Color(0xFF45ADC6),
-      ),
+      (label: 'tax'.tr, amount: report.tax, color: const Color(0xFF45ADC6)),
       (
         label: 'refunds'.tr,
         amount: report.refunds,
@@ -195,52 +229,56 @@ class OwnerSalesBreakdown extends StatelessWidget {
       title: 'sales_overview'.tr,
       icon: Icons.insights_rounded,
       child: Column(
-        children: rows.map((row) {
-          final progress = largest == 0 ? 0.0 : row.amount.abs() / largest;
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 14),
-            child: Column(
-              children: <Widget>[
-                Row(
+        children: rows
+            .map((row) {
+              final progress = largest == 0 ? 0.0 : row.amount.abs() / largest;
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Column(
                   children: <Widget>[
-                    Expanded(
-                      child: Text(
-                        row.label,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          color: OwnerColors.muted,
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            row.label,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: OwnerColors.muted,
+                            ),
+                          ),
                         ),
-                      ),
+                        Text(
+                          formatOwnerMoney(report, row.amount),
+                          style: const TextStyle(
+                            color: OwnerColors.navy,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      formatOwnerMoney(report, row.amount),
-                      style: const TextStyle(
-                        color: OwnerColors.navy,
-                        fontWeight: FontWeight.w800,
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween<double>(begin: 0, end: progress),
+                        duration:
+                            MediaQuery.disableAnimationsOf(context)
+                                ? Duration.zero
+                                : const Duration(milliseconds: 700),
+                        builder:
+                            (context, value, _) => LinearProgressIndicator(
+                              value: value,
+                              minHeight: 9,
+                              backgroundColor: const Color(0xFFEFF3FA),
+                              color: row.color,
+                            ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween<double>(begin: 0, end: progress),
-                    duration: MediaQuery.disableAnimationsOf(context)
-                        ? Duration.zero
-                        : const Duration(milliseconds: 700),
-                    builder: (context, value, _) => LinearProgressIndicator(
-                      value: value,
-                      minHeight: 9,
-                      backgroundColor: const Color(0xFFEFF3FA),
-                      color: row.color,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }).toList(growable: false),
+              );
+            })
+            .toList(growable: false),
       ),
     );
   }
@@ -273,18 +311,20 @@ class OwnerPaymentMix extends StatelessWidget {
         children: <Widget>[
           TweenAnimationBuilder<double>(
             tween: Tween<double>(begin: 0, end: 1),
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 850),
+            duration:
+                MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 850),
             curve: Curves.easeOutCubic,
-            builder: (context, progress, _) => CustomPaint(
-              size: const Size(166, 166),
-              painter: _PaymentRing(
-                values: payments.map((item) => item.value).toList(),
-                colors: colors,
-                progress: progress,
-              ),
-            ),
+            builder:
+                (context, progress, _) => CustomPaint(
+                  size: const Size(166, 166),
+                  painter: _PaymentRing(
+                    values: payments.map((item) => item.value).toList(),
+                    colors: colors,
+                    progress: progress,
+                  ),
+                ),
           ),
           SizedBox(
             width: 104,
@@ -396,10 +436,11 @@ class _PaymentRing extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final stroke = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 17
-      ..strokeCap = StrokeCap.butt;
+    final stroke =
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 17
+          ..strokeCap = StrokeCap.butt;
     final rect = Rect.fromLTWH(12, 12, size.width - 24, size.height - 24);
     stroke.color = const Color(0xFFE7F0FB);
     canvas.drawArc(rect, 0, math.pi * 2, false, stroke);
@@ -439,37 +480,47 @@ class OwnerBreakdownCard extends StatelessWidget {
   Widget build(BuildContext context) => _Panel(
     title: title,
     icon: icon,
-    child: values.isEmpty
-        ? Text('no_data'.tr)
-        : Column(
-            children: values.take(5).map((item) => Padding(
-              padding: const EdgeInsets.symmetric(vertical: 9),
-              child: Row(
-                children: <Widget>[
-                  const Icon(Icons.circle, size: 8, color: OwnerColors.royal),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      item.code.replaceAll('_', ' '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      valueBuilder(item),
-                      textAlign: TextAlign.end,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: OwnerColors.navy,
+    child:
+        values.isEmpty
+            ? Text('no_data'.tr)
+            : Column(
+              children: values
+                  .take(5)
+                  .map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      child: Row(
+                        children: <Widget>[
+                          const Icon(
+                            Icons.circle,
+                            size: 8,
+                            color: OwnerColors.royal,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              item.code.replaceAll('_', ' '),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: Text(
+                              valueBuilder(item),
+                              textAlign: TextAlign.end,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: OwnerColors.navy,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ),
-                ],
-              ),
-            )).toList(growable: false),
-          ),
+                  )
+                  .toList(growable: false),
+            ),
   );
 }
 
@@ -505,11 +556,7 @@ class OwnerInventorySummary extends StatelessWidget {
 }
 
 class _Panel extends StatelessWidget {
-  const _Panel({
-    required this.title,
-    required this.icon,
-    required this.child,
-  });
+  const _Panel({required this.title, required this.icon, required this.child});
 
   final String title;
   final IconData icon;
