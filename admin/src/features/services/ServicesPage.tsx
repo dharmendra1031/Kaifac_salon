@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
@@ -36,6 +37,7 @@ const initialFilters: ServiceFilters = {
 };
 
 export function ServicesPage() {
+  const navigate = useNavigate();
   const { session } = useAuth();
   const { t } = useLocale();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -282,15 +284,23 @@ export function ServicesPage() {
         ) : undefined
       }
       secondaryActions={
-        canManage ? (
+        <>
+          {canManage && (
+            <ActionButton
+              disabled={isBusy}
+              onClick={() => setCategoryEditor(null)}
+              variant="secondary"
+            >
+              {t('Add category')}
+            </ActionButton>
+          )}
           <ActionButton
-            disabled={isBusy}
-            onClick={() => setCategoryEditor(null)}
+            onClick={() => navigate('/branch-service-prices')}
             variant="secondary"
           >
-            {t('Add category')}
+            {t('Branch Service Prices')}
           </ActionButton>
-        ) : undefined
+        </>
       }
       subtitle={t(
         'Manage service categories, duration, bilingual names, pricing and branch availability.',
@@ -436,7 +446,7 @@ export function ServicesPage() {
               t('Service'),
               t('Category'),
               t('Duration'),
-              t('Price ({currency})', { currency: currencyCode }),
+              t('Base price ({currency})', { currency: currencyCode }),
               t('Status'),
               t('Actions'),
             ]}
