@@ -45,6 +45,9 @@ export interface ServiceListResponse {
   canViewAllBranches: boolean;
   canManageServiceMaster: boolean;
   items: SalonService[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
 }
 
 // Form/select values remain strings at the DOM boundary. Convert them explicitly
@@ -76,6 +79,8 @@ export interface ServiceFilters {
   categoryId: string;
   includeInactive: boolean;
   search: string;
+  page: number;
+  pageSize: number;
 }
 
 export const emptyCategoryDraft: ServiceCategoryDraft = {
