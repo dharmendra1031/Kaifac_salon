@@ -476,9 +476,8 @@ export function ServicesPage() {
               viewedBranchId
                 ? (isBranchView ? 'Your branch price ({currency})' : 'Branch price ({currency})')
                 : 'Base price ({currency})',
-              {
-              currency: currencyCode,
-            }),
+              { currency: currencyCode },
+            ),
             t('Status'),
             t('Actions'),
           ]}
