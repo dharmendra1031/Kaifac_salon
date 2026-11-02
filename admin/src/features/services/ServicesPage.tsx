@@ -28,13 +28,14 @@ import type {
 } from './serviceTypes';
 
 const maximumSearchLength = 100;
-const initialVisibleServiceCount = 20;
 
 const initialFilters: ServiceFilters = {
   branchId: '',
   categoryId: '',
   includeInactive: false,
   search: '',
+  page: 1,
+  pageSize: 20,
 };
 
 export function ServicesPage() {
@@ -46,7 +47,6 @@ export function ServicesPage() {
   const [filters, setFilters] = useState<ServiceFilters>(initialFilters);
   const [searchInput, setSearchInput] = useState('');
   const [showCategories, setShowCategories] = useState(false);
-  const [visibleServiceCount, setVisibleServiceCount] = useState(initialVisibleServiceCount);
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -100,7 +100,7 @@ export function ServicesPage() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setFilters((current) => ({ ...current, search: searchInput.trim() }));
+      setFilters((current) => ({ ...current, search: searchInput.trim(), page: 1 }));
     }, 300);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
@@ -110,7 +110,7 @@ export function ServicesPage() {
     const selectedCategory = categoriesById.get(Number(filters.categoryId));
     if (selectedCategory && !selectedCategory.isActive) {
       beginReload();
-      setFilters((current) => ({ ...current, categoryId: '' }));
+      setFilters((current) => ({ ...current, categoryId: '', page: 1 }));
     }
   }, [beginReload, categories.length, categoriesById, filters.categoryId, filters.includeInactive]);
 
@@ -129,16 +129,12 @@ export function ServicesPage() {
     setError(null);
     setCatalog(null);
 
-    Promise.all([
-      getServiceCategories(token, true),
-      getServices(token, filters),
-      getServices(token, { ...initialFilters, includeInactive: true }),
-    ])
-      .then(([categoryResult, serviceResult, allServiceResult]) => {
+    Promise.all([getServiceCategories(token, true), getServices(token, filters)])
+      .then(([categoryResult, serviceResult]) => {
         if (!isMounted || requestSequence.current !== requestId) return;
         setCategories(categoryResult);
         setCatalog(serviceResult);
-        setAllServices(allServiceResult.items);
+        setAllServices(serviceResult.items);
       })
       .catch((requestError: unknown) => {
         if (!isMounted || requestSequence.current !== requestId) return;
@@ -175,21 +171,18 @@ export function ServicesPage() {
   }
 
   function refresh() {
-    setVisibleServiceCount(initialVisibleServiceCount);
     beginReload();
     setRefreshKey((current) => current + 1);
   }
 
   function handleSearchInputChange(value: string) {
-    setVisibleServiceCount(initialVisibleServiceCount);
     beginReload();
     setSearchInput(value);
   }
 
   function changeFilters(change: Partial<ServiceFilters>) {
-    setVisibleServiceCount(initialVisibleServiceCount);
     beginReload();
-    setFilters((current) => ({ ...current, ...change }));
+    setFilters((current) => ({ ...current, ...change, page: 1 }));
   }
 
   function openServiceEditor(service: SalonService) {
@@ -262,7 +255,11 @@ export function ServicesPage() {
     }
   }
 
-  const serviceCount = catalog?.items.length ?? 0;
+  const serviceCount = catalog?.totalCount ?? 0;
+  const pageCount = Math.max(1, Math.ceil(serviceCount / filters.pageSize));
+  const currentPage = catalog?.page ?? filters.page;
+  const firstRecord = serviceCount ? (currentPage - 1) * filters.pageSize + 1 : 0;
+  const lastRecord = Math.min(currentPage * filters.pageSize, serviceCount);
   const currencyCode = catalog?.currencyCode ?? 'KWD';
   const currencySymbol = catalog?.currencySymbol ?? 'د.ك';
   const currencyDecimalDigits = catalog?.currencyDecimalDigits ?? 3;
@@ -271,6 +268,9 @@ export function ServicesPage() {
   const isBranchView = catalog?.canViewAllBranches === false;
   const canEditCurrentBranchPrice = canManage && !canManageMaster && branch?.canManage === true;
   const branchNamesById = new Map(serviceBranches.map((branch) => [branch.id, branch.name]));
+  const viewedBranchId = filters.branchId
+    ? Number(filters.branchId)
+    : isBranchView ? branch?.id : undefined;
 
   return (
     <AdminPage
@@ -455,7 +455,7 @@ export function ServicesPage() {
       ) : (
         <IndexTable
           ariaLabel={t('Salon services')}
-          columns="minmax(170px, 1.35fr) minmax(125px, 1fr) 68px 102px 72px minmax(126px, auto)"
+          columns="minmax(200px, 1.8fr) minmax(140px, 1fr) 90px minmax(140px, auto)"
           empty={
             <div>
               <Icon name="services" size={30} />
@@ -465,20 +465,18 @@ export function ServicesPage() {
           }
           headers={[
             t('Service'),
-            t('Category'),
-            t('Duration'),
-            t(isBranchView ? 'Your branch price ({currency})' : 'Base price ({currency})', {
+            t(viewedBranchId ? 'Branch price ({currency})' : 'Base price ({currency})', {
               currency: currencyCode,
             }),
             t('Status'),
             t('Actions'),
           ]}
         >
-          {catalog?.items.slice(0, visibleServiceCount).map((service) => (
+          {catalog?.items.map((service) => (
             <IndexRow className={!service.isActive ? 'is-muted' : ''} key={service.id}>
               <IndexCell>
                 <strong>{service.nameEnglish}</strong>
-                <small>{service.code}</small>
+                <small>{service.categoryNameEnglish} · {service.durationMinutes} {t('min')} · {service.code}</small>
                 <small>
                   {service.branchIds
                     .map((branchId) => branchNamesById.get(branchId))
@@ -486,16 +484,10 @@ export function ServicesPage() {
                     .join(', ') || t('No active branch')}
                 </small>
               </IndexCell>
-              <IndexCell>
-                <strong>{service.categoryNameEnglish}</strong>
-              </IndexCell>
-              <IndexCell>
-                {service.durationMinutes} {t('min')}
-              </IndexCell>
               <IndexCell className="is-numeric">
                 {formatPrice(
-                  isBranchView
-                    ? service.branchPrices?.find((price) => price.branchId === branch?.id)?.price ?? service.price
+                  viewedBranchId
+                    ? service.branchPrices?.find((price) => price.branchId === viewedBranchId)?.price ?? service.price
                     : service.price,
                   currencySymbol,
                   currencyDecimalDigits,
@@ -540,15 +532,46 @@ export function ServicesPage() {
           ))}
         </IndexTable>
       )}
-      {!showCategories && !isLoading && catalog && catalog.items.length > visibleServiceCount && (
-        <div className="services-load-more">
-          <ActionButton
-            onClick={() => setVisibleServiceCount((count) => count + initialVisibleServiceCount)}
-            type="button"
-            variant="secondary"
-          >
-            {t('Show more services')}
-          </ActionButton>
+      {!showCategories && !isLoading && catalog && (
+        <div className="services-pagination" aria-label={t('Service pages')}>
+          <span>
+            {t('Showing {start}-{end} of {total}', {
+              start: firstRecord, end: lastRecord, total: serviceCount,
+            })}
+          </span>
+          <label>
+            {t('Rows per page')}
+            <SelectInput
+              aria-label={t('Rows per page')}
+              value={filters.pageSize}
+              onChange={(event) => setFilters((current) => ({
+                ...current, page: 1, pageSize: Number(event.target.value),
+              }))}
+            >
+              {[10, 20, 50, 100].map((size) => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </SelectInput>
+          </label>
+          <div className="services-pagination__controls">
+            <ActionButton
+              disabled={currentPage <= 1}
+              type="button"
+              variant="secondary"
+              onClick={() => setFilters((current) => ({ ...current, page: current.page - 1 }))}
+            >
+              {t('Previous')}
+            </ActionButton>
+            <span>{t('Page {page} of {pages}', { page: currentPage, pages: pageCount })}</span>
+            <ActionButton
+              disabled={currentPage >= pageCount}
+              type="button"
+              variant="secondary"
+              onClick={() => setFilters((current) => ({ ...current, page: current.page + 1 }))}
+            >
+              {t('Next')}
+            </ActionButton>
+          </div>
         </div>
       )}
 
