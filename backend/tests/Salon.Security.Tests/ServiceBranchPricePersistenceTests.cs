@@ -194,7 +194,7 @@ public sealed class ServiceBranchPricePersistenceTests
             Assert.Equal(2, remaining.Items.Count);
             Assert.Empty(firstTen.Items.Select(item => item.Id)
                 .Intersect(remaining.Items.Select(item => item.Id)));
-            Assert.All(remaining.Items, item => Assert.Equal([branchA.Id], item.BranchIds));
+            Assert.All(remaining.Items, item => Assert.Equal(new[] { branchA.Id }, item.BranchIds));
         }
         finally
         {
