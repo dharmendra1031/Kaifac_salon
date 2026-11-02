@@ -143,6 +143,23 @@ public sealed class ServiceBranchPricePersistenceTests
             Assert.False(visible.CanViewAllBranches);
             Assert.False(visible.CanManageServiceMaster);
             Assert.Equal(new[] { branchA.Id }, Assert.Single(visible.Items).BranchIds);
+            Assert.Equal(1, visible.TotalCount);
+            Assert.Equal(1, visible.Page);
+            Assert.Equal(20, visible.PageSize);
+
+            var secondPage = await branchManager.GetServicesAsync(null, null, false, null, 2, 10);
+            Assert.Equal(1, secondPage.TotalCount);
+            Assert.Equal(2, secondPage.Page);
+            Assert.Equal(10, secondPage.PageSize);
+            Assert.Empty(secondPage.Items);
+
+            var searched = await branchManager.GetServicesAsync(
+                branchA.Id, category.Id, false, "Haircut", 1, 10);
+            Assert.Equal(1, searched.TotalCount);
+            Assert.Single(searched.Items);
+            await Assert.ThrowsAsync<ServiceManagementNotFoundException>(() =>
+                branchManager.GetServicesAsync(branchB.Id, null, false, null, 1, 10));
+
 
             await Assert.ThrowsAsync<ServiceManagementNotFoundException>(() =>
                 branchManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
