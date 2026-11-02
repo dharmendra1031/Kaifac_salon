@@ -113,7 +113,7 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
                       children: <Widget>[
                         SizedBox(
                           width: 260,
-                          child: DropdownButtonFormField<String>(
+                          child: DropdownButtonFormField<int>(
                             key: ValueKey(currentSession.user.currentBranchId),
                             isExpanded: true,
                             initialValue: currentSession.user.currentBranchId,
