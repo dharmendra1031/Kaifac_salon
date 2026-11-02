@@ -1,12 +1,18 @@
 import type { PosSaleDraft } from '../../core/types';
 import type { HeldCheckoutContext } from '../../shared/types/heldCheckout';
-import { posItemKey } from '../../shared/utils/itemTypes';
+import { posItemKey } from '../../shared/utils/itemTypes.ts';
 
 export interface LegacyHeldBill {
   id: string;
   label: string;
   draft: PosSaleDraft;
   context: HeldCheckoutContext | null;
+}
+
+export interface InvalidLegacyHeldBill {
+  id: string;
+  label: string;
+  reason: string;
 }
 
 function storageKey(salonId: number, branchId: number): string {
@@ -54,23 +60,54 @@ export function readLegacyHeldBills(salonId: number, branchId: number): LegacyHe
   }
 }
 
+export function readInvalidLegacyHeldBills(
+  salonId: number,
+  branchId: number,
+): InvalidLegacyHeldBill[] {
+  try {
+    const raw = window.localStorage.getItem(storageKey(salonId, branchId));
+    if (!raw) return [];
+    const value = JSON.parse(raw) as unknown;
+    if (!Array.isArray(value)) return [];
+    return value.flatMap((candidate) => {
+      if (!candidate || typeof candidate !== 'object') return [];
+      const bill = candidate as Record<string, unknown>;
+      if (bill.branchId !== branchId || typeof bill.id !== 'string') return [];
+      if (typeof bill.label === 'string' && isPosSaleDraft(bill.draft, branchId)) return [];
+      return [
+        {
+          id: bill.id,
+          label: typeof bill.label === 'string' ? bill.label : 'Older held bill',
+          reason: 'This older bill has invalid checkout data and cannot be moved to the server.',
+        },
+      ];
+    });
+  } catch {
+    return [];
+  }
+}
+
 /** Remove only the server-confirmed legacy record; untouched records keep their original JSON. */
-export function removeLegacyHeldBill(salonId: number, branchId: number, legacyId: string): void {
+export function removeLegacyHeldBill(salonId: number, branchId: number, legacyId: string): boolean {
   try {
     const key = storageKey(salonId, branchId);
     const raw = window.localStorage.getItem(key);
-    if (!raw) return;
+    if (!raw) return false;
     const value = JSON.parse(raw) as unknown;
-    if (!Array.isArray(value)) return;
+    if (!Array.isArray(value)) return false;
 
     const remaining = value.filter((candidate) => {
       if (!candidate || typeof candidate !== 'object') return true;
-      return (candidate as { id?: unknown }).id !== legacyId;
+      const bill = candidate as { id?: unknown; branchId?: unknown };
+      return bill.id !== legacyId || bill.branchId !== branchId;
     });
+    if (remaining.length === value.length) return false;
     if (remaining.length === 0) window.localStorage.removeItem(key);
     else window.localStorage.setItem(key, JSON.stringify(remaining));
+    return true;
   } catch {
     // Server create is idempotent, so failed local cleanup is safe to retry next launch.
+    return false;
   }
 }
 

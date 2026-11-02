@@ -159,3 +159,23 @@ test('held bills identify service staff, including missing assignments and dupli
   await expect(page.getByRole('dialog', { name: 'POS tools' }).getByRole('alert')).toHaveText('The held bill is not compatible with this POS checkout.');
   await expect(page.locator('.modern-cart-lines')).not.toContainText('Haircut');
 });
+
+test('invalid older held bill can be discarded only from its own branch storage', async ({ page }) => {
+  await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] });
+  await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
+  await page.addInitScript(() => {
+    localStorage.setItem('SALON:pos:held-bills:1:1', JSON.stringify([
+      { id: 'invalid-old', branchId: 1, label: 'Old customer', draft: { branchId: 1, lines: [] } },
+      { id: 'other-branch', branchId: 2, label: 'Other branch', draft: { branchId: 2, lines: [] } },
+    ]));
+  });
+  await page.goto(posBase);
+  await page.locator('.held-customers-bar__heading button').click();
+  const recovery = page.locator('[aria-label="Older bills needing attention"]');
+  await expect(recovery).toContainText('Old customer');
+  page.once('dialog', (dialog) => dialog.accept());
+  await recovery.getByRole('button', { name: 'Discard from this browser' }).click();
+  await expect(recovery).not.toBeVisible();
+  const remaining = await page.evaluate(() => JSON.parse(localStorage.getItem('SALON:pos:held-bills:1:1')));
+  expect(remaining.map((item) => item.id)).toEqual(['other-branch']);
+});

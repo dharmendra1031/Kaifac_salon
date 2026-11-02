@@ -11,6 +11,40 @@ internal sealed partial class PosManagementService
 {
     private const string HeldBillCreateIdempotencyScope = "POS_HELD_BILL_CREATE";
 
+    public async Task<int> DiscardActiveBranchHeldBillsAsync(long branchId, CancellationToken cancellationToken = default)
+    {
+        var (scope, access) = await GetAccessAsync(cancellationToken);
+        if (scope.CurrentBranchId != branchId)
+            throw new PosNotFoundException("The selected branch is not the active POS branch.");
+        PosAccessService.EnsureVoidable(access, branchId);
+        PosAccessService.EnsureSaleCreatable(access, branchId);
+
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            var activeBills = await _dbContext.Set<PosHeldBill>()
+                .Where(item => item.SalonId == scope.SalonId &&
+                               item.BranchId == branchId &&
+                               item.Status == PosHeldBillStatuses.Active)
+                .ToArrayAsync(cancellationToken);
+
+            foreach (var bill in activeBills)
+            {
+                bill.Status = PosHeldBillStatuses.Discarded;
+                bill.DiscardedAtUtc = DateTime.UtcNow;
+                bill.DiscardedByUserId = scope.UserId;
+                bill.UpdatedByUserId = scope.UserId;
+                AddHeldBillAudit("POS_HELD_BILL_DISCARDED", bill, scope);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return activeBills.Length;
+        });
+    }
+
     public async Task<IReadOnlyCollection<PosHeldBillSummaryResult>> GetHeldBillsAsync(
         long branchId,
         CancellationToken cancellationToken = default)

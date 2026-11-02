@@ -95,3 +95,11 @@ export async function saveTempInvoice(
     accessToken,
   );
 }
+
+export function deleteTempInvoice(accessToken: string, branchId: number, posNo: number) {
+  return apiRequest<void>(
+    `/api/pos/temp-invoice-lines?branchId=${encodeURIComponent(branchId)}&posNo=${encodeURIComponent(posNo)}`,
+    { method: 'DELETE' },
+    accessToken,
+  );
+}

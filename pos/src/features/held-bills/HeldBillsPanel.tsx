@@ -3,31 +3,40 @@ import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { HeldBill } from './useHeldBills';
 import { servicePreviewText } from './heldBillPreview';
+import type { InvalidLegacyHeldBill } from './legacyHeldBills';
 
 export function HeldBillsPanel({
   activeDraft,
   copy,
   heldBills,
+  invalidLegacyBills,
   holdLabel,
   isLoading,
   isSaving,
   locale,
   onDelete,
+  onDiscardInvalidLegacy,
   onHold,
   onHoldLabelChange,
   onRestore,
+  onResetActiveBranch,
+  canResetActiveBranch,
 }: {
   activeDraft: PosSaleDraft | null;
   copy: PosOperationsCopy;
   heldBills: HeldBill[];
+  invalidLegacyBills: InvalidLegacyHeldBill[];
   holdLabel: string;
   isLoading: boolean;
   isSaving: boolean;
   locale: PosLocale;
   onDelete: (bill: HeldBill) => Promise<void>;
+  onDiscardInvalidLegacy: (bill: InvalidLegacyHeldBill) => void;
   onHold: () => Promise<boolean>;
   onHoldLabelChange: (value: string) => void;
   onRestore: (bill: HeldBill) => Promise<boolean>;
+  onResetActiveBranch: () => Promise<void>;
+  canResetActiveBranch: boolean;
 }) {
   return (
     <section className="held-bills-panel pos-tool-panel" aria-busy={isLoading || isSaving}>
@@ -112,6 +121,35 @@ export function HeldBillsPanel({
           ))
         )}
       </div>
+      {invalidLegacyBills.length > 0 && (
+        <div className="held-bill-list" aria-label="Older bills needing attention">
+          {invalidLegacyBills.map((bill) => (
+            <article className="held-bill-card" key={bill.id}>
+              <div>
+                <strong>{bill.label}</strong>
+                <small>{bill.reason}</small>
+              </div>
+              <button
+                className="button-secondary"
+                disabled={isSaving}
+                type="button"
+                onClick={() => onDiscardInvalidLegacy(bill)}
+              >
+                Discard from this browser
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+      {canResetActiveBranch && (
+        <div className="hold-current-card">
+          <strong>Reset active branch POS</strong>
+          <small>Discard this branch's held bills and current checkout, clear its browser data, and refresh POS.</small>
+          <button className="button-secondary" disabled={isLoading || isSaving} onClick={() => void onResetActiveBranch()} type="button">
+            Reset active branch
+          </button>
+        </div>
+      )}
     </section>
   );
 }

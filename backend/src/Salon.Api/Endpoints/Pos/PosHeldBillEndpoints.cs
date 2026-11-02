@@ -12,6 +12,12 @@ public static class PosHeldBillEndpoints
 
         heldBills.MapGet("/", GetHeldBillsAsync)
             .RequireAuthorization(policy => policy.RequireClaim("permission", PosPermissionCodes.View));
+        heldBills.MapDelete("/active-branch", DiscardActiveBranchHeldBillsAsync)
+            .RequireAuthorization(policy =>
+            {
+                policy.RequireClaim("permission", PosPermissionCodes.View);
+                policy.RequireClaim("permission", PosPermissionCodes.Void);
+            });
         heldBills.MapPost("/", CreateHeldBillAsync)
             .RequireAuthorization(policy =>
             {
@@ -52,6 +58,20 @@ public static class PosHeldBillEndpoints
             });
 
         return Results.Ok(await service.GetHeldBillsAsync(branchId.Value, token));
+    }
+
+    private static async Task<IResult> DiscardActiveBranchHeldBillsAsync(
+        long? branchId, IPosManagementService service, CancellationToken token)
+    {
+        if (branchId is null || branchId <= 0)
+            return Results.ValidationProblem(new Dictionary<string, string[]>
+            {
+                ["branchId"] = ["A valid active branch is required."]
+            });
+        return Results.Ok(new
+        {
+            discardedCount = await service.DiscardActiveBranchHeldBillsAsync(branchId.Value, token)
+        });
     }
 
     private static async Task<IResult> CreateHeldBillAsync(
