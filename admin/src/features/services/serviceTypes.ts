@@ -43,6 +43,7 @@ export interface ServiceListResponse {
   currencyDecimalDigits: number;
   branches: ServiceBranchOption[];
   canViewAllBranches: boolean;
+  canManageServiceMaster: boolean;
   items: SalonService[];
 }
 
