@@ -39,7 +39,50 @@ export function BranchServicePriceEditor({
     const value = Number(price);
     if (custom && (!price.trim() || !Number.isFinite(value) ||
       value < 0 || value > 999999999999999 ||
-      !new RegExp(`^\\d+(?:\\.\\d{1,${decimalDigits}})?$`).test(price.trim()))) {
+      !(decimalDigits === 0
+        ? /^\\d+$/.test(price.trim())
+        : new RegExp(`^\\d+(?:\\.\\d{1,${decimalDigits}})?import { useState, type FormEvent } from 'react';
+import { useLocale } from '../../app/LocaleProvider';
+import { ApiError } from '../../core/apiClient';
+import { ActionButton, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
+import { updateCurrentBranchServicePrice } from './servicesApi';
+import type { SalonService, ServiceBranchOption } from './serviceTypes';
+
+interface BranchServicePriceEditorProps {
+  token: string;
+  service: SalonService;
+  branch: ServiceBranchOption;
+  currencyCode: string;
+  decimalDigits: number;
+  onClose: () => void;
+  onSaved: () => void;
+}
+
+export function BranchServicePriceEditor({
+  token, service, branch, currencyCode, decimalDigits, onClose, onSaved,
+}: BranchServicePriceEditorProps) {
+  const { t } = useLocale();
+  const existing = service.branchPrices.find((item) => item.branchId === branch.id);
+  const [custom, setCustom] = useState(existing !== undefined);
+  const [price, setPrice] = useState(String(existing?.price ?? service.price));
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const isDirty = custom !== (existing !== undefined) ||
+    (custom && Number(price) !== (existing?.price ?? service.price));
+
+  function close() {
+    if (saving) return;
+    if (isDirty && !window.confirm(t('Discard unsaved changes?'))) return;
+    onClose();
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+    const value = Number(price);
+    if (custom && (!price.trim() || !Number.isFinite(value) ||
+      value < 0 || value > 999999999999999 ||
+).test(price.trim())))) {
       setError(t('Enter a valid price.'));
       return;
     }
