@@ -335,8 +335,10 @@ export function ServicesPage() {
           value={searchInput}
         />
 
-        <SelectInput
-          aria-label={t('Filter by branch')}
+        <label className="services-branch-filter">
+          {t('Viewing branch')}
+          <SelectInput
+            aria-label={t('Viewing branch')}
           disabled={
             isMutating ||
             serviceBranches.length === 0
@@ -369,6 +371,7 @@ export function ServicesPage() {
             </option>
           ))}
         </SelectInput>
+        </label>
         <SelectInput
           aria-label={t('Filter by category')}
           disabled={isMutating}
