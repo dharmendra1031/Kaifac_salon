@@ -18,6 +18,12 @@
   margin-bottom: 12px;
 }
 
+.services-page .services-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 12px;
+}
+
 .services-page .service-category-table :is(.admin-index__header, .admin-index__row) {
   min-width: max(100%, 540px);
 }
