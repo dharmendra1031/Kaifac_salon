@@ -5,6 +5,18 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Services UI clarity feedback — 2026-11-02
+
+The Services UI is still **PARTIAL**, not user-tested or a 10/10 experience. The screen still exposes a six-column table (Service, Category, Duration, Base/Current Branch Price, Status, Actions). The full salon Service Form remains a long multi-field editor, and service assignment, global base price and branch overrides occupy one flow. Progressive display (20 rows) is not server-side pagination.
+
+**Immediate targeted clarity fix committed:** the `Manage categories` button and master-management instructions now appear only to salon-level service managers. Branch-price managers see a clear scope-specific description; read-only users get a view-only description. Both strings have Hindi/Arabic translations. No role/price calculations or permissions changed with this UI-only update.
+
+**Next UX task (NOT BUILT):**
+1. A scan-friendly, condensed service list with a single explicit price scope and clear primary action; keep base price and branch override distinct for salon owners.
+2. Split the salon editor into clearly labelled groups: Basic details, Branch availability, Branch prices; do not silently apply changes across branches.
+3. Manager-specific single-branch price editing stays separate and never exposes a salon-wide master price action.
+4. Test 1280×853 Windows touch, keyboard accessibility, Arabic RTL and representative catalogs using real screen captures before claiming success.
+
 ## Restricted Branch Manager pricing — 2026-11-02
 
 **Requirement:** A Branch Manager must view only services assigned to the current authorized branch and edit only that branch's effective service price. The manager may not modify base price, service master, categories, global availability, or prices in other branches.
