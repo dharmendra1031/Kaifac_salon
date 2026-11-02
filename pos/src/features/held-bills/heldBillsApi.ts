@@ -92,11 +92,3 @@ export function discardHeldBill(accessToken: string, id: number, versionNumber: 
     accessToken,
   );
 }
-
-export function discardActiveBranchHeldBills(accessToken: string, branchId: number) {
-  return apiRequest<{ discardedCount: number }>(
-    `/api/pos/held-bills/active-branch?branchId=${encodeURIComponent(branchId)}`,
-    { method: 'DELETE' },
-    accessToken,
-  );
-}

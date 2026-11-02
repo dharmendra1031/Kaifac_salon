@@ -19,8 +19,6 @@ export function HeldBillsPanel({
   onHold,
   onHoldLabelChange,
   onRestore,
-  onResetActiveBranch,
-  canResetActiveBranch,
 }: {
   activeDraft: PosSaleDraft | null;
   copy: PosOperationsCopy;
@@ -35,8 +33,6 @@ export function HeldBillsPanel({
   onHold: () => Promise<boolean>;
   onHoldLabelChange: (value: string) => void;
   onRestore: (bill: HeldBill) => Promise<boolean>;
-  onResetActiveBranch: () => Promise<void>;
-  canResetActiveBranch: boolean;
 }) {
   return (
     <section className="held-bills-panel pos-tool-panel" aria-busy={isLoading || isSaving}>
@@ -139,15 +135,6 @@ export function HeldBillsPanel({
               </button>
             </article>
           ))}
-        </div>
-      )}
-      {canResetActiveBranch && (
-        <div className="hold-current-card">
-          <strong>Reset active branch POS</strong>
-          <small>Discard this branch's held bills and current checkout, clear its browser data, and refresh POS.</small>
-          <button className="button-secondary" disabled={isLoading || isSaving} onClick={() => void onResetActiveBranch()} type="button">
-            Reset active branch
-          </button>
         </div>
       )}
     </section>

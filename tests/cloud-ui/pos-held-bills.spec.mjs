@@ -179,3 +179,43 @@ test('invalid older held bill can be discarded only from its own branch storage'
   const remaining = await page.evaluate(() => JSON.parse(localStorage.getItem('SALON:pos:held-bills:1:1')));
   expect(remaining.map((item) => item.id)).toEqual(['other-branch']);
 });
+
+test('an old schema hold can be discarded after a stale version is refreshed', async ({ page }) => {
+  await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] });
+  await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
+  let version = 1;
+  let active = true;
+  let discardAttempts = 0;
+  await page.route('**/api/pos/held-bills**', async (route) => {
+    const url = new URL(route.request().url());
+    const summary = { id: 7, branchId: 1, label: 'Old hold', itemCount: 1,
+      guestName: null, guestMobile: null, createdAtUtc: '2026-10-12T09:00:00Z', versionNumber: version };
+    if (route.request().method() === 'GET') {
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(active ? [summary] : []) });
+    } else if (url.pathname.endsWith('/restore')) {
+      await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'This held bill uses an unsupported checkout schema.' }) });
+    } else if (route.request().method() === 'DELETE') {
+      discardAttempts++;
+      if (Number(url.searchParams.get('versionNumber')) !== version) {
+        await route.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ detail: 'The held bill changed.' }) });
+      } else {
+        active = false;
+        await route.fulfill({ status: 204 });
+      }
+    }
+  });
+  await page.goto(posBase);
+  await page.locator('.held-customers-bar__heading button').click();
+  const panel = page.locator('.held-bills-panel');
+  await expect(panel).toContainText('Old hold');
+  await panel.getByRole('button', { name: 'Restore' }).click();
+  await expect(page.getByRole('dialog', { name: 'POS tools' }).getByRole('alert')).toContainText('unsupported checkout schema');
+  version = 2;
+  page.once('dialog', (dialog) => dialog.accept());
+  await panel.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.getByRole('dialog', { name: 'POS tools' }).getByRole('alert')).toContainText('held bill changed');
+  page.once('dialog', (dialog) => dialog.accept());
+  await panel.getByRole('button', { name: 'Delete' }).click();
+  await expect(panel).not.toContainText('Old hold');
+  expect(discardAttempts).toBe(2);
+});

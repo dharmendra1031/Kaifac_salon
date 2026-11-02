@@ -53,8 +53,6 @@ public sealed record PosHeldBillResult(
 
 public partial interface IPosManagementService
 {
-    Task<int> DiscardActiveBranchHeldBillsAsync(long branchId, CancellationToken cancellationToken = default);
-
     Task<IReadOnlyCollection<PosHeldBillSummaryResult>> GetHeldBillsAsync(
         long branchId,
         CancellationToken cancellationToken = default);

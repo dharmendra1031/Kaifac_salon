@@ -279,8 +279,6 @@ export function PosTools({
                   onDelete={heldBills.deleteHeldBill}
                   invalidLegacyBills={heldBills.invalidLegacyBills}
                   onDiscardInvalidLegacy={heldBills.discardInvalidLegacyBill}
-                  onResetActiveBranch={heldBills.resetActiveBranch}
-                  canResetActiveBranch={heldBills.canResetActiveBranch}
                   onHold={async () => {
                     const held = await heldBills.holdCurrentBill();
                     if (held) setIsOpen(false);

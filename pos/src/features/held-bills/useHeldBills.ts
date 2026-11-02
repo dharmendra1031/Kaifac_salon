@@ -7,11 +7,9 @@ import { errorMessage } from '../../shared/utils/errors';
 import { createKey } from '../../shared/utils/keys';
 import { hasCheckoutDraftData } from '../checkout/checkoutDerivedState';
 import { usePosSale } from '../sale/PosSaleProvider';
-import { deleteTempInvoice } from '../sale/tempInvoiceApi';
 import {
   createHeldBill,
   discardHeldBill,
-  discardActiveBranchHeldBills,
   loadHeldBills,
   restoreHeldBill,
   updateHeldBill,
@@ -25,7 +23,6 @@ import {
   removeLegacyHeldBill,
   type InvalidLegacyHeldBill,
 } from './legacyHeldBills';
-import { resetActiveBranchStorage } from './resetActiveBranchStorage';
 
 export type HeldBill = HeldBillSummary;
 
@@ -286,26 +283,6 @@ export function useHeldBills(
     setError(null);
   }
 
-  async function resetActiveBranch() {
-    if (isSaving || isLoading) return;
-    if (!window.confirm('Delete all held bills and the current checkout for this active branch, clear its POS browser data, then refresh? This cannot be undone.')) return;
-    const posNo = session.user.branches.find((branch) => branch.branchId === branchId)?.posNo ?? 1;
-    setIsSaving(true);
-    setError(null);
-    try {
-      await discardActiveBranchHeldBills(session.accessToken, branchId);
-      await sale.persistNow();
-      await deleteTempInvoice(session.accessToken, branchId, posNo);
-      resetActiveBranchStorage(session.user.salonId, session.user.userId, branchId, posNo);
-      window.location.reload();
-    } catch (caught: unknown) {
-      setError(errorMessage(caught, 'Could not finish resetting this branch. Refresh and retry.'));
-      void refreshHeldBills(false, true);
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
   return {
     activeDraft: sale.draft,
     deleteHeldBill,
@@ -320,8 +297,6 @@ export function useHeldBills(
     notice,
     restoreHeldBill: restoreHeldBillToCheckout,
     refreshHeldBills,
-    resetActiveBranch,
-    canResetActiveBranch: session.user.permissions.includes('pos.void') && session.user.permissions.includes('pos.create_sale'),
     setHoldLabel,
   };
 }
