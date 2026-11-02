@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
 import { ActionButton, Field, Icon, InlineAlert, TextInput } from '../../shared/ui';
@@ -24,18 +24,28 @@ export function BranchServicePriceEditor({
   const [price, setPrice] = useState(String(existing?.price ?? service.price));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const submitLock = useRef(false);
   const isDirty = custom !== (existing !== undefined) ||
     (custom && Number(price) !== (existing?.price ?? service.price));
 
-  function close() {
+  const close = useCallback(() => {
     if (saving) return;
     if (isDirty && !window.confirm(t('Discard unsaved changes?'))) return;
     onClose();
-  }
+  }, [isDirty, onClose, saving, t]);
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') close();
+    }
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [close]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving) return;
+    if (submitLock.current) return;
     const value = Number(price);
     const validPrecision = decimalDigits === 0
       ? /^[0-9]+$/.test(price.trim())
@@ -47,6 +57,7 @@ export function BranchServicePriceEditor({
     }
 
     setError('');
+    submitLock.current = true;
     setSaving(true);
     try {
       await updateCurrentBranchServicePrice(
@@ -57,6 +68,7 @@ export function BranchServicePriceEditor({
       setError(requestError instanceof ApiError
         ? requestError.message : t('Unable to save service'));
     } finally {
+      submitLock.current = false;
       setSaving(false);
     }
   }
