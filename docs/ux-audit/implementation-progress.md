@@ -5,6 +5,15 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Operating vs Viewing Branch — clarity update
+
+- **AdminShell:** The persistent context bar now says `Working in: [branch name] · [branch code]` instead of an unexplained `Active branch`.
+- **Dashboard and Reports:** Their branch selectors are labelled `Viewing branch`, distinguishing read-only filter context from the authenticated operating branch.
+- **Services:** The branch filter has a visible `Viewing branch` label. For non-global readers, its default selection now reflects `session.user.currentBranchId` when `filters.branchId` is empty; this matches the backend's effective-current-branch fallback. Removed the dead commented-out `Current branch` option.
+- **Translations:** Added `Working in` and `Viewing branch` entries in Hindi and Arabic alongside existing English source strings.
+- **Do not infer:** These are committed minimal UI changes. Browser/RTL/layout checks, backend build and actual cross-branch interaction testing still need to run.
+- **Regression to verify:** Single-branch and restricted multi-branch manager, global owner with All Branches, 105→109 switch, explicit viewing 109 while working in 105, old filter clearing, and Services search/category filters after scope change.
+
 ## Verification hardening — audit branch only
 
 - **CI coverage:** `.github/workflows/project-ci.yml` now runs `npm run test:unit` for both Admin and POS after their normal `npm run check`. Previously, the Admin's new branch-price unit tests were not executed by Project CI.
