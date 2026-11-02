@@ -56,6 +56,30 @@
   margin: 0;
 }
 
+.service-form-advanced {
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.service-form-advanced summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.service-form-advanced[open] {
+  display: grid;
+  gap: 14px;
+}
+
+.service-form-note {
+  align-self: center;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-text-subdued);
+}
+
+
 .services-page .service-category-table :is(.admin-index__header, .admin-index__row) {
   min-width: max(100%, 540px);
 }
