@@ -44,7 +44,9 @@ class OwnerDashboardController extends GetxController {
       }
       errorMessage.value = failure.message.tr;
     } catch (_) {
-      if (requestVersion == _requestVersion) errorMessage.value = 'request_failed'.tr;
+      if (requestVersion == _requestVersion) {
+        errorMessage.value = 'request_failed'.tr;
+      }
     } finally {
       if (requestVersion == _requestVersion) isLoading.value = false;
     }
