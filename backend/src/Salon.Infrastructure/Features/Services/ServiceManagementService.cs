@@ -688,6 +688,65 @@ public sealed class ServiceManagementService(
         return MapService(service, null, updatedDates);
     }
 
+    public async Task<SalonServiceResult> UpdateCurrentBranchPriceAsync(
+        UpdateCurrentBranchServicePriceCommand command,
+        CancellationToken cancellationToken = default)
+    {
+        if (command.VersionNumber < 1)
+            throw new ServiceManagementValidationException(
+                new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                {
+                    ["versionNumber"] = ["A valid record version is required."]
+                });
+
+        var scope = GetScope();
+        if (scope.BranchId is not long branchId)
+            throw new ServiceManagementNotFoundException("Current branch was not found.");
+
+        var access = await GetBranchAccessAsync(scope, cancellationToken);
+        if (!access.ReadableBranchIds.Contains(branchId) ||
+            !access.ManageableBranchIds.Contains(branchId))
+            throw new ServiceManagementNotFoundException("Branch was not found or cannot be managed.");
+
+        if (command.Price is decimal price)
+            await ValidatePricePrecisionAsync(scope.SalonId, price, cancellationToken);
+
+        var service = await GetServiceEntityAsync(scope.SalonId, command.ServiceId, cancellationToken);
+        if (!service.IsActive || !service.Category.IsActive ||
+            !service.BranchAvailability.Any(item =>
+                item.BranchId == branchId && item.IsActive && item.DeletedAtUtc == null))
+            throw new ServiceManagementNotFoundException("Service is not active in your branch.");
+
+        EnsureVersion(service.VersionNumber, command.VersionNumber);
+        var dates = await GetBranchDatesAsync(scope.SalonId, [branchId], cancellationToken);
+        var today = dates[branchId];
+        var previous = service.BranchPriceOverrides
+            .Where(item => item.BranchId == branchId && item.IsActive &&
+                item.DeletedAtUtc == null && item.EffectiveFrom <= today &&
+                (!item.EffectiveTo.HasValue || item.EffectiveTo.Value >= today))
+            .Select(item => (decimal?)item.Price)
+            .FirstOrDefault();
+
+        IReadOnlyCollection<ServiceBranchPrice> requested = command.Price is decimal customPrice
+            ? [new ServiceBranchPrice(branchId, customPrice)]
+            : [];
+        ApplyBranchPrices(service, requested, dates, scope.UserId);
+
+        SetOriginalVersion(service, command.VersionNumber);
+        _dbContext.Entry(service).Property(item => item.UpdatedAtUtc).IsModified = true;
+        service.UpdatedByUserId = scope.UserId;
+
+        AddAudit(
+            scope,
+            "BRANCH_SERVICE_PRICE_UPDATED",
+            nameof(SalonService),
+            service.Id,
+            new { BranchId = branchId, PreviousPrice = previous, RequestedPrice = command.Price });
+
+        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        return MapService(service, access.ReadableBranchIds, dates);
+    }
+
     public async Task<SalonServiceResult> ChangeServiceStatusAsync(
         ChangeSalonServiceStatusCommand command,
         CancellationToken cancellationToken = default)
