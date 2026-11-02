@@ -399,7 +399,8 @@ export function ServicesPage() {
           )}
           <IndexTable
             ariaLabel={t('Service categories')}
-            columns="minmax(150px, 1fr) 72px minmax(108px, auto)"
+            className="service-category-table"
+            columns="minmax(180px, 1fr) 100px minmax(140px, auto)"
             empty={t('No categories found')}
             headers={[t('Category'), t('Status'), t('Actions')]}
           >
@@ -438,7 +439,7 @@ export function ServicesPage() {
                 </IndexCell>
               </IndexRow>
             ))}
-        </IndexTable>
+          </IndexTable>
         </section>
       ) : isLoading ? (
         <div className="service-loading">
