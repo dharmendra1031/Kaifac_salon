@@ -1,0 +1,68 @@
+.pos-report-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.pos-report-switch button,
+.pos-day-closing > button {
+  min-height: 40px;
+  border: 1px solid var(--pos-border);
+  border-radius: 8px;
+  background: var(--pos-surface);
+  padding: 0 14px;
+  cursor: pointer;
+}
+
+.pos-report-switch button[aria-pressed='true'] {
+  border-color: var(--pos-brand);
+  background: var(--pos-brand-soft);
+  color: var(--pos-brand-strong);
+}
+
+.pos-day-closing {
+  min-width: 0;
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.pos-day-closing h3,
+.pos-day-closing p {
+  margin: 0;
+}
+
+.pos-day-closing > button {
+  justify-self: start;
+  background: var(--pos-brand);
+  color: white;
+}
+
+.pos-day-closing > button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.pos-day-closing__controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.75rem;
+}
+
+.pos-day-closing__controls label {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.pos-day-closing__controls input,
+.pos-day-closing__controls select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: 8px;
+  padding: 0 8px;
+  background: var(--pos-surface);
+}

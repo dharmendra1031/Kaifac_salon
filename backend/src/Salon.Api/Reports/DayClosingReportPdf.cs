@@ -1,5 +1,7 @@
 using System.Data;
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 using Microsoft.Reporting.NETCore;
 using Salon.Application.Features.Reports;
 
@@ -8,11 +10,14 @@ namespace Salon.Api.Reports;
 public static class DayClosingReportPdf
 {
     public static byte[] Render(DayClosingReportResult report, ReportBrandingData branding,
-        string? language = null)
+        string? language = null, string format = "a4")
     {
+        if (format is not ("a4" or "80mm"))
+            throw new ArgumentException("Choose A4 or 80mm format.", nameof(format));
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
+        var resourceName = format == "80mm" ? "DayClosing80mm.rdlc" : "DayClosing.rdlc";
         using var stream = typeof(DayClosingReportPdf).Assembly
-            .GetManifestResourceStream("Salon.Api.Reports.DayClosing.rdlc")
+            .GetManifestResourceStream($"Salon.Api.Reports.{resourceName}")
             ?? throw new InvalidOperationException("Day Closing RDLC template is missing.");
         using var localReport = new LocalReport();
         localReport.LoadReportDefinition(stream);
@@ -35,7 +40,36 @@ public static class DayClosingReportPdf
             new ReportParameter("OpeningCashLabel", Translate("Opening Cash", isArabic)),
             new ReportParameter("ReportLanguage", isArabic ? "ar" : "en")
         ]);
-        return localReport.Render("PDF");
+        if (format == "a4") return localReport.Render("PDF");
+
+        byte[] RenderAtHeight(decimal height)
+        {
+            var deviceInfo = $"<DeviceInfo><PageHeight>{height.ToString(CultureInfo.InvariantCulture)}cm</PageHeight></DeviceInfo>";
+            return localReport.Render("PDF", deviceInfo);
+        }
+        static int PageCount(byte[] pdf) =>
+            Regex.Matches(Encoding.Latin1.GetString(pdf), @"/Type\s*/Page\b").Count;
+
+        var pageHeight = 8m + rows.Rows.Count * 0.8m;
+        for (var attempt = 0; attempt < 20; attempt++)
+        {
+            var pageCount = PageCount(RenderAtHeight(pageHeight));
+            if (pageCount == 1)
+            {
+                var lower = 5m;
+                var upper = pageHeight;
+                for (var step = 0; step < 7; step++)
+                {
+                    var middle = (lower + upper) / 2m;
+                    if (PageCount(RenderAtHeight(middle)) == 1) upper = middle;
+                    else lower = middle;
+                }
+                return RenderAtHeight(upper + 0.3m);
+            }
+            if (pageCount < 1) throw new InvalidOperationException("The 80mm report page count could not be verified.");
+            pageHeight += 4m * pageCount;
+        }
+        throw new InvalidOperationException("The 80mm report could not fit on one page.");
     }
 
     private static DataTable CreateRows(DayClosingReportResult report, bool isArabic)

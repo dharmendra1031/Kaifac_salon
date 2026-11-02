@@ -5,7 +5,8 @@ namespace Salon.Infrastructure.Persistence.Seeding;
 
 public static class StarterRoleSynchronizer
 {
-    private static readonly string[] CashierPermissionCodes = ["pos.view", "pos.create_sale"];
+    private const string StarterDescription = "Safe starter role for branch POS billing. Refund, void and manual discount permissions are not included by default.";
+    private static readonly string[] CashierPermissionCodes = ["pos.view", "pos.create_sale", "pos.day_closing_report"];
 
     public static async Task<int> SynchronizeAsync(
         SalonDbContext dbContext,
@@ -55,7 +56,7 @@ public static class StarterRoleSynchronizer
                 SalonId = salon.Id,
                 Code = "CASHIER",
                 Name = "Cashier",
-                Description = "Safe starter role for branch POS billing. Refund, void and manual discount permissions are not included by default.",
+                Description = StarterDescription,
                 CreatedByUserId = salon.CreatedByUserId
             };
             dbContext.Roles.Add(role);
@@ -69,6 +70,28 @@ public static class StarterRoleSynchronizer
                 }));
             await dbContext.SaveChangesAsync(cancellationToken);
             added++;
+        }
+
+        // Upgrade only Cashier roles that still carry the starter description.
+        var starterRoleIds = await dbContext.Roles.AsNoTracking()
+            .Where(role => role.Code == "CASHIER" && role.IsActive &&
+                           role.DeletedAtUtc == null && role.Description == StarterDescription)
+            .Select(role => role.Id)
+            .ToArrayAsync(cancellationToken);
+        var grantedRoleIds = await dbContext.RolePermissions.AsNoTracking()
+            .Where(item => item.PermissionId == permissionsByCode["pos.day_closing_report"].Id &&
+                           starterRoleIds.Contains(item.RoleId))
+            .Select(item => item.RoleId)
+            .ToArrayAsync(cancellationToken);
+        var missingGrantIds = starterRoleIds.Except(grantedRoleIds).ToArray();
+        if (missingGrantIds.Length > 0)
+        {
+            dbContext.RolePermissions.AddRange(missingGrantIds.Select(roleId => new RolePermission
+            {
+                RoleId = roleId,
+                PermissionId = permissionsByCode["pos.day_closing_report"].Id
+            }));
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         return added;

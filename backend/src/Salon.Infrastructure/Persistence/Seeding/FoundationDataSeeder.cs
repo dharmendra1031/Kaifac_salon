@@ -361,6 +361,7 @@ public sealed class FoundationDataSeeder(SalonDbContext dbContext)
         Permission("packages.manage", "Manage packages", "PACKAGES", "Create packages and manage customer package assignments."),
         Permission("reports.view", "View reports", "REPORTS", "View authorized operational and financial reports."),
         Permission("reports.export", "Export reports", "REPORTS", "Export authorized reports."),
+        Permission("pos.day_closing_report", "Print POS day closing report", "POS", "View and print the day closing report for the current POS branch."),
         Permission("branches.view", "View branches", "MULTI_BRANCH", "View branch information and access."),
         Permission("branches.manage", "Manage branches", "MULTI_BRANCH", "Create and update branches and branch settings."),
         Permission("marketing.view", "View marketing", "MARKETING", "View campaigns and recipients."),

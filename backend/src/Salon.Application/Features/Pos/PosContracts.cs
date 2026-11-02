@@ -7,6 +7,7 @@ public static class PosPermissionCodes
     public const string ApplyDiscount = "pos.apply_discount";
     public const string Refund = "pos.refund";
     public const string Void = "pos.void";
+    public const string DayClosingReport = "pos.day_closing_report";
 }
 
 public sealed record OpenCashRegisterCommand(long BranchId, decimal OpeningFloatAmount);

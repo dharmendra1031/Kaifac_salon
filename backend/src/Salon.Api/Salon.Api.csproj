@@ -84,6 +84,9 @@
     <EmbeddedResource Include="Reports/DayClosing.rdlc">
       <LogicalName>Salon.Api.Reports.DayClosing.rdlc</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DayClosing80mm.rdlc">
+      <LogicalName>Salon.Api.Reports.DayClosing80mm.rdlc</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Reports/SalesTabularReport.rdlc">
       <LogicalName>Salon.Api.Reports.SalesTabularReport.rdlc</LogicalName>
     </EmbeddedResource>

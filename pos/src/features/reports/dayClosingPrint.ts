@@ -1,0 +1,42 @@
+import { apiRequest } from '../../shared/api/apiClient.ts';
+
+export interface DayClosingPrintSelection {
+  branchId: number;
+  date: string;
+  registerSessionId: string;
+  format: 'a4' | '80mm';
+  language: 'en' | 'ar';
+}
+
+export async function openDayClosingPdf(
+  preview: Window,
+  selection: DayClosingPrintSelection,
+  accessToken: string,
+  request: typeof apiRequest = apiRequest,
+): Promise<void> {
+  const query = new URLSearchParams({
+    date: selection.date,
+    branchId: String(selection.branchId),
+    format: selection.format,
+    language: selection.language,
+  });
+  if (selection.registerSessionId) query.set('registerSessionId', selection.registerSessionId);
+
+  try {
+    const pdf = await request<Blob>(
+      `/api/reports/day-closing/pdf?${query}`,
+      { headers: { Accept: 'application/pdf' } },
+      accessToken,
+    );
+    if (preview.closed) return;
+    if (!(pdf instanceof Blob) || pdf.type !== 'application/pdf') {
+      throw new Error('The server did not return a valid report PDF.');
+    }
+    const url = URL.createObjectURL(pdf);
+    preview.location.replace(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 300000);
+  } catch (caught) {
+    if (!preview.closed) preview.close();
+    throw caught;
+  }
+}

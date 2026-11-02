@@ -1,4 +1,7 @@
 using Salon.Application.Features.Reports;
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace Salon.Api.Reports;
 
@@ -34,11 +37,36 @@ public static partial class RdlcRenderVerifier
             var arabicPdf = DayClosingReportPdf.Render(report,
                 ReportBrandingData.Create("Synthetic Salon", null, null), "ar");
             ValidatePdf("Salon.Api.Reports.DayClosing.rdlc [ar]", true, arabicPdf);
+            var thermalPdf = DayClosingReportPdf.Render(report,
+                ReportBrandingData.Create("Synthetic Salon", null, null), format: "80mm");
+            ValidatePdf("Salon.Api.Reports.DayClosing80mm.rdlc", true, thermalPdf);
+            ValidateThermalPage(thermalPdf);
+            var arabicThermalPdf = DayClosingReportPdf.Render(report,
+                ReportBrandingData.Create("Synthetic Salon", null, null), "ar", "80mm");
+            ValidatePdf("Salon.Api.Reports.DayClosing80mm.rdlc [ar]", true, arabicThermalPdf);
+            ValidateThermalPage(arabicThermalPdf);
         }
         catch (Exception exception)
         {
             failures.Add("Day Closing renderer [sample-data]: " +
                 exception.GetBaseException().Message);
         }
+    }
+
+    private static void ValidateThermalPage(byte[] pdf)
+    {
+        var content = Encoding.Latin1.GetString(pdf);
+        if (Regex.Matches(content, @"/Type\s*/Page\b").Count != 1)
+            throw new InvalidOperationException("The 80mm report must render on one page.");
+
+        var mediaBox = Regex.Match(content,
+            @"/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]");
+        if (!mediaBox.Success ||
+            !double.TryParse(mediaBox.Groups[1].Value, NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var width) ||
+            !double.TryParse(mediaBox.Groups[2].Value, NumberStyles.Float,
+                CultureInfo.InvariantCulture, out var height) ||
+            width < 225 || width > 228 || height > 600)
+            throw new InvalidOperationException("The 80mm report PDF has invalid page dimensions.");
     }
 }

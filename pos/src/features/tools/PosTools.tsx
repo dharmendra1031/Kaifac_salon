@@ -13,6 +13,7 @@ import { useHeldBills } from '../held-bills/useHeldBills';
 import { RegisterPanel } from '../register/RegisterPanel';
 import { useRegister } from '../register/useRegister';
 import { EmployeeWorkReport } from '../reports/EmployeeWorkReport';
+import { DayClosingReport } from '../reports/DayClosingReport';
 
 export function PosTools({
   heldBills,
@@ -35,6 +36,10 @@ export function PosTools({
     enabledModuleCodes.includes(code),
   );
   const [activeTab, setActiveTab] = useState<PosToolTab>('held');
+  const [reportTab, setReportTab] = useState<'employee' | 'dayClosing'>('employee');
+  const canViewDayClosing = session.user.permissions.some((permission) =>
+    ['reports.view', 'pos.day_closing_report'].includes(permission),
+  );
   const overlayRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const activeTabRef = useRef<PosToolTab>(activeTab);
@@ -245,7 +250,7 @@ export function PosTools({
               />
               <ToolTab
                 active={activeTab === 'reports'}
-                label="Employee work"
+                label="Reports"
                 onClick={() => setActiveTab('reports')}
               />
             </nav>
@@ -331,7 +336,35 @@ export function PosTools({
                 />
               )}
               {activeTab === 'reports' && businessDate && (
-                <EmployeeWorkReport businessDate={businessDate} session={session} />
+                <>
+                  {canViewDayClosing && (
+                    <div className="pos-report-switch" role="group" aria-label="Report type">
+                      <button
+                        type="button"
+                        aria-pressed={reportTab === 'employee'}
+                        onClick={() => setReportTab('employee')}
+                      >
+                        Employee work
+                      </button>
+                      <button
+                        type="button"
+                        aria-pressed={reportTab === 'dayClosing'}
+                        onClick={() => setReportTab('dayClosing')}
+                      >
+                        Day Closing Report
+                      </button>
+                    </div>
+                  )}
+                  {reportTab === 'dayClosing' && canViewDayClosing ? (
+                    <DayClosingReport
+                      branchId={branchId}
+                      businessDate={businessDate}
+                      session={session}
+                    />
+                  ) : (
+                    <EmployeeWorkReport businessDate={businessDate} session={session} />
+                  )}
+                </>
               )}
               {activeTab === 'reports' && !businessDate && (
                 <p role="status">Employee report is unavailable until this branch loads.</p>
