@@ -38,7 +38,8 @@ public sealed record CreateSalonServiceRequest(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
-    IReadOnlyCollection<long> BranchIds)
+    IReadOnlyCollection<long> BranchIds,
+    IReadOnlyCollection<ServiceBranchPrice>? BranchPrices = null)
 {
     public CreateSalonServiceCommand ToCommand() =>
         new(
@@ -52,7 +53,8 @@ public sealed record CreateSalonServiceRequest(
             DurationMinutes,
             Price,
             DisplayOrder,
-            BranchIds);
+            BranchIds,
+            BranchPrices);
 }
 
 public sealed record UpdateSalonServiceRequest(
@@ -67,7 +69,8 @@ public sealed record UpdateSalonServiceRequest(
     decimal Price,
     int DisplayOrder,
     IReadOnlyCollection<long> BranchIds,
-    long VersionNumber)
+    long VersionNumber,
+    IReadOnlyCollection<ServiceBranchPrice>? BranchPrices = null)
 {
     public UpdateSalonServiceCommand ToCommand(long id) =>
         new(
@@ -83,7 +86,8 @@ public sealed record UpdateSalonServiceRequest(
             Price,
             DisplayOrder,
             BranchIds,
-            VersionNumber);
+            VersionNumber,
+            BranchPrices);
 }
 
 public sealed record ServiceCategoryResponse(
@@ -109,10 +113,11 @@ public sealed record ServiceCategoryResponse(
 public sealed record ServiceBranchOptionResponse(
     long Id,
     string Code,
-    string Name)
+    string Name,
+    bool CanManage)
 {
     public static ServiceBranchOptionResponse FromResult(ServiceBranchOptionResult result) =>
-        new(result.Id, result.Code, result.Name);
+        new(result.Id, result.Code, result.Name, result.CanManage);
 }
 
 public sealed record SalonServiceResponse(
@@ -131,7 +136,9 @@ public sealed record SalonServiceResponse(
     int DisplayOrder,
     IReadOnlyCollection<long> BranchIds,
     bool IsActive,
-    long VersionNumber)
+    long VersionNumber,
+    IReadOnlyCollection<ServiceBranchPrice> BranchPrices,
+    IReadOnlyCollection<long> ScheduledPriceBranchIds)
 {
     public static SalonServiceResponse FromResult(SalonServiceResult result) =>
         new(
@@ -150,7 +157,9 @@ public sealed record SalonServiceResponse(
             result.DisplayOrder,
             result.BranchIds,
             result.IsActive,
-            result.VersionNumber);
+            result.VersionNumber,
+            result.BranchPrices,
+            result.ScheduledPriceBranchIds);
 }
 
 public sealed record ServiceListResponse(

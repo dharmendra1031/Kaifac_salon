@@ -13,6 +13,7 @@ import {
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
 import { createSalonService, updateSalonService } from './servicesApi';
+import { setBranchPriceMode, setBranchPriceValue } from './serviceBranchPrices';
 import {
   emptyServiceDraft,
   serviceToDraft,
@@ -46,8 +47,8 @@ const serviceFieldIds = {
   price: 'service-price',
   displayOrder: 'service-display-order',
 
-  // Branch validation error aaye to closed dropdown ke trigger par focus jayega.
-  branchIds: 'service-branch-select-trigger',
+  branchIds: 'service-branches',
+  branchPrices: 'service-branches',
 } satisfies Record<string, string>;
 
 export function ServiceForm({
@@ -92,13 +93,13 @@ export function ServiceForm({
   });
 
   const [branchSearch, setBranchSearch] = useState('');
-  const [branchDropdownOpen, setBranchDropdownOpen] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const submitLock = useRef(false);
 
   const isEditing = Boolean(service);
+  const pricesUnavailable = Boolean(service && !Array.isArray(service.branchPrices));
   const existingService = !service
     ? services.find((item) =>
         item.nameEnglish.trim().toLocaleLowerCase() === draft.nameEnglish.trim().toLocaleLowerCase() &&
@@ -120,12 +121,6 @@ export function ServiceForm({
         .includes(query),
     );
   }, [branchSearch, branches]);
-
-  const allVisibleBranchesSelected =
-    visibleBranches.length > 0 &&
-    visibleBranches.every((branch) =>
-      draft.branchIds.includes(branch.id),
-    );
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -162,45 +157,16 @@ export function ServiceForm({
   }
 
   function toggleBranch(branchId: number) {
-    setDraft((current) => ({
-      ...current,
-      branchIds: service && service.branchIds.length > 1
-        ? current.branchIds.includes(branchId)
-          ? current.branchIds.filter((id) => id !== branchId)
-          : [...current.branchIds, branchId]
-        : [branchId],
-    }));
-
-    setError(null);
-  }
-
-  function toggleAllVisibleBranches() {
     setDraft((current) => {
-      const visibleIds = visibleBranches.map(
-        (branch) => branch.id,
-      );
-
-      const allSelected = visibleIds.every((id) =>
-        current.branchIds.includes(id),
-      );
-
-      if (allSelected) {
-        return {
-          ...current,
-          branchIds: current.branchIds.filter(
-            (id) => !visibleIds.includes(id),
-          ),
-        };
-      }
-
+      const active = current.branchIds.includes(branchId);
       return {
         ...current,
-        branchIds: Array.from(
-          new Set([
-            ...current.branchIds,
-            ...visibleIds,
-          ]),
-        ),
+        branchIds: active
+          ? current.branchIds.filter((id) => id !== branchId)
+          : [...current.branchIds, branchId],
+        branchPrices: active
+          ? current.branchPrices.filter((row) => row.branchId !== branchId)
+          : [...current.branchPrices, { branchId, mode: 'base', price: current.price }],
       };
     });
 
@@ -215,6 +181,8 @@ export function ServiceForm({
     if (submitLock.current) {
       return;
     }
+
+    if (pricesUnavailable) return;
 
     setError(null);
 
@@ -240,7 +208,7 @@ export function ServiceForm({
       ];
     }
 
-    if (!Number.isFinite(price)) {
+    if (!Number.isFinite(price) || price < 0) {
       fieldErrors.price = [
         t('Enter a valid price.'),
       ];
@@ -259,6 +227,11 @@ export function ServiceForm({
       ];
     }
 
+    if (draft.branchPrices.some((row) => row.mode === 'custom' &&
+      (!Number.isFinite(Number(row.price)) || Number(row.price) < 0 || row.price.trim() === ''))) {
+      fieldErrors.branchPrices = [t('Enter a valid price.')];
+    }
+
     if (Object.keys(fieldErrors).length > 0) {
       const validationError = new ApiError(
         400,
@@ -269,12 +242,6 @@ export function ServiceForm({
 
       setError(validationError);
 
-      // Branch error ho to dropdown khol do,
-      // taaki user ko immediately samajh aaye issue kahan hai.
-      if (fieldErrors.branchIds) {
-        setBranchDropdownOpen(true);
-      }
-
       //window.requestAnimationFrame(() => {
       //  focusFirstErrorField(
       //    validationError.fieldErrors,
@@ -283,9 +250,7 @@ export function ServiceForm({
       //});
 
       window.requestAnimationFrame(() => {
-        const branchTrigger = document.getElementById(
-          'service-branch-select-trigger',
-        );
+        const branchTrigger = document.getElementById('service-branches');
 
         branchTrigger?.scrollIntoView({
           behavior: 'smooth',
@@ -316,6 +281,9 @@ export function ServiceForm({
         price,
         displayOrder,
         branchIds: draft.branchIds,
+        branchPrices: draft.branchPrices
+          .filter((row) => row.mode === 'custom' && draft.branchIds.includes(row.branchId))
+          .map((row) => ({ branchId: row.branchId, price: Number(row.price) })),
         ...(service
           ? {
             versionNumber: service.versionNumber,
@@ -394,7 +362,7 @@ export function ServiceForm({
             </h2>
 
             <p>
-              {t('Set this branch service name, price and image.')}
+              {t('Set service details and branch prices.')}
             </p>
           </div>
 
@@ -426,6 +394,12 @@ export function ServiceForm({
           <InlineAlert
             title={t('Service already exists')}
             message={t('This service already exists in the selected branch. Edit it to change its price or image.')}
+          />
+        )}
+        {pricesUnavailable && (
+          <InlineAlert
+            title={t('Unable to save service')}
+            message={t('Branch prices are unavailable. Refresh after the backend update.')}
           />
         )}
         {existingService && (
@@ -753,7 +727,7 @@ export function ServiceForm({
               )}
               htmlFor="service-price"
               label={t(
-                'Price ({currency})',
+                'Base price ({currency})',
                 {
                   currency:
                     currencyCode,
@@ -812,144 +786,94 @@ export function ServiceForm({
             </Field>
           </div>
 
-          <Field
-            error={getFieldError(
-              error?.fieldErrors ?? {},
-              'branchIds',
-            )}
-            htmlFor="service-branch-select-trigger"
-            label={t('Branch')}
-            hint={t(
-              'Each branch has its own service price and image.',
-            )}
-          >
-            <div className="service-branch-select">
-              <button
-                aria-expanded={
-                  branchDropdownOpen
-                }
-                className="service-branch-select__trigger"
-                disabled={isSubmitting}
-                id="service-branch-select-trigger"
-                onClick={() =>
-                  setBranchDropdownOpen(
-                    (current) =>
-                      !current,
-                  )
-                }
-                type="button"
-              >
-                <span>
-                  {draft.branchIds
-                    .length === 0
-                    ? t(
-                      'Select branch',
-                    )
-                    : draft.branchIds.map((id) => branches.find((branch) => branch.id === id)?.name).filter(Boolean).join(', ')}
-                </span>
-
-                <Icon
-                  name="chevronDown"
-                  size={18}
+          <div className="service-branches" id="service-branches" tabIndex={-1}>
+            <div className="service-branches__heading">
+              <div>
+                <strong>{t('Branches and prices')}</strong>
+                <p>{t('Activate a branch, then choose its price.')}</p>
+              </div>
+              {branches.length > 6 && (
+                <TextInput
+                  aria-label={t('Search branches')}
+                  disabled={isSubmitting}
+                  onChange={(event) => setBranchSearch(event.target.value)}
+                  placeholder={t('Search branches')}
+                  value={branchSearch}
                 />
-              </button>
-
-              {branchDropdownOpen && (
-                <div className="service-branch-select__menu">
-                  <TextInput
-                    autoComplete="off"
-                    disabled={isSubmitting}
-                    id="service-branch-filter"
-                    onChange={(event) =>
-                      setBranchSearch(
-                        event.target.value,
-                      )
-                    }
-                    placeholder={t(
-                      'Search branches',
-                    )}
-                    value={branchSearch}
-                  />
-
-                  <div className="service-branch-select__options">
-                    {service && service.branchIds.length > 1 && <label className="service-branch-select__row service-branch-select__row--all">
-                      <input
-                        checked={
-                          allVisibleBranchesSelected
-                        }
-                        className="service-branch-select__checkbox"
-                        disabled={
-                          isSubmitting ||
-                          visibleBranches.length ===
-                          0
-                        }
-                        onChange={
-                          toggleAllVisibleBranches
-                        }
-                        type="checkbox"
-                      />
-
-                      <span className="service-branch-select__branch">
-                        <strong>
-                          {t('Select all')}
-                        </strong>
-                      </span>
-                    </label>}
-
-                    {visibleBranches.length ===
-                      0 ? (
-                      <div className="service-branch-select__empty">
-                        {t(
-                          'No branches found',
-                        )}
-                      </div>
-                    ) : (
-                      visibleBranches.map(
-                        (branch) => (
-                          <label
-                            className="service-branch-select__row"
-                            key={
-                              branch.id
-                            }
-                          >
-                            <input
-                              checked={draft.branchIds.includes(
-                                branch.id,
-                              )}
-                              className="service-branch-select__checkbox"
-                              disabled={
-                                isSubmitting
-                              }
-                              onChange={() =>
-                                toggleBranch(
-                                  branch.id,
-                                )
-                              }
-                              type={service && service.branchIds.length > 1 ? 'checkbox' : 'radio'}
-                            />
-
-                            <span className="service-branch-select__branch">
-                              <strong>
-                                {
-                                  branch.name
-                                }
-                              </strong>
-
-                              <small>
-                                {
-                                  branch.code
-                                }
-                              </small>
-                            </span>
-                          </label>
-                        ),
-                      )
-                    )}
-                  </div>
-                </div>
               )}
             </div>
-          </Field>
+            {(getFieldError(error?.fieldErrors ?? {}, 'branchIds') ||
+              getFieldError(error?.fieldErrors ?? {}, 'branchPrices')) && (
+              <p className="service-branches__error" role="alert">
+                {getFieldError(error?.fieldErrors ?? {}, 'branchIds') ||
+                  getFieldError(error?.fieldErrors ?? {}, 'branchPrices')}
+              </p>
+            )}
+            {visibleBranches.map((branch) => {
+              const active = draft.branchIds.includes(branch.id);
+              const row = draft.branchPrices.find((item) => item.branchId === branch.id);
+              return (
+                <div className="service-branches__row" key={branch.id}>
+                  <label className="service-branches__toggle">
+                    <input
+                      aria-checked={active}
+                      checked={active}
+                      disabled={isSubmitting || !branch.canManage}
+                      onChange={() => toggleBranch(branch.id)}
+                      role="switch"
+                      type="checkbox"
+                    />
+                    <span>
+                      <strong>{branch.name}</strong>
+                      <small>{branch.canManage ? branch.code : t('No permission to edit this branch.')}</small>
+                    </span>
+                  </label>
+                  {active && row && (
+                    <div className="service-branches__pricing">
+                      <select
+                        aria-label={`${branch.name} ${t('Price type')}`}
+                        disabled={isSubmitting || !branch.canManage}
+                        onChange={(event) => setDraft((current) => ({
+                          ...current,
+                          branchPrices: current.branchPrices.map((item) =>
+                            item.branchId === branch.id
+                              ? setBranchPriceMode(item, event.target.value as 'base' | 'custom', Number(current.price))
+                              : item),
+                        }))}
+                        value={row.mode}
+                      >
+                        <option value="base">{t('Base price')}</option>
+                        <option value="custom">{t('Custom price')}</option>
+                      </select>
+                      <TextInput
+                        aria-label={`${branch.name} ${t('Price ({currency})', { currency: currencyCode })}`}
+                        disabled={isSubmitting || !branch.canManage}
+                        inputMode="decimal"
+                        min="0"
+                        onChange={(event) => setDraft((current) => ({
+                          ...current,
+                          branchPrices: current.branchPrices.map((item) =>
+                            item.branchId === branch.id
+                              ? setBranchPriceValue(item, event.target.value)
+                              : item),
+                        }))}
+                        step={priceStep}
+                        readOnly={row.mode === 'base'}
+                        type="number"
+                        value={row.mode === 'base' ? draft.price : row.price}
+                      />
+                    </div>
+                  )}
+                  {service?.scheduledPriceBranchIds?.includes(branch.id) && (
+                    <small className="service-branches__scheduled">
+                      {t('A future price is scheduled for this branch.')}
+                    </small>
+                  )}
+                </div>
+              );
+            })}
+            {visibleBranches.length === 0 && <p>{t('No branches found')}</p>}
+          </div>
 
           <footer className="editor-panel__actions">
             <ActionButton
@@ -962,6 +886,7 @@ export function ServiceForm({
             </ActionButton>
 
             <ActionButton
+              disabled={pricesUnavailable}
               isLoading={isSubmitting}
               type="submit"
             >

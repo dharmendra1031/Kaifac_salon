@@ -26,6 +26,7 @@ export interface SaveServicePayload {
   price: number;
   displayOrder: number;
   branchIds: number[];
+  branchPrices: { branchId: number; price: number }[];
   versionNumber?: number;
 }
 

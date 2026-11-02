@@ -70,6 +70,7 @@ public static partial class ServiceManagementValidators
             command.Price,
             command.DisplayOrder,
             command.BranchIds,
+            command.BranchPrices,
             versionNumber: null));
 
     public static void ValidateAndThrow(UpdateSalonServiceCommand command) =>
@@ -84,6 +85,7 @@ public static partial class ServiceManagementValidators
             command.Price,
             command.DisplayOrder,
             command.BranchIds,
+            command.BranchPrices,
             command.VersionNumber));
 
     public static void ValidateAndThrow(ChangeSalonServiceStatusCommand command)
@@ -124,6 +126,7 @@ public static partial class ServiceManagementValidators
         decimal price,
         int displayOrder,
         IReadOnlyCollection<long>? branchIds,
+        IReadOnlyCollection<ServiceBranchPrice>? branchPrices,
         long? versionNumber)
     {
         var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
@@ -155,6 +158,12 @@ public static partial class ServiceManagementValidators
 
         ValidateDisplayOrder(displayOrder, errors);
         ValidateBranchIds(branchIds, errors);
+        if (branchPrices is not null && branchIds is not null &&
+            (branchPrices.Any(item => !branchIds.Contains(item.BranchId) || item.Price is < 0 or > 999999999999999m) ||
+             branchPrices.Select(item => item.BranchId).Distinct().Count() != branchPrices.Count))
+        {
+            errors[nameof(branchPrices)] = ["Choose valid custom prices only for active service branches."];
+        }
         if (versionNumber is long version)
         {
             ValidateVersion(version, errors);
