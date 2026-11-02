@@ -123,7 +123,9 @@ export function useHeldBills(
         );
         removeLegacyHeldBill(session.user.salonId, branchId, legacyBill.id);
       } catch (caught: unknown) {
-        failures.push(`${legacyBill.label}: ${errorMessage(caught, 'Could not move this older bill to the server.')}`);
+        failures.push(
+          `${legacyBill.label}: ${errorMessage(caught, 'Could not move this older bill to the server.')}`,
+        );
       }
     }
 
