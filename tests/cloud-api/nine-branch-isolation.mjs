@@ -305,6 +305,8 @@ for (let i = 0; i < invoices.length; i++) {
       'Foreign workspace');
     expectDenied(await api('/api/pos/catalog?branchId=' + foreign.branchId, { token }),
       'Foreign catalog');
+    expectDenied(await api('/api/pos/held-bills?branchId=' + foreign.branchId, { token }),
+      'Foreign held bills');
     expectDenied(await api('/api/pos/invoices' + dates + '&branchId=' + foreign.branchId, { token }),
       'Foreign invoice list');
     expectDenied(await api('/api/pos/invoices/' + foreign.invoice.invoice.id, { token }),
