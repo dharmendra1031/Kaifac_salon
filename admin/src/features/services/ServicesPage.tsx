@@ -13,6 +13,7 @@ import {
 import { ActionButton, Icon, InlineAlert, SelectInput, TextInput } from '../../shared/ui';
 import { ServiceCategoryForm } from './ServiceCategoryForm';
 import { ServiceForm } from './ServiceForm';
+import { BranchServicePriceEditor } from './BranchServicePriceEditor';
 import {
   changeSalonServiceStatus,
   changeServiceCategoryStatus,
@@ -54,12 +55,14 @@ export function ServicesPage() {
     undefined,
   );
   const [serviceEditor, setServiceEditor] = useState<SalonService | null | undefined>(undefined);
+  const [branchPriceEditor, setBranchPriceEditor] = useState<SalonService | null>(null);
   const requestSequence = useRef(0);
 
   const token = session?.accessToken;
   const permissions = session?.user.permissions ?? [];
   const canView = permissions.includes('services.view');
   const canManage = permissions.includes('services.manage');
+  const canManageMaster = canManage && catalog?.canManageServiceMaster === true;
   const isBusy = isLoading || isMutating;
 
   const activeCategories = useMemo(
@@ -264,6 +267,9 @@ export function ServicesPage() {
   const currencySymbol = catalog?.currencySymbol ?? 'د.ك';
   const currencyDecimalDigits = catalog?.currencyDecimalDigits ?? 3;
   const serviceBranches = catalog?.branches ?? [];
+  const branch = serviceBranches.find((item) => item.id === session.user.currentBranchId);
+  const isBranchView = catalog?.canViewAllBranches === false;
+  const canEditCurrentBranchPrice = canManage && !canManageMaster && branch?.canManage === true;
   const branchNamesById = new Map(serviceBranches.map((branch) => [branch.id, branch.name]));
 
   return (
@@ -276,7 +282,7 @@ export function ServicesPage() {
       breadcrumbs={[t('Catalog')]}
       className="services-page"
       primaryAction={
-        canManage ? (
+        canManageMaster ? (
           <ActionButton
             disabled={
               isBusy || !catalog || activeCategories.length === 0 || serviceBranches.length === 0
@@ -304,7 +310,7 @@ export function ServicesPage() {
       title={t('Services')}
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
-      {catalog && serviceBranches.length === 0 && canManage && (
+      {catalog && serviceBranches.length === 0 && canManageMaster && (
         <InlineAlert
           title={t('No active branch available')}
           message={t('Create or activate a branch before creating services.')}
@@ -382,7 +388,7 @@ export function ServicesPage() {
 
       {showCategories ? (
         <section aria-label={t('Service categories')}>
-          {canManage && (
+          {canManageMaster && (
             <div className="services-category-actions">
               <ActionButton
                 disabled={isBusy}
@@ -412,7 +418,7 @@ export function ServicesPage() {
                   </span>
                 </IndexCell>
                 <IndexCell className="resource-index__actions">
-                  {canManage ? (
+                  {canManageMaster ? (
                     <>
                       <ActionButton
                         disabled={isBusy}
@@ -457,7 +463,9 @@ export function ServicesPage() {
             t('Service'),
             t('Category'),
             t('Duration'),
-            t('Base price ({currency})', { currency: currencyCode }),
+            t(isBranchView ? 'Your branch price ({currency})' : 'Base price ({currency})', {
+              currency: currencyCode,
+            }),
             t('Status'),
             t('Actions'),
           ]}
@@ -481,7 +489,13 @@ export function ServicesPage() {
                 {service.durationMinutes} {t('min')}
               </IndexCell>
               <IndexCell className="is-numeric">
-                {formatPrice(service.price, currencySymbol, currencyDecimalDigits)}
+                {formatPrice(
+                  isBranchView
+                    ? service.branchPrices.find((price) => price.branchId === branch?.id)?.price ?? service.price
+                    : service.price,
+                  currencySymbol,
+                  currencyDecimalDigits,
+                )}
               </IndexCell>
               <IndexCell>
                 <span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>
@@ -489,7 +503,7 @@ export function ServicesPage() {
                 </span>
               </IndexCell>
               <IndexCell className="resource-index__actions">
-                {canManage ? (
+                {canManageMaster ? (
                   <>
                     <ActionButton
                       disabled={isBusy || activeCategories.length === 0 || serviceBranches.length === 0}
@@ -506,6 +520,14 @@ export function ServicesPage() {
                       {service.isActive ? t('Deactivate') : t('Activate')}
                     </ActionButton>
                   </>
+                ) : canEditCurrentBranchPrice && service.isActive ? (
+                  <ActionButton
+                    disabled={isBusy}
+                    onClick={() => setBranchPriceEditor(service)}
+                    type="button"
+                  >
+                    {t('Edit price')}
+                  </ActionButton>
                 ) : (
                   <span className="read-only-label">{t('Read only')}</span>
                 )}
@@ -540,7 +562,24 @@ export function ServicesPage() {
         />
       )}
 
+      {branchPriceEditor && token && branch && canEditCurrentBranchPrice && (
+        <BranchServicePriceEditor
+          key={branchPriceEditor.id}
+          token={token}
+          service={branchPriceEditor}
+          branch={branch}
+          currencyCode={currencyCode}
+          decimalDigits={currencyDecimalDigits}
+          onClose={() => setBranchPriceEditor(null)}
+          onSaved={() => {
+            setBranchPriceEditor(null);
+            refresh();
+          }}
+        />
+      )}
+
       {serviceEditor !== undefined &&
+        canManageMaster &&
         token &&
         activeCategories.length > 0 &&
         serviceBranches.length > 0 && (
