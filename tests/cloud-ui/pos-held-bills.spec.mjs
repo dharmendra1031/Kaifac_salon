@@ -10,6 +10,7 @@ test('five customers can be held, resumed after reload, and billed once', async 
   let temp = { branchId: 1, posNo: 1, draftContextJson: '{}', lines: [] };
   let completedHeldBillId = null;
   let completedHeldBillVersion = null;
+  let salePosts = 0;
   let failNextSave = false;
   const headers = { 'Access-Control-Allow-Origin': '*' };
 
@@ -30,6 +31,11 @@ test('five customers can be held, resumed after reload, and billed once', async 
     if (failNextSave && method === 'POST' && !id) {
       failNextSave = false;
       await route.fulfill({ status: 500, headers, contentType: 'application/json', body: JSON.stringify({ message: 'Save failed' }) });
+      return;
+    }
+    if (method === 'DELETE' && bill) {
+      held.splice(held.indexOf(bill), 1);
+      await route.fulfill({ status: 204, headers });
       return;
     }
     let result;
@@ -60,10 +66,12 @@ test('five customers can be held, resumed after reload, and billed once', async 
   });
 
   await page.route('**/api/pos/sales', async (route) => {
+    salePosts++;
     const body = JSON.parse(route.request().postData() || '{}');
     completedHeldBillId = body.heldBillId;
     completedHeldBillVersion = body.heldBillVersionNumber;
     held.splice(held.findIndex((item) => item.summary.id === body.heldBillId), 1);
+    await new Promise((resolve) => setTimeout(resolve, 300));
     await route.fulfill({ status: 200, headers, contentType: 'application/json', body: JSON.stringify({
       invoice: { id: 101, invoiceNumber: 'INV-TEST-101' }, lines: [], payments: [], totals: {},
     }) });
@@ -102,11 +110,19 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await page.getByRole('button', { name: 'Cash', exact: true }).click();
   await expect(page.locator('.modern-payment-overlay')).toBeVisible();
   await page.locator('.modern-payment-overlay').getByRole('button', { name: 'Add payment' }).click();
-  await page.locator('.modern-confirm-payment').click();
+  await page.locator('.modern-confirm-payment').dblclick();
   await expect(page.getByText('INV-TEST-101').first()).toBeVisible();
   expect(completedHeldBillId).toBe(3);
   expect(completedHeldBillVersion).toBe(2);
+  expect(salePosts).toBe(1);
   await expect(page.locator('.held-customers-bar__card')).toHaveCount(4);
+
+  await page.locator('.held-customers-bar__heading button').click();
+  const firstHeldCard = page.locator('.held-bill-card').filter({ hasText: 'Customer 1' });
+  page.once('dialog', (dialog) => dialog.accept());
+  await firstHeldCard.getByRole('button', { name: 'Delete' }).click();
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(3);
+  await page.getByRole('dialog', { name: 'POS tools' }).getByRole('button', { name: 'Close' }).click();
 
   failNextSave = true;
   await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
@@ -114,7 +130,7 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await page.locator('.held-bills-panel').getByPlaceholder('Example: Chair 2 or customer name').fill('Failed save');
   await page.locator('.held-bills-panel').getByRole('button', { name: 'Hold current bill' }).click();
   await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
-  await expect(page.locator('.held-customers-bar__card')).toHaveCount(4);
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(3);
 });
 
 test('held bills identify service staff, including missing assignments and duplicate labels', async ({ page }) => {
