@@ -18,10 +18,42 @@
   margin-bottom: 12px;
 }
 
-.services-page .services-load-more {
+.services-page .services-pagination {
   display: flex;
-  justify-content: center;
-  margin-top: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 4px;
+  font-size: 13px;
+}
+
+.services-page .services-pagination label,
+.services-page .services-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.services-page .services-pagination select {
+  min-width: 76px;
+}
+
+.service-form-section {
+  display: grid;
+  gap: 12px;
+  padding-block: 8px 18px;
+  border-bottom: 1px solid var(--ui-border-strong);
+}
+
+.service-form-section h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.service-form-section > .form-grid {
+  margin: 0;
 }
 
 .services-page .service-category-table :is(.admin-index__header, .admin-index__row) {
