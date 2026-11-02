@@ -422,6 +422,8 @@ export function ServiceForm({
         >
           <section className="service-form-section" aria-label={t('Service details')}>
             <h3>{t('Service details')}</h3>
+          <details className="service-form-advanced">
+            <summary>{t('Service image (optional)')}</summary>
           <ImageUploadField
             label={t('Service image')}
             onChange={(imageUrl) =>
@@ -434,6 +436,8 @@ export function ServiceForm({
             token={token}
             value={draft.imageUrl}
           />
+
+          </details>
 
           <div className="form-grid form-grid--two">
             <Field
@@ -524,41 +528,13 @@ export function ServiceForm({
               />
             </Field>
 
-            <Field
-              error={getFieldError(
-                error?.fieldErrors ?? {},
-                'code',
-              )}
-              htmlFor="service-code"
-              label={t('Service code')}
-            >
-              {/*<TextInput*/}
-              {/*  autoFocus*/}
-              {/*  disabled={isSubmitting}*/}
-              {/*  id="service-code"*/}
-              {/*  inputMode="numeric"*/}
-              {/*  maxLength={50}*/}
-              {/*  onChange={(event) =>*/}
-              {/*    updateDraft(*/}
-              {/*      'code',*/}
-              {/*      event.target.value.replace(*/}
-              {/*        /\D/g,*/}
-              {/*        '',*/}
-              {/*      ),*/}
-              {/*    )*/}
-              {/*  }*/}
-              {/*  pattern="[0-9]+"*/}
-              {/*  placeholder="001"*/}
-              {/*  required*/}
-              {/*  value={draft.code}*/}
-              {/*/>*/}
-
-              <TextInput
-                disabled
-                id="service-code"
-                value={draft.code}
-              />
-            </Field>
+            {service ? (
+              <Field htmlFor="service-code" label={t('Service code')}>
+                <TextInput disabled id="service-code" value={draft.code} />
+              </Field>
+            ) : (
+              <p className="service-form-note">{t('Service code is generated when saved.')}</p>
+            )}
           </div>
 
           <div className="form-grid form-grid--two">
@@ -631,6 +607,8 @@ export function ServiceForm({
             </Field>
           </div>
 
+          <details className="service-form-advanced">
+            <summary>{t('Descriptions (optional)')}</summary>
           <div className="form-grid form-grid--two">
             <Field
               error={getFieldError(
@@ -695,6 +673,7 @@ export function ServiceForm({
             </Field>
           </div>
 
+          </details>
           </section>
 
           <section className="service-form-section" aria-label={t('Base service settings')}>
