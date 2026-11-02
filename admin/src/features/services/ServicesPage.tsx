@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
@@ -38,7 +37,6 @@ const initialFilters: ServiceFilters = {
 };
 
 export function ServicesPage() {
-  const navigate = useNavigate();
   const { session } = useAuth();
   const { t } = useLocale();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
@@ -297,13 +295,6 @@ export function ServicesPage() {
             type="button"
           >
             {showCategories ? t('View services') : t('Manage categories')}
-          </ActionButton>
-          <ActionButton
-            onClick={() => navigate('/branch-service-prices')}
-            variant="secondary"
-            type="button"
-          >
-            {t('Branch Service Prices')}
           </ActionButton>
         </>
       }

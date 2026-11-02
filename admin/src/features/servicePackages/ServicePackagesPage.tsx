@@ -315,14 +315,14 @@ export function ServicePackagesPage() {
               activeTab === 'packages' ? setPackageEditor(null) : setPriceEditor(null)
             }
           >
-            {activeTab === 'packages' ? t('Add package') : t('Add branch price')}
+            {activeTab === 'packages' ? t('Add package') : t('Add scheduled price')}
           </ActionButton>
         ) : undefined
       }
-      subtitle={t(
-        'Create bilingual service bundles and controlled branch-specific service prices.',
-      )}
-      title={t('Packages & Branch Prices')}
+      subtitle={activeTab === 'packages'
+        ? t('Create bilingual service bundles.')
+        : t('Manage dated price rules for services. Set current branch prices in the Service form.')}
+      title={activeTab === 'packages' ? t('Service Packages') : t('Advanced price schedules')}
     >
       {error && <InlineAlert title={error.title} message={error.message} />}
       {activeTab === 'packages' &&
@@ -348,14 +348,14 @@ export function ServicePackagesPage() {
         >
           {t('Service Packages')}
         </ActionButton>}
-        {canViewPrices && <ActionButton
+        {canViewPrices && activeTab === 'prices' && <ActionButton
           aria-selected={activeTab === 'prices'}
           className={activeTab === 'prices' ? 'is-active' : ''}
           disabled={isMutating}
           onClick={() => changeTab('prices')}
           type="button"
         >
-          {t('Branch Service Prices')}
+          {t('Advanced price schedules')}
         </ActionButton>}
       </PageTabs>
 
