@@ -43,9 +43,9 @@ export function getServiceCategories(
 export function getServices(token: string, filters: ServiceFilters): Promise<ServiceListResponse> {
   const query = new URLSearchParams();
   query.set('includeInactive', String(filters.includeInactive));
-  if (filters.branchId) {
-  query.set('branchId', filters.branchId);
-}
+  query.set('page', String(filters.page));
+  query.set('pageSize', String(filters.pageSize));
+  if (filters.branchId) query.set('branchId', filters.branchId);
   if (filters.categoryId) query.set('categoryId', filters.categoryId);
   if (filters.search.trim()) query.set('search', filters.search.trim());
 
