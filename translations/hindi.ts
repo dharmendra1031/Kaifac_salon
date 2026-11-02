@@ -48,6 +48,8 @@ const admin = new Map<string, string>([
   ['Go to page', 'पेज खोलें'],
   ['Working in', 'यहाँ काम कर रहे हैं'],
   ['Viewing branch', 'देखी जा रही ब्रांच'],
+  ['View your branch services and edit only your branch prices.', 'अपनी ब्रांच की सर्विस देखें और केवल अपनी ब्रांच की कीमत बदलें।'],
+  ['View available salon services.', 'उपलब्ध सैलून सर्विस देखें।'],
   ['Edit branch price', 'अपनी ब्रांच की कीमत बदलें'],
   ['Your branch price ({currency})', 'आपकी ब्रांच की कीमत ({currency})'],
   ['Edit price', 'कीमत बदलें'],
