@@ -38,6 +38,8 @@ void main() {
       await tester.pumpWidget(
         GetMaterialApp(
           translations: OwnerTranslations(),
+          locale: const Locale('en'),
+          fallbackLocale: const Locale('en'),
           home: Scaffold(
             body: SingleChildScrollView(
               child: Padding(
