@@ -70,7 +70,10 @@ jobs:
       - name: Check owner Dart formatting
         run: |
           if ! dart format --output=none --set-exit-if-changed lib test; then
-            dart format --output=show lib/main.dart test/owner_login_test.dart
+            dart format --output=show \
+              lib/app/owner_translations.dart \
+              lib/features/dashboard/presentation/owner_dashboard_page.dart \
+              lib/features/dashboard/presentation/owner_dashboard_sections.dart
             exit 1
           fi
       - run: flutter analyze
