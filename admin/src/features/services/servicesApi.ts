@@ -112,6 +112,19 @@ export function updateSalonService(
   });
 }
 
+export function updateCurrentBranchServicePrice(
+  token: string,
+  serviceId: number,
+  versionNumber: number,
+  price: number | null,
+): Promise<SalonService> {
+  return apiRequest<SalonService>(`/api/services/${serviceId}/branch-price`, {
+    token,
+    method: 'PATCH',
+    body: JSON.stringify({ price, versionNumber }),
+  });
+}
+
 export function changeSalonServiceStatus(
   token: string,
   service: SalonService,
