@@ -341,7 +341,10 @@ export function ServicesPage() {
             aria-label={t('Viewing branch')}
             disabled={isMutating || serviceBranches.length === 0}
             onChange={(event) => changeFilters({ branchId: event.target.value })}
-            value={filters.branchId}
+            value={
+              filters.branchId ||
+              (catalog?.canViewAllBranches ? '' : String(session.user.currentBranchId))
+            }
           >
             {catalog?.canViewAllBranches && (
               <option value="">{t('All branches')}</option>
