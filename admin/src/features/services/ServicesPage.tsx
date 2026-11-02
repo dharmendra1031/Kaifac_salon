@@ -45,6 +45,7 @@ export function ServicesPage() {
   const [allServices, setAllServices] = useState<SalonService[]>([]);
   const [filters, setFilters] = useState<ServiceFilters>(initialFilters);
   const [searchInput, setSearchInput] = useState('');
+  const [showCategories, setShowCategories] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isMutating, setIsMutating] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -285,18 +286,17 @@ export function ServicesPage() {
       }
       secondaryActions={
         <>
-          {canManage && (
-            <ActionButton
-              disabled={isBusy}
-              onClick={() => setCategoryEditor(null)}
-              variant="secondary"
-            >
-              {t('Add category')}
-            </ActionButton>
-          )}
+          <ActionButton
+            onClick={() => setShowCategories((current) => !current)}
+            variant="secondary"
+            type="button"
+          >
+            {showCategories ? t('View services') : t('Manage categories')}
+          </ActionButton>
           <ActionButton
             onClick={() => navigate('/branch-service-prices')}
             variant="secondary"
+            type="button"
           >
             {t('Branch Service Prices')}
           </ActionButton>
@@ -335,7 +335,8 @@ export function ServicesPage() {
         </ActionButton>
       </PageTabs>
 
-      <FilterBar>
+      {!showCategories && (
+        <FilterBar>
         <TextInput
           aria-label={t('Search services')}
           disabled={isMutating}
@@ -380,9 +381,20 @@ export function ServicesPage() {
             </option>
           ))}
         </SelectInput>
-      </FilterBar>
+        </FilterBar>
+      )}
 
-      <div className="admin-split-grid admin-split-grid--narrow">
+      {showCategories ? (
+        <section aria-label={t('Service categories')}>
+          {canManage && (
+            <ActionButton
+              disabled={isBusy}
+              onClick={() => setCategoryEditor(null)}
+              type="button"
+            >
+              {t('Add category')}
+            </ActionButton>
+          )}
         <IndexTable
           ariaLabel={t('Service categories')}
           columns="minmax(150px, 1fr) 72px minmax(108px, auto)"
@@ -425,8 +437,8 @@ export function ServicesPage() {
             </IndexRow>
           ))}
         </IndexTable>
-
-        {isLoading ? (
+        </section>
+      ) : isLoading ? (
           <div className="service-loading">
             <span className="loader-ring" />
             <p>{t('Loading service catalog')}</p>
@@ -503,7 +515,6 @@ export function ServicesPage() {
             ))}
           </IndexTable>
         )}
-      </div>
 
       {categoryEditor !== undefined && token && (
         <ServiceCategoryForm
