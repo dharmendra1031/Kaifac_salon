@@ -72,6 +72,14 @@ public static class ServiceManagementEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
+        services.MapPatch("/{id:long}/branch-price", UpdateCurrentBranchPriceAsync)
+            .WithName("UpdateCurrentBranchServicePrice")
+            .RequireAuthorization(policy =>
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
+
         services.MapPatch("/{id:long}/status", ChangeServiceStatusAsync)
             .WithName("ChangeServiceStatus")
             .RequireAuthorization(policy =>
