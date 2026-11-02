@@ -472,7 +472,11 @@ export function ServicesPage() {
           }
           headers={[
             t('Service'),
-            t(viewedBranchId ? 'Branch price ({currency})' : 'Base price ({currency})', {
+            t(
+              viewedBranchId
+                ? (isBranchView ? 'Your branch price ({currency})' : 'Branch price ({currency})')
+                : 'Base price ({currency})',
+              {
               currency: currencyCode,
             }),
             t('Status'),
@@ -499,6 +503,11 @@ export function ServicesPage() {
                   currencySymbol,
                   currencyDecimalDigits,
                 )}
+                <small>
+                  {viewedBranchId && service.branchPrices?.some((price) => price.branchId === viewedBranchId)
+                    ? t('Custom price')
+                    : t('Base price')}
+                </small>
               </IndexCell>
               <IndexCell>
                 <span className={`status-badge ${service.isActive ? 'is-active' : ''}`}>
