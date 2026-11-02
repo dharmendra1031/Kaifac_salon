@@ -155,6 +155,8 @@ public static class ServiceManagementEndpoints
         long? categoryId,
         bool? includeInactive,
         string? search,
+        int? page,
+        int? pageSize,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -164,6 +166,8 @@ public static class ServiceManagementEndpoints
                 categoryId,
                 includeInactive ?? false,
                 search,
+                page ?? 1,
+                pageSize ?? 20,
                 cancellationToken);
 
             return Results.Ok(ServiceListResponse.FromResult(result));
