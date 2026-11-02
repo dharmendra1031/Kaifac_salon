@@ -173,7 +173,10 @@ public sealed record ServiceListResponse(
     IReadOnlyCollection<ServiceBranchOptionResponse> Branches,
      bool CanViewAllBranches,
     bool CanManageServiceMaster,
-    IReadOnlyCollection<SalonServiceResponse> Items)
+    IReadOnlyCollection<SalonServiceResponse> Items,
+    int Page,
+    int PageSize,
+    int TotalCount)
 {
     public static ServiceListResponse FromResult(ServiceListResult result) =>
         new(
@@ -183,5 +186,8 @@ public sealed record ServiceListResponse(
             result.Branches.Select(ServiceBranchOptionResponse.FromResult).ToArray(),
               result.CanViewAllBranches,
             result.CanManageServiceMaster,
-            result.Items.Select(SalonServiceResponse.FromResult).ToArray());
+            result.Items.Select(SalonServiceResponse.FromResult).ToArray(),
+            result.Page,
+            result.PageSize,
+            result.TotalCount);
 }
