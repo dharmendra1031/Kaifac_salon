@@ -177,6 +177,24 @@ public sealed class ServiceBranchPricePersistenceTests
                 .ToArrayAsync();
             Assert.Contains(savedPrices, item => item.BranchId == branchA.Id && item.Price == 19m);
             Assert.DoesNotContain(savedPrices, item => item.BranchId == branchB.Id && item.IsActive);
+
+            for (var index = 1; index <= 11; index++)
+            {
+                await serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                    category.Id, "AUTO", $"Service {index}", $"Service {index}",
+                    null, null, null, 30, 12m, index, [branchA.Id], []));
+            }
+
+            db.ChangeTracker.Clear();
+            var firstTen = await branchManager.GetServicesAsync(null, null, false, null, 1, 10);
+            var remaining = await branchManager.GetServicesAsync(null, null, false, null, 2, 10);
+            Assert.Equal(12, firstTen.TotalCount);
+            Assert.Equal(12, remaining.TotalCount);
+            Assert.Equal(10, firstTen.Items.Count);
+            Assert.Equal(2, remaining.Items.Count);
+            Assert.Empty(firstTen.Items.Select(item => item.Id)
+                .Intersect(remaining.Items.Select(item => item.Id)));
+            Assert.All(remaining.Items, item => Assert.Equal([branchA.Id], item.BranchIds));
         }
         finally
         {
