@@ -1241,7 +1241,7 @@ export function ReportsPage() {
         </label>
         {usesBranchFilter && (
           <label className="reports-filter-control">
-            {t('Branch')}{' '}
+            {t('Viewing branch')}{' '}
             <SelectInput
               value={branchFilterId ?? ''}
               onChange={(event) => {
