@@ -55,7 +55,10 @@ public sealed record ServiceListResult(
     IReadOnlyCollection<ServiceBranchOptionResult> Branches,
      bool CanViewAllBranches,
     bool CanManageServiceMaster,
-    IReadOnlyCollection<SalonServiceResult> Items);
+    IReadOnlyCollection<SalonServiceResult> Items,
+    int Page,
+    int PageSize,
+    int TotalCount);
 
 public sealed record CreateServiceCategoryCommand(
     string Code,
@@ -134,6 +137,8 @@ public interface IServiceManagementService
         long? categoryId,
         bool includeInactive,
         string? search,
+        int page = 1,
+        int pageSize = 20,
         CancellationToken cancellationToken = default);
 
     Task<SalonServiceResult> GetServiceAsync(
