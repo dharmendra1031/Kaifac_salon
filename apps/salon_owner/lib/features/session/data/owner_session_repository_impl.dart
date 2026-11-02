@@ -23,7 +23,7 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
   }
 
   @override
-  Future<OwnerSession> switchBranch(String branchId) async {
+  Future<OwnerSession> switchBranch(int branchId) async {
     final json = await _apiClient.postJson(
       '/api/auth/switch-branch',
       <String, dynamic>{'branchId': branchId},
