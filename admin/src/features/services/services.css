@@ -12,9 +12,14 @@
   min-width: 0;
 }
 
-.services-page .admin-split-grid--narrow {
-  grid-template-columns: minmax(380px, 0.78fr) minmax(0, 1.65fr);
-  gap: 14px;
+.services-page .services-category-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.services-page .service-category-table :is(.admin-index__header, .admin-index__row) {
+  min-width: max(100%, 540px);
 }
 
 .services-page .admin-index {
@@ -108,12 +113,6 @@
 .services-page .service-loading {
   min-height: 220px;
   align-content: center;
-}
-
-@media (max-width: 1180px) {
-  .services-page .admin-split-grid--narrow {
-    grid-template-columns: 1fr;
-  }
 }
 
 @media (max-width: 680px) {
