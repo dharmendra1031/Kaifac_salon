@@ -193,7 +193,7 @@ for (const branchId of branchIds) {
     '&date=' + ws.branch.todayLocalDate, { token }), 200, 'Appointment service options');
   const appointmentService = editor.services.find((item) => item.id === service.id);
   assert.ok(appointmentService, 'Shared service missing from Appointment Editor');
-  assert.equal(appointmentService.price, expectedPrice, 'Appointment effective branch price');
+  assert.equal(appointmentService.effectivePrice, expectedPrice, 'Appointment effective branch price');
   assert.equal(editor.services.some((item) => item.id === branchOnlyService.id),
     branchId === ownerBranchId, 'Appointment Editor exposed another branch service');
 
