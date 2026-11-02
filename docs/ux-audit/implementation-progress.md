@@ -5,6 +5,15 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Service base-price clarity — 2026-11-02
+
+- **Service list:** Renamed the price column to `Base price (currency)`. It continues to display the actual shared master `service.price` returned by `GET /api/services`; it is **not** mislabelled as an effective branch price.
+- **Navigation:** Added a direct `Branch Service Prices` action on the Services screen, using the existing permission-protected `/branch-service-prices` route. Existing Add Service / Add Category actions are retained.
+- **i18n:** Added the base-price column label in Hindi and Arabic.
+- **Safeguards:** No pricing formula, financial backend, invoice snapshot, service-master save or SQL schema was changed here.
+- **Still open:** An actual `Effective branch price` preview must be sourced from authoritative backend pricing rules, including branch-local timezone, active/date-effective override, branch currency settings and permissions. Do not calculate it independently in React.
+- **Required regression:** Owner/manager permissions, service-filtered vs all-branch base price, direct Branch Pricing navigation, 1280×853 scaling, Arabic RTL, and parity with POS quote; Admin/Backend build and browser tests remain **NOT VERIFIED**.
+
 ## Operating vs Viewing Branch — clarity update
 
 - **AdminShell:** The persistent context bar now says `Working in: [branch name] · [branch code]` instead of an unexplained `Active branch`.
