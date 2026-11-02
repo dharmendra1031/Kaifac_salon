@@ -80,7 +80,9 @@ class OwnerUser {
 
   static int _requiredIdentifier(dynamic value, String field) {
     if (value is! int || value <= 0) {
-      throw FormatException('The owner session field $field must be a positive numeric ID.');
+      throw FormatException(
+        'The owner session field $field must be a positive numeric ID.',
+      );
     }
     return value;
   }
