@@ -102,6 +102,13 @@ test('five customers can be held, resumed after reload, and billed once', async 
   }
 
   expect(await page.evaluate(() => Object.keys(localStorage).some((key) => key.includes('held-bills')))).toBe(false);
+  await page.locator('.enterprise-profile__trigger').click();
+  await page.getByRole('region', { name: 'Cashier profile' }).getByRole('button', { name: 'Log out' }).click();
+  await expect(page.locator('input[name="login"]')).toBeVisible();
+  await page.locator('input[name="login"]').fill('owner@cloud.example');
+  await page.locator('input[name="password"]').fill('demo-password');
+  await page.locator('form button[type="submit"]').click();
+  await expect(page.locator('.held-customers-bar__card')).toHaveCount(5);
   await page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' }).click();
   await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
   await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
