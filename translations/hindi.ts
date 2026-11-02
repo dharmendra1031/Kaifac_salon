@@ -46,6 +46,8 @@ const admin = new Map<string, string>([
   ['Service availability unavailable', 'सेवा की ब्रांच उपलब्धता नहीं मिली'],
   ['Service branch assignments could not be verified. Update the server and reload before setting branch prices.', 'सेवा की ब्रांच असाइनमेंट जाँची नहीं जा सकी। ब्रांच कीमत तय करने से पहले सर्वर अपडेट करके यह पेज दोबारा खोलें।'],
   ['Go to page', 'पेज खोलें'],
+  ['Working in', 'यहाँ काम कर रहे हैं'],
+  ['Viewing branch', 'देखी जा रही ब्रांच'],
   ['No matching page found. Try another page name.', 'ऐसा कोई पेज नहीं मिला। दूसरा पेज नाम खोजें।'],
   ['No active role', 'कोई सक्रिय रोल नहीं'],
   ['Sign out', 'साइन आउट'],
