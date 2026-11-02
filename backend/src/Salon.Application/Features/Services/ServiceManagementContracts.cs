@@ -43,12 +43,18 @@ public sealed record SalonServiceResult(
 
 public sealed record ServiceBranchPrice(long BranchId, decimal Price);
 
+public sealed record UpdateCurrentBranchServicePriceCommand(
+    long ServiceId,
+    decimal? Price,
+    long VersionNumber);
+
 public sealed record ServiceListResult(
     string CurrencyCode,
     string CurrencySymbol,
     int CurrencyDecimalDigits,
     IReadOnlyCollection<ServiceBranchOptionResult> Branches,
      bool CanViewAllBranches,
+    bool CanManageServiceMaster,
     IReadOnlyCollection<SalonServiceResult> Items);
 
 public sealed record CreateServiceCategoryCommand(
@@ -140,6 +146,10 @@ public interface IServiceManagementService
 
     Task<SalonServiceResult> UpdateServiceAsync(
         UpdateSalonServiceCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<SalonServiceResult> UpdateCurrentBranchPriceAsync(
+        UpdateCurrentBranchServicePriceCommand command,
         CancellationToken cancellationToken = default);
 
     Task<SalonServiceResult> ChangeServiceStatusAsync(
