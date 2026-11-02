@@ -182,5 +182,6 @@ public sealed record ServiceListResponse(
             result.CurrencyDecimalDigits,
             result.Branches.Select(ServiceBranchOptionResponse.FromResult).ToArray(),
               result.CanViewAllBranches,
+            result.CanManageServiceMaster,
             result.Items.Select(SalonServiceResponse.FromResult).ToArray());
 }
