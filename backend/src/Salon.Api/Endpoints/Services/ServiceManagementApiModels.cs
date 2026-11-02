@@ -27,6 +27,10 @@ public sealed record ChangeServiceStatusRequest(
     bool IsActive,
     long VersionNumber);
 
+public sealed record UpdateCurrentBranchServicePriceRequest(
+    decimal? Price,
+    long VersionNumber);
+
 public sealed record CreateSalonServiceRequest(
     long CategoryId,
     string Code,
