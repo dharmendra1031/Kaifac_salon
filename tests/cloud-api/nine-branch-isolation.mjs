@@ -121,8 +121,20 @@ const service = expectStatus(await api('/api/services/', {
     nameEnglish: 'Nine Branch Service', nameArabic: 'خدمة تسعة فروع',
     imageUrl: null, descriptionEnglish: null, descriptionArabic: null,
     durationMinutes: 15, price: 5, displayOrder: 30, branchIds,
+    branchPrices: [{ branchId: branchIds[1], price: 7 }],
   },
 }), 201, 'Create nine-branch test service');
+
+const branchOnlyService = expectStatus(await api('/api/services/', {
+  method: 'POST', token: ownerToken,
+  body: {
+    categoryId: category.id, code: 'EXCLUSIVE',
+    nameEnglish: 'Exclusive Branch Service', nameArabic: 'خدمة فرع واحد',
+    imageUrl: null, descriptionEnglish: null, descriptionArabic: null,
+    durationMinutes: 15, price: 9, displayOrder: 31,
+    branchIds: [ownerBranchId], branchPrices: [],
+  },
+}), 201, 'Create service assigned only to the first branch');
 
 function sale(branchId, date) {
   return {
@@ -159,18 +171,45 @@ for (const branchId of branchIds) {
       }), 200, 'Owner opens cash drawer for branch ' + branchId);
   }
 
+  const expectedPrice = branchId === branchIds[1] ? 7 : 5;
+  const list = expectStatus(await api('/api/services?branchId=' + branchId, {
+    token,
+  }), 200, 'Service Master in branch ' + branchId);
+  const master = list.items.find((item) => item.id === service.id);
+  assert.ok(master, 'Shared service missing in Service Master');
+  assert.equal(master.branchPrices.find((item) => item.branchId === branchId)?.price ?? master.price,
+    expectedPrice, 'Service Master effective branch price');
+  assert.equal(list.items.some((item) => item.id === branchOnlyService.id), branchId === ownerBranchId,
+    'Service Master exposed service outside assigned branch');
+
+  const catalog = expectStatus(await api('/api/pos/catalog?branchId=' + branchId, {
+    token,
+  }), 200, 'POS catalog in branch ' + branchId);
+  const posService = catalog.find((item) => item.type === 'SERVICE' && item.id === service.id);
+  assert.ok(posService, 'Shared service missing from POS catalog');
+  assert.equal(posService.unitPrice, expectedPrice, 'POS catalog effective branch price');
+
+  const editor = expectStatus(await api('/api/appointments/editor-options?branchId=' + branchId +
+    '&date=' + ws.branch.todayLocalDate, { token }), 200, 'Appointment service options');
+  const appointmentService = editor.services.find((item) => item.id === service.id);
+  assert.ok(appointmentService, 'Shared service missing from Appointment Editor');
+  assert.equal(appointmentService.price, expectedPrice, 'Appointment effective branch price');
+  assert.equal(editor.services.some((item) => item.id === branchOnlyService.id),
+    branchId === ownerBranchId, 'Appointment Editor exposed another branch service');
+
   const draft = sale(branchId, ws.branch.todayLocalDate);
   const quote = expectStatus(await api('/api/pos/quote', {
     method: 'POST', token, body: { sale: draft },
   }), 200, 'Quote in branch ' + branchId);
-  assert.equal(quote.totals.grandTotalAmount, 5);
+  assert.equal(quote.totals.grandTotalAmount, expectedPrice);
+  assert.equal(quote.lines[0].unitPrice, expectedPrice);
   const invoice = expectStatus(await api('/api/pos/sales', {
     method: 'POST', token,
     body: {
       sale: draft,
       payments: [{
         salonPaymentMethodId: cash.salonPaymentMethodId,
-        amount: 5, cashTenderedAmount: 5,
+        amount: expectedPrice, cashTenderedAmount: expectedPrice,
         externalReference: null, maskedDisplayData: null,
       }],
       idempotencyKey: key(),
