@@ -113,6 +113,53 @@ public sealed class ServiceBranchPricePersistenceTests
             var overrideAfterReset = await db.BranchServicePriceOverrides.AsNoTracking()
                 .SingleAsync(item => item.ServiceId == created.Id);
             Assert.False(overrideAfterReset.IsActive);
+
+            var manager = new AppUser
+            {
+                SalonId = salon.Id, FullName = "Branch Manager", PasswordHash = "test-only",
+                UserType = "ADMIN"
+            };
+            var branchRole = new Role { SalonId = salon.Id, Code = "BRANCH_MANAGER", Name = "Branch Manager" };
+            var permissions = await db.Permissions
+                .Where(item => item.Code == ServicePermissionCodes.View || item.Code == ServicePermissionCodes.Manage)
+                .ToDictionaryAsync(item => item.Code);
+            branchRole.Permissions.Add(new RolePermission { Role = branchRole, Permission = permissions[ServicePermissionCodes.View] });
+            branchRole.Permissions.Add(new RolePermission { Role = branchRole, Permission = permissions[ServicePermissionCodes.Manage] });
+            db.AddRange(manager, branchRole);
+            await db.SaveChangesAsync();
+
+            db.UserBranchAccess.Add(new UserBranchAccess { UserId = manager.Id, BranchId = branchA.Id, IsDefault = true });
+            db.UserRoleAssignments.Add(new UserRoleAssignment
+            {
+                UserId = manager.Id, RoleId = branchRole.Id, SalonId = salon.Id,
+                BranchId = branchA.Id, ScopeType = "BRANCH", ScopeId = branchA.Id
+            });
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var branchManager = new ServiceManagementService(
+                db, new TestCurrentUser(manager.Id, salon.Id, branchA.Id));
+            var visible = await branchManager.GetServicesAsync(null, null, false, null);
+            Assert.False(visible.CanViewAllBranches);
+            Assert.False(visible.CanManageServiceMaster);
+            Assert.Equal([branchA.Id], Assert.Single(visible.Items).BranchIds);
+
+            await Assert.ThrowsAsync<ServiceManagementNotFoundException>(() =>
+                branchManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                    created.Id, category.Id, created.Code, "Haircut", "Haircut", null, null, null,
+                    30, 99m, 0, [branchA.Id, branchB.Id], inherited.VersionNumber, [])));
+
+            var changed = await branchManager.UpdateCurrentBranchPriceAsync(
+                new UpdateCurrentBranchServicePriceCommand(created.Id, 19m, inherited.VersionNumber));
+            Assert.Equal(branchA.Id, Assert.Single(changed.BranchPrices).BranchId);
+            Assert.Equal(19m, Assert.Single(changed.BranchPrices).Price);
+
+            db.ChangeTracker.Clear();
+            var savedPrices = await db.BranchServicePriceOverrides.AsNoTracking()
+                .Where(item => item.ServiceId == created.Id && item.IsActive)
+                .ToArrayAsync();
+            Assert.Contains(savedPrices, item => item.BranchId == branchA.Id && item.Price == 19m);
+            Assert.DoesNotContain(savedPrices, item => item.BranchId == branchB.Id && item.IsActive);
         }
         finally
         {
