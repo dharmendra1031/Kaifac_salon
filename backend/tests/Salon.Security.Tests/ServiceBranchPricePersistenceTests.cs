@@ -142,7 +142,7 @@ public sealed class ServiceBranchPricePersistenceTests
             var visible = await branchManager.GetServicesAsync(null, null, false, null);
             Assert.False(visible.CanViewAllBranches);
             Assert.False(visible.CanManageServiceMaster);
-            Assert.Equal([branchA.Id], Assert.Single(visible.Items).BranchIds);
+            Assert.Equal(new[] { branchA.Id }, Assert.Single(visible.Items).BranchIds);
 
             await Assert.ThrowsAsync<ServiceManagementNotFoundException>(() =>
                 branchManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
