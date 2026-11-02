@@ -156,6 +156,14 @@ export function ServicesPage() {
     };
   }, [canView, filters, refreshKey, t, token]);
 
+  useEffect(() => {
+    if (!catalog || isLoading) return;
+    const lastPage = Math.max(1, Math.ceil(catalog.totalCount / catalog.pageSize));
+    if (filters.page > lastPage) {
+      setFilters((current) => ({ ...current, page: lastPage }));
+    }
+  }, [catalog, filters.page, isLoading]);
+
   if (!session) return null;
 
   if (!canView) {
