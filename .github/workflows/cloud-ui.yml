@@ -16,7 +16,7 @@ concurrency:
 jobs:
   ui-screens:
     name: Admin & POS screen interactions (desktop + mobile)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
