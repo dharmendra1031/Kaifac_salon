@@ -211,6 +211,20 @@ public static class ServiceManagementEndpoints
             return Results.Ok(SalonServiceResponse.FromResult(result));
         });
 
+    private static Task<IResult> UpdateCurrentBranchPriceAsync(
+        long id,
+        UpdateCurrentBranchServicePriceRequest request,
+        IServiceManagementService serviceManagementService,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            var result = await serviceManagementService.UpdateCurrentBranchPriceAsync(
+                new UpdateCurrentBranchServicePriceCommand(id, request.Price, request.VersionNumber),
+                cancellationToken);
+
+            return Results.Ok(SalonServiceResponse.FromResult(result));
+        });
+
     private static Task<IResult> ChangeServiceStatusAsync(
         long id,
         ChangeServiceStatusRequest request,
