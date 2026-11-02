@@ -5,6 +5,30 @@
 **Start date:** 2026-11-01.  
 **Status:** Implementation started, **verification pending**. No live VPS or production SQL changes.
 
+## Restricted Branch Manager pricing — 2026-11-02
+
+**Requirement:** A Branch Manager must view only services assigned to the current authorized branch and edit only that branch's effective service price. The manager may not modify base price, service master, categories, global availability, or prices in other branches.
+
+**Implemented on this audit branch:**
+
+- Backend `GET /api/services` and `GET /api/services/{id}` honor current-branch visibility for branch-scoped managers, including mixed salon-read/branch-manage permission grants. Read-only salon-wide viewers and full salon managers retain their intended wider scope.
+- `ServiceListResponse.canManageServiceMaster` is computed by the server based on salon-scoped service-manage permission. Service/category create/update/activation endpoints now enforce the master permission at the backend, not merely by hiding buttons.
+- New `PATCH /api/services/{id}/branch-price` accepts only `price` (nullable to return to base) and `versionNumber`. **No branch ID comes from the caller.** Backend uses authenticated current branch, checks active branch-service assignment, service-view/manage branch access, price precision/range and optimistic version, and reuses existing scheduled-price-preserving `ApplyBranchPrices`. Audit trail is retained; no schema migration or new ID type.
+- Admin Services shows `Your branch price` to branch-restricted viewers and only `Edit price` for an authorized Branch Manager. Salon managers retain the global master form; non-managers are read-only. Branch Price Editor contains only the current branch and supports Base/Custom pricing without exposing other branches.
+- New branch-price editor and existing Service Form require confirmation before discarding unsaved changes. Hindi/Arabic strings were added for the new controls.
+- Added regression unit cases confirming that changing Branch A's price or reverting it to base does not change Branch B's existing override and history.
+
+**Pending release gates (NOT EXECUTED):**
+
+- [ ] Backend Release build and Admin `npm run check`, unit tests and CI.
+- [ ] SQL/API test with two actual branches: Manager A cannot list, fetch or update a service belonging only to B, cannot change B price through a forged path/body, and can update its current branch price on a shared service.
+- [ ] API master write test: Manager A's full service/category POST/PUT/PATCH are denied, while salon-level owner flows continue to work.
+- [ ] Numeric SQL ID, audit event and optimistic concurrency verification under simultaneous owner/manager writes.
+- [ ] Branch A custom price -> POS/Appointment quote consistency; revert-to-base -> correct quote, and future-dated rules remain unchanged.
+- [ ] Branch switch 105->109, readonly role, mixed salon-view/branch-manage role, Hindi/Arabic/RTL, Escape/outside-click/Cancel draft confirmation, mobile and touch testing.
+- [ ] SQL LocalDB persistence test is still Windows-specific while CI uses Ubuntu; resolve before treating CI as reliable.
+- [ ] Staged rollout needs updated backend deployed before new pricing editor; no live changes made here.
+
 ## Services simplified list — 2026-11-02
 
 - **Default view:** Services list loads first. The Category management table is accessible through `Manage categories` and returns through `View services`; the two dense tables no longer compete side-by-side. All previous Category add/edit/status actions stay available in that workspace.
