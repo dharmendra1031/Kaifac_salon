@@ -712,7 +712,16 @@ public sealed class ServiceManagementService(
             throw new ServiceManagementNotFoundException("Branch was not found or cannot be managed.");
 
         if (command.Price is decimal price)
+        {
+            if (price is < 0 or > 999999999999999m || decimal.Round(price, 4) != price)
+                throw new ServiceManagementValidationException(
+                    new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["price"] = ["Enter a valid custom branch price."]
+                    });
+
             await ValidatePricePrecisionAsync(scope.SalonId, price, cancellationToken);
+        }
 
         var service = await GetServiceEntityAsync(scope.SalonId, command.ServiceId, cancellationToken);
         if (!service.IsActive || !service.Category.IsActive ||
