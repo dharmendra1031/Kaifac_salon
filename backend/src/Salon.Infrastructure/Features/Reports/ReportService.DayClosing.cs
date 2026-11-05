@@ -124,7 +124,7 @@ public sealed partial class ReportService
             .Select(item => new DayClosingInvoiceDetail(invoiceNumbers[item.InvoiceId],
                 item.ItemNameEnglishSnapshot, item.ItemNameArabicSnapshot, item.Quantity,
                 item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount, item.LineTotalAmount,
-                item.GrossAmount))
+                item.GrossAmount, primaryEmployee.GetValueOrDefault(item.Id) ?? "Not assigned"))
             .ToArray();
         var paymentDetails = payments.Select(item => new DayClosingPaymentDetail(
             item.InvoiceNumber ?? $"#{item.InvoiceId}", item.MethodNameSnapshot,

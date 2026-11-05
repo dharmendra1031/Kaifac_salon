@@ -116,6 +116,7 @@ public static class DayClosingReportPdf
                     Add("Header", Translate("Invoice", isArabic), c4: item.InvoiceNumber);
                     Add("Data", Translate("Service / Item", isArabic),
                         c4: isArabic ? item.ItemArabic : item.ItemEnglish);
+                    Add("Data", Translate("Employee", isArabic), c4: Translate(item.EmployeeName, isArabic));
                     Add("Data", Translate("Qty", isArabic), c4: Quantity(item.Quantity, isArabic));
                     Add("Data", Translate("Gross Amount", isArabic), c4: Money(item.GrossAmount, report, isArabic));
                     Add("Data", Translate("Discount", isArabic), c4: Money(item.Discount, report, isArabic));
@@ -123,6 +124,8 @@ public static class DayClosingReportPdf
                 }
                 if (report.InvoiceDetails is not { Count: > 0 })
                     Add("Data", Translate("Data not found", isArabic));
+                Add("Total", Translate("Total Item Qty", isArabic),
+                    c4: Quantity((report.InvoiceDetails ?? []).Sum(item => item.Quantity), isArabic));
 
                 Add("Section", Translate("Payment Details", isArabic));
                 foreach (var item in report.PaymentDetails ?? [])
@@ -285,6 +288,8 @@ public static class DayClosingReportPdf
             "No register" => "لا توجد جلسة",
             "Employee / Service By" => "الموظف / مقدم الخدمة",
             "Employee" => "الموظف",
+            "Not assigned" => "غير محدد",
+            "Total Item Qty" => "إجمالي كمية الأصناف",
             "Service Name" => "اسم الخدمة",
             "Service / Item" => "الخدمة / الصنف",
             "No. of Services" => "عدد الخدمات",
