@@ -4,22 +4,6 @@ export function formatDayClosingDate(date: string): string {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').reverse().join('-') : date;
 }
 
-export function openDayClosingDatePicker(
-  picker: (Pick<HTMLInputElement, 'focus' | 'click'> & { showPicker?: () => void }) | null,
-): void {
-  if (!picker) return;
-  try {
-    if (typeof picker.showPicker === 'function') {
-      picker.showPicker();
-      return;
-    }
-  } catch {
-    // Fall back to focusing the input if this browser blocks its native picker.
-  }
-  picker.focus();
-  picker.click();
-}
-
 export interface DayClosingPrintSelection {
   branchId: number;
   date: string;

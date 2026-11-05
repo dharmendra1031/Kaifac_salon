@@ -62,8 +62,7 @@
   gap: 0.75rem;
 }
 
-.pos-day-closing__controls label,
-.pos-day-closing__date-field {
+.pos-day-closing__controls label {
   display: grid;
   gap: 0.35rem;
 }
@@ -80,9 +79,7 @@
   background: var(--pos-surface);
 }
 
-.pos-day-closing__date-input,
 .pos-day-closing__format {
-  position: relative;
   display: flex;
   align-items: center;
   min-height: 42px;
@@ -90,42 +87,6 @@
   border-radius: 8px;
   padding: 0 10px;
   background: var(--pos-surface);
-}
-
-.pos-day-closing__date-input {
-  padding: 0;
-}
-
-.pos-day-closing__date-button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-  min-height: 42px;
-  border: 0;
-  border-radius: 8px;
-  padding: 0 10px;
-  background: transparent;
-  color: var(--pos-text);
-  cursor: pointer;
-}
-
-.pos-day-closing__date-button:focus-visible {
-  outline: 2px solid var(--pos-brand);
-  outline-offset: 2px;
-}
-
-.pos-day-closing__date-input input {
-  position: absolute;
-  top: 50%;
-  inset-inline-end: 10px;
-  width: 1px;
-  min-height: 1px;
-  height: 1px;
-  border: 0;
-  padding: 0;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .pos-day-closing__help,
