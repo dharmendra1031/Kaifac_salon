@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
+import { groupDayClosingDetails } from './dayClosingDetails';
 import { formatDayClosingDate, openDayClosingPdf } from './dayClosingPrint';
 import './day-closing-report.css';
 
@@ -19,6 +20,7 @@ const arabicLabels: Record<string, string> = {
   'Sales Summary': 'ملخص المبيعات',
   'Payment Mode Summary': 'ملخص طرق الدفع',
   'Cash Reconciliation': 'تسوية النقد',
+  'Register Cash Reconciliation': 'تسوية النقد في الصندوق',
   'Employee-wise Service Summary': 'ملخص الخدمات حسب الموظف',
   'Service Category Summary': 'ملخص فئات الخدمات',
   'Invoice Summary': 'ملخص الفواتير',
@@ -32,6 +34,20 @@ const arabicLabels: Record<string, string> = {
   'Cancelled Invoices': 'الفواتير الملغاة',
   'Refund Invoices': 'فواتير الاسترداد',
   'Invoice / Item Details': 'تفاصيل الفواتير والأصناف',
+  Invoice: 'الفاتورة',
+  'Service / Item': 'الخدمة / الصنف',
+  Employee: 'الموظف',
+  Qty: 'الكمية',
+  Gross: 'الإجمالي',
+  Net: 'الصافي',
+  'Payment Mode': 'طريقة الدفع',
+  Amount: 'المبلغ',
+  'Payment Received': 'المدفوعات المستلمة',
+  'Total Received': 'إجمالي المبالغ المستلمة',
+  'Total Item Qty': 'إجمالي كمية الأصناف',
+  'Previous invoice collection': 'تحصيل فاتورة سابقة',
+  'No payment received': 'لم يتم استلام دفعة',
+  'Not assigned': 'غير محدد',
   'Payment Details': 'تفاصيل المدفوعات',
   'Data not found': 'لا توجد بيانات',
   Disc: 'الخصم',
@@ -50,6 +66,7 @@ const arabicLabels: Record<string, string> = {
   'Total Collection': 'إجمالي التحصيل',
   'Opening Cash': 'الرصيد النقدي الافتتاحي',
   'Cash Sales': 'المبيعات النقدية',
+  'Register Cash Sales': 'المبيعات النقدية المسجلة بالصندوق',
   'Cash Refund': 'الاسترداد النقدي',
   'Expected Cash': 'النقد المتوقع',
   'Actual Cash Counted': 'النقد الفعلي المعدود',
@@ -60,6 +77,8 @@ const arabicLabels: Record<string, string> = {
     'اطلب من المسؤول صلاحية طباعة تقرير إغلاق اليوم.',
   'First 20 rows shown here. Print Details for all records.':
     'تظهر أول 20 سجلاً هنا. اطبع التفاصيل لعرض جميع السجلات.',
+  'First 20 invoices shown here. Print Details for all records.':
+    'تظهر أول 20 فاتورة هنا. اطبع التفاصيل لعرض جميع السجلات.',
   'Summary shows sales, payments, cash and closing totals.':
     'يعرض الملخص المبيعات والمدفوعات والنقد وإجماليات الإغلاق.',
   'Details shows each invoice item and payment for the selected day.':
@@ -106,8 +125,10 @@ interface DayClosingSummary {
     itemEnglish: string;
     itemArabic: string;
     quantity: number;
+    grossAmount: number;
     discount: number;
     netAmount: number;
+    employeeName: string;
   }[];
   paymentDetails: {
     invoiceNumber: string;
@@ -214,6 +235,8 @@ export function DayClosingReport({
   const dateText = formatDayClosingDate(date);
   const invoiceDetails = summary?.invoiceDetails ?? [];
   const paymentDetails = summary?.paymentDetails ?? [];
+  const invoiceGroups = groupDayClosingDetails(invoiceDetails, paymentDetails);
+  const numericAmount = (value: number) => value.toFixed(summary?.currencyDecimalDigits ?? 3);
   const amount = (value: number) =>
     `${value.toFixed(summary?.currencyDecimalDigits ?? 3)} ${summary?.currencyCode ?? 'KWD'}`;
 
@@ -330,12 +353,14 @@ export function DayClosingReport({
                   <span>{amount(item.amount)}</span>
                 </p>
               ))}
-              <h4>{label('Cash Reconciliation')}</h4>
+              <h4>{label('Register Cash Reconciliation')}</h4>
               {summary.cashReconciliation
                 .filter((item) => item.label !== 'Other Cash Received')
                 .map((item) => (
                   <p key={item.label}>
-                    <span>{label(item.label)}</span>
+                    <span>
+                      {label(item.label === 'Cash Sales' ? 'Register Cash Sales' : item.label)}
+                    </span>
                     <span>
                       {!summary.cashReconciliationComplete &&
                       ['Expected Cash', 'Actual Cash Counted', 'Difference'].includes(item.label)
@@ -392,33 +417,86 @@ export function DayClosingReport({
               <h4>
                 {label('Invoice / Item Details')} ({invoiceDetails.length})
               </h4>
-              {invoiceDetails.slice(0, 20).map((item, index) => (
-                <p key={`${item.invoiceNumber}-${index}`}>
-                  <span>
-                    {item.invoiceNumber} · {locale === 'ar' ? item.itemArabic : item.itemEnglish} ×{' '}
-                    {item.quantity}
-                  </span>
-                  <span>
-                    {amount(item.netAmount)} ({label('Disc')} {amount(item.discount)})
-                  </span>
-                </p>
+              {invoiceGroups.slice(0, 20).map((group) => (
+                <section className="pos-day-closing__invoice" key={group.invoiceNumber}>
+                  <h5>
+                    {label('Invoice')}: {group.invoiceNumber}
+                  </h5>
+                  {group.items.length > 0 ? (
+                    <div className="pos-day-closing__table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>{label('Service / Item')}</th>
+                            <th>{label('Employee')}</th>
+                            <th>{label('Qty')}</th>
+                            <th>{label('Gross')}</th>
+                            <th>{label('Disc')}</th>
+                            <th>{label('Net')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {group.items.map((item, index) => (
+                            <tr key={index}>
+                              <td>{locale === 'ar' ? item.itemArabic : item.itemEnglish}</td>
+                              <td>{item.employeeName || label('Not assigned')}</td>
+                              <td>{item.quantity}</td>
+                              <td>{numericAmount(item.grossAmount)}</td>
+                              <td>{numericAmount(item.discount)}</td>
+                              <td>{numericAmount(item.netAmount)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <small>{label('Previous invoice collection')}</small>
+                  )}
+                  {group.payments.length > 0 ? (
+                    <div className="pos-day-closing__payments">
+                      <h6>{label('Payment Received')}</h6>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>{label('Payment Mode')}</th>
+                            <th>{label('Amount')}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {group.payments.map((payment, index) => (
+                            <tr key={index}>
+                              <td>
+                                {payment.method}{' '}
+                                {payment.direction === 'REFUND' ? `(${label('Refund')})` : ''}
+                              </td>
+                              <td>{amount(payment.amount)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr>
+                            <th>{label('Total Received')}</th>
+                            <td>{amount(group.totalReceived)}</td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  ) : (
+                    <small>{label('No payment received')}</small>
+                  )}
+                </section>
               ))}
-              {invoiceDetails.length === 0 && <p>{label('Data not found')}</p>}
-              <h4>
-                {label('Payment Details')} ({paymentDetails.length})
-              </h4>
-              {paymentDetails.slice(0, 20).map((item, index) => (
-                <p key={`${item.invoiceNumber}-${index}`}>
-                  <span>
-                    {item.invoiceNumber} · {item.method}{' '}
-                    {item.direction === 'REFUND' ? `(${label('Refund')})` : ''}
-                  </span>
-                  <span>{amount(item.amount)}</span>
+              {invoiceGroups.length === 0 && <p>{label('Data not found')}</p>}
+              {invoiceDetails.length > 0 && (
+                <p>
+                  <span>{label('Total Item Qty')}</span>
+                  <strong>{invoiceDetails.reduce((sum, item) => sum + item.quantity, 0)}</strong>
                 </p>
-              ))}
-              {paymentDetails.length === 0 && <p>{label('Data not found')}</p>}
-              {(invoiceDetails.length > 20 || paymentDetails.length > 20) && (
-                <small>{label('First 20 rows shown here. Print Details for all records.')}</small>
+              )}
+              {invoiceGroups.length > 20 && (
+                <small>
+                  {label('First 20 invoices shown here. Print Details for all records.')}
+                </small>
               )}
             </>
           )}

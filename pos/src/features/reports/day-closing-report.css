@@ -99,11 +99,64 @@
 }
 
 .pos-day-closing__preview {
-  max-height: min(260px, 36vh);
-  overflow-y: auto;
   border: 1px solid var(--pos-border);
   border-radius: 8px;
   padding: 0.75rem;
+}
+
+.pos-tools-workspace--reports:has(.pos-day-closing) {
+  height: min(620px, calc(100dvh - 40px));
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.pos-day-closing__invoice {
+  border-top: 1px solid var(--pos-border);
+  padding: 0.65rem 0;
+}
+
+.pos-day-closing__invoice h5,
+.pos-day-closing__invoice h6 {
+  margin: 0 0 0.4rem;
+}
+
+.pos-day-closing__table-wrap {
+  overflow-x: auto;
+}
+
+.pos-day-closing__invoice table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--pos-font-sm);
+}
+
+.pos-day-closing__table-wrap table {
+  min-width: 540px;
+}
+
+.pos-day-closing__invoice th,
+.pos-day-closing__invoice td {
+  border-bottom: 1px solid var(--pos-border);
+  padding: 0.4rem 0.5rem;
+  text-align: start;
+}
+
+.pos-day-closing__invoice td:nth-child(n + 3),
+.pos-day-closing__invoice th:nth-child(n + 3),
+.pos-day-closing__payments td:last-child,
+.pos-day-closing__payments th:last-child {
+  text-align: end;
+  white-space: nowrap;
+}
+
+.pos-day-closing__payments {
+  margin-top: 0.5rem;
+}
+
+@media (max-width: 600px) {
+  .pos-tools-workspace--reports:has(.pos-day-closing) {
+    height: 100dvh;
+    max-height: 100dvh;
+  }
 }
 
 .pos-day-closing__preview h4 {

@@ -33,7 +33,10 @@ public static partial class RdlcRenderVerifier
                 [new DayClosingMoneyRow("Total Collection", 10m)],
                 [new DayClosingInvoiceDetail("BR1-1", "Hair Cut", "قص الشعر", 1m, 1m, 9m, 10m, "Synthetic Stylist"),
                  new DayClosingInvoiceDetail("BR1-2", "Hair Trim", "قص الشعر", 1m, 0m, 5m, 5m, "Second Stylist")],
-                [new DayClosingPaymentDetail("BR1-1", "Cash", "PAYMENT", 9m)]);
+                [new DayClosingPaymentDetail("BR1-1", "Cash", "PAYMENT", 5m),
+                 new DayClosingPaymentDetail("BR1-1", "WAMD", "PAYMENT", 4m),
+                 new DayClosingPaymentDetail("BR1-2", "Cash", "REFUND", -1m),
+                 new DayClosingPaymentDetail("BR1-OLD", "Cash", "PAYMENT", 2m)]);
             var pdf = DayClosingReportPdf.Render(report,
                 ReportBrandingData.Create("Synthetic Salon", null, null));
             ValidatePdf("Salon.Api.Reports.DayClosing.rdlc", true, pdf);

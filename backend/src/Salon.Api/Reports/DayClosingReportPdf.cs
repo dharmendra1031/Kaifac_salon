@@ -91,7 +91,7 @@ public static class DayClosingReportPdf
             string c4 = "", string c5 = "", string c6 = "", string c7 = "", string layout = "Two") =>
             rows.Rows.Add(kind, c1, c2, c3, c4, c5, c6, c7, layout);
         void MoneyRows(string title, IEnumerable<DayClosingMoneyRow> source,
-            string leftHeader = "Particulars", bool pendingCash = false)
+            string leftHeader = "Particulars", bool pendingCash = false, bool registerCash = false)
         {
             Add("Section", Translate(title, isArabic));
             Add("Header", Translate(leftHeader, isArabic), c4: Translate("Amount", isArabic));
@@ -100,7 +100,8 @@ public static class DayClosingReportPdf
                 var pending = pendingCash && !report.CashReconciliationComplete &&
                     item.Label is "Expected Cash" or "Actual Cash Counted" or "Difference";
                 Add(item.Label is "Total Collection" or "Difference" ? "Total" : "Data",
-                    Translate(item.Label, isArabic), c4: pending
+                    Translate(registerCash && item.Label == "Cash Sales" ? "Register Cash Sales" : item.Label,
+                        isArabic), c4: pending
                         ? Translate(report.Sessions.Count == 0 ? "No register" : "Pending", isArabic)
                         : Money(item.Amount, report, isArabic));
             }
@@ -110,34 +111,56 @@ public static class DayClosingReportPdf
         {
             if (posThermal)
             {
-                Add("Section", Translate("Invoice / Item Details", isArabic));
-                foreach (var item in report.InvoiceDetails ?? [])
+                Add("Section", $"{Translate("Invoice / Item Details", isArabic)} ({report.CurrencyCode})");
+                var invoices = (report.InvoiceDetails ?? [])
+                    .GroupBy(item => item.InvoiceNumber).ToArray();
+                var paymentsByInvoice = (report.PaymentDetails ?? [])
+                    .GroupBy(item => item.InvoiceNumber)
+                    .ToDictionary(group => group.Key, group => group.ToArray());
+                var printedInvoices = new HashSet<string>(StringComparer.Ordinal);
+
+                void AddInvoicePayments(string invoiceNumber)
                 {
-                    Add("Header", Translate("Invoice", isArabic), c4: item.InvoiceNumber);
-                    Add("Data", Translate("Service / Item", isArabic),
-                        c4: isArabic ? item.ItemArabic : item.ItemEnglish);
-                    Add("Data", Translate("Employee", isArabic), c4: Translate(item.EmployeeName, isArabic));
-                    Add("Data", Translate("Qty", isArabic), c4: Quantity(item.Quantity, isArabic));
-                    Add("Data", Translate("Gross Amount", isArabic), c4: Money(item.GrossAmount, report, isArabic));
-                    Add("Data", Translate("Discount", isArabic), c4: Money(item.Discount, report, isArabic));
-                    Add("Data", Translate("Net Amount", isArabic), c4: Money(item.NetAmount, report, isArabic));
+                    if (!paymentsByInvoice.TryGetValue(invoiceNumber, out var invoicePayments))
+                        return;
+                    Add("Header", Translate("Payment Received", isArabic));
+                    foreach (var payment in invoicePayments)
+                        Add("Data", payment.Direction == "REFUND"
+                            ? $"{Translate("Refund", isArabic)} - {payment.Method}"
+                            : payment.Method, c4: Money(payment.Amount, report, isArabic));
+                    Add("Total", Translate("Total Received", isArabic),
+                        c4: Money(invoicePayments.Sum(item => item.Amount), report, isArabic));
                 }
-                if (report.InvoiceDetails is not { Count: > 0 })
+
+                foreach (var invoice in invoices)
+                {
+                    printedInvoices.Add(invoice.Key);
+                    Add("Header", Translate("Invoice", isArabic), c4: invoice.Key);
+                    foreach (var item in invoice)
+                    {
+                        Add("Data", Translate("Service / Item", isArabic),
+                            c4: isArabic ? item.ItemArabic : item.ItemEnglish);
+                        Add("Data", Translate("Employee", isArabic), c4: Translate(item.EmployeeName, isArabic));
+                        Add("Header", Translate("Qty", isArabic), Translate("Gross", isArabic),
+                            Translate("Disc", isArabic), Translate("Net", isArabic), layout: "Four");
+                        Add("Data", Quantity(item.Quantity, isArabic),
+                            AmountOnly(item.GrossAmount, report, isArabic),
+                            AmountOnly(item.Discount, report, isArabic),
+                            AmountOnly(item.NetAmount, report, isArabic), layout: "Four");
+                    }
+                    AddInvoicePayments(invoice.Key);
+                }
+                foreach (var invoiceNumber in paymentsByInvoice.Keys)
+                {
+                    if (!printedInvoices.Add(invoiceNumber)) continue;
+                    Add("Header", Translate("Invoice", isArabic), c4: invoiceNumber);
+                    Add("Data", Translate("Previous invoice collection", isArabic));
+                    AddInvoicePayments(invoiceNumber);
+                }
+                if (invoices.Length == 0 && paymentsByInvoice.Count == 0)
                     Add("Data", Translate("Data not found", isArabic));
                 Add("Total", Translate("Total Item Qty", isArabic),
                     c4: Quantity((report.InvoiceDetails ?? []).Sum(item => item.Quantity), isArabic));
-
-                Add("Section", Translate("Payment Details", isArabic));
-                foreach (var item in report.PaymentDetails ?? [])
-                {
-                    Add("Header", Translate("Invoice", isArabic), c4: item.InvoiceNumber);
-                    Add("Data", Translate("Payment Mode", isArabic), c4: item.Method);
-                    Add("Data", Translate("Type", isArabic),
-                        c4: Translate(item.Direction == "REFUND" ? "Refund" : "Payment", isArabic));
-                    Add("Data", Translate("Amount", isArabic), c4: Money(item.Amount, report, isArabic));
-                }
-                if (report.PaymentDetails is not { Count: > 0 })
-                    Add("Data", Translate("Data not found", isArabic));
                 Add("Total", Translate("Total Collection", isArabic),
                     c4: Money((report.PaymentDetails ?? []).Sum(item => item.Amount), report, isArabic));
                 return rows;
@@ -174,9 +197,9 @@ public static class DayClosingReportPdf
                 c5: Money(item.Amount, report, isArabic), layout: "Three");
         MoneyRows("2. Payment Mode Summary", report.PaymentModes, leftHeader: "Payment Mode");
         // Hide this display-only row without changing cash reconciliation calculations.
-        MoneyRows("3. Cash Reconciliation",
+        MoneyRows(posThermal ? "3. Register Cash Reconciliation" : "3. Cash Reconciliation",
             report.CashReconciliation.Where(row => row.Label != "Other Cash Received"),
-            pendingCash: true);
+            pendingCash: true, registerCash: posThermal);
 
         Add("Section", Translate("4. Employee-wise Service Summary", isArabic));
         if (posThermal)
@@ -232,6 +255,10 @@ public static class DayClosingReportPdf
         value.ToString($"N{Math.Clamp(report.CurrencyDecimalDigits, 0, 6)}",
             CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW")) + " " + report.CurrencyCode;
 
+    private static string AmountOnly(decimal value, DayClosingReportResult report, bool isArabic) =>
+        value.ToString($"N{Math.Clamp(report.CurrencyDecimalDigits, 0, 6)}",
+            CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW"));
+
     private static string Quantity(decimal value, bool isArabic) =>
         value.ToString("0.###", CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW"));
 
@@ -254,6 +281,12 @@ public static class DayClosingReportPdf
             "Invoice" => "الفاتورة",
             "Type" => "النوع",
             "Payment" => "الدفع",
+            "Payment Received" => "المدفوعات المستلمة",
+            "Total Received" => "إجمالي المبالغ المستلمة",
+            "Previous invoice collection" => "تحصيل فاتورة سابقة",
+            "Gross" => "الإجمالي",
+            "Disc" => "خصم",
+            "Net" => "الصافي",
             "Invoice / Item Details" => "تفاصيل الفواتير والأصناف",
             "Invoice / Item" => "الفاتورة / الصنف",
             "Payment Details" => "تفاصيل المدفوعات",
@@ -265,6 +298,7 @@ public static class DayClosingReportPdf
             "1. Sales Summary" => "١. ملخص المبيعات",
             "2. Payment Mode Summary" => "٢. ملخص طرق الدفع",
             "3. Cash Reconciliation" => "٣. تسوية النقد",
+            "3. Register Cash Reconciliation" => "٣. تسوية النقد في الصندوق",
             "4. Employee-wise Service Summary" => "٤. ملخص الخدمات حسب الموظف",
             "5. Service Category Summary" => "٥. ملخص فئات الخدمات",
             "6. Invoice Summary" => "٦. ملخص الفواتير",
@@ -278,6 +312,7 @@ public static class DayClosingReportPdf
             "Net Collection" => "صافي التحصيل",
             "Cash" => "نقداً",
             "Cash Sales" => "المبيعات النقدية",
+            "Register Cash Sales" => "المبيعات النقدية المسجلة بالصندوق",
             "Cash Refund" => "الاسترداد النقدي",
             "Other Cash Received" => "مبالغ نقدية أخرى مستلمة",
             "Expected Cash" => "النقد المتوقع",
