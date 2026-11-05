@@ -124,6 +124,8 @@ public static class DayClosingReportPdf
                     if (!paymentsByInvoice.TryGetValue(invoiceNumber, out var invoicePayments))
                         return;
                     Add("Header", Translate("Payment Received", isArabic));
+                    Add("Header", Translate("Payment Mode", isArabic),
+                        c4: Translate("Amount", isArabic));
                     foreach (var payment in invoicePayments)
                         Add("Data", payment.Direction == "REFUND"
                             ? $"{Translate("Refund", isArabic)} - {payment.Method}"
@@ -132,11 +134,11 @@ public static class DayClosingReportPdf
                         c4: Money(invoicePayments.Sum(item => item.Amount), report, isArabic));
                 }
 
-                foreach (var invoice in invoices)
+                foreach (var invoiceGroup in invoices)
                 {
-                    printedInvoices.Add(invoice.Key);
-                    Add("Header", Translate("Invoice", isArabic), c4: invoice.Key);
-                    foreach (var item in invoice)
+                    printedInvoices.Add(invoiceGroup.Key);
+                    Add("Header", Translate("Invoice", isArabic), c4: invoiceGroup.Key);
+                    foreach (var item in invoiceGroup)
                     {
                         Add("Data", Translate("Service / Item", isArabic),
                             c4: isArabic ? item.ItemArabic : item.ItemEnglish);
@@ -148,7 +150,7 @@ public static class DayClosingReportPdf
                             AmountOnly(item.Discount, report, isArabic),
                             AmountOnly(item.NetAmount, report, isArabic), layout: "Four");
                     }
-                    AddInvoicePayments(invoice.Key);
+                    AddInvoicePayments(invoiceGroup.Key);
                 }
                 foreach (var invoiceNumber in paymentsByInvoice.Keys)
                 {
