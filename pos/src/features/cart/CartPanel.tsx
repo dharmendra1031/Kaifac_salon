@@ -8,7 +8,7 @@ import type {
 } from '../../core/types';
 import { ArrowIcon, CartIcon, PlusIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
-import { formatMoney } from '../../shared/utils/formatters';
+import { formatMoney, formatPosBusinessDate } from '../../shared/utils/formatters';
 import { posItemKey } from '../../shared/utils/itemTypes';
 import { CartLine } from './CartLine';
 import type { LineDiscountDraft, LineOverrideDraft } from './cartTypes';
@@ -114,7 +114,8 @@ export function CartPanel(props: CartPanelProps) {
           <span className="enterprise-bill-status">{copy.newSale}</span>
           <h2>{copy.currentBill}</h2>
           <small>
-            {billReference ?? copy.newSale} · {todayLocalDate} · {draft.lines.length} {copy.items}
+            {billReference ?? copy.newSale} · {formatPosBusinessDate(todayLocalDate)} ·{' '}
+            {draft.lines.length} {copy.items}
           </small>
         </div>
         <button
