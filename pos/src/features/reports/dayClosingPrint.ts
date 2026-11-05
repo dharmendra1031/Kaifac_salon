@@ -1,11 +1,18 @@
-import { apiRequest } from '../../shared/api/apiClient.ts';
+import { apiRequest } from "../../shared/api/apiClient.ts";
+
+export function formatDayClosingDate(date: string): string {
+  return /^\d{4}-\d{2}-\d{2}$/.test(date)
+    ? date.split("-").reverse().join("-")
+    : date;
+}
 
 export interface DayClosingPrintSelection {
   branchId: number;
   date: string;
   registerSessionId: string;
-  format: 'a4' | '80mm';
-  language: 'en' | 'ar';
+  format: "a4" | "80mm";
+  language: "en" | "ar";
+  view?: "summary" | "details";
 }
 
 export async function openDayClosingPdf(
@@ -20,17 +27,19 @@ export async function openDayClosingPdf(
     format: selection.format,
     language: selection.language,
   });
-  if (selection.registerSessionId) query.set('registerSessionId', selection.registerSessionId);
+  if (selection.registerSessionId)
+    query.set("registerSessionId", selection.registerSessionId);
+  if (selection.view) query.set("view", selection.view);
 
   try {
     const pdf = await request<Blob>(
       `/api/reports/day-closing/pdf?${query}`,
-      { headers: { Accept: 'application/pdf' } },
+      { headers: { Accept: "application/pdf" } },
       accessToken,
     );
     if (preview.closed) return;
-    if (!(pdf instanceof Blob) || pdf.type !== 'application/pdf') {
-      throw new Error('The server did not return a valid report PDF.');
+    if (!(pdf instanceof Blob) || pdf.type !== "application/pdf") {
+      throw new Error("The server did not return a valid report PDF.");
     }
     const url = URL.createObjectURL(pdf);
     preview.location.replace(url);

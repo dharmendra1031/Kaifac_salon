@@ -93,10 +93,11 @@ public static class ReportEndpoints
             .RequireAvailableReportModule("daily-closing-report");
 
         endpoints.MapGet("/api/reports/day-closing/pdf", async (
-            DateOnly? date, long? branchId, long? registerSessionId, string? language, string? format,
+            DateOnly? date, long? branchId, long? registerSessionId, string? language, string? format, string? view,
             IReportService service, IWebHostEnvironment environment, CancellationToken token) =>
         {
-            if (date is null || branchId is null || format is not (null or "a4" or "80mm"))
+            if (date is null || branchId is null || format is not (null or "a4" or "80mm") ||
+                view is not (null or "summary" or "details"))
                 return Results.ValidationProblem(new Dictionary<string, string[]> {
                     ["request"] = ["Select a business date, branch and A4 or 80mm format."] });
             try
@@ -104,12 +105,15 @@ public static class ReportEndpoints
                 var report = await service.GetDayClosingReportAsync(
                     date.Value, branchId.Value, registerSessionId, token);
                 var brandingInfo = await service.GetReportBrandingAsync(token);
+                var logoUrl = brandingInfo.LogoUrl;
+                if (logoUrl?.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase) == true)
+                    logoUrl = "/" + logoUrl;
                 var logo = await ReportLogoLoader.LoadAsync(
-                    brandingInfo.LogoUrl, brandingInfo.SalonId, environment, token);
+                    logoUrl, brandingInfo.SalonId, environment, token);
                 var branding = ReportBrandingData.Create(
                     brandingInfo.SalonName, logo.Bytes, logo.Mime);
-                return Results.File(DayClosingReportPdf.Render(report, branding, language, format ?? "a4"), "application/pdf",
-                    $"day-closing-{date:yyyy-MM-dd}-{branchId}.pdf");
+                return Results.File(DayClosingReportPdf.Render(report, branding, language, format ?? "a4", view ?? "all"), "application/pdf",
+                    $"day-closing-{date.Value.ToString(view is null ? "yyyy-MM-dd" : "dd-MM-yyyy")}-{branchId}.pdf");
             }
             catch (ArgumentException exception)
             {
@@ -808,3 +812,4 @@ public static class ReportEndpoints
         return $"\"{text.Replace("\"", "\"\"")}\"";
     }
 }
+

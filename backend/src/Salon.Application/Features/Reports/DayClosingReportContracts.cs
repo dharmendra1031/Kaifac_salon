@@ -7,6 +7,10 @@ public sealed record DayClosingEmployeeServiceRow(string Employee, string Servic
 public sealed record DayClosingCategoryRow(string Category, decimal Quantity, decimal Amount);
 public sealed record DayClosingInvoiceSummary(int TotalInvoices, int PaidInvoices,
     int CancelledInvoices, int RefundInvoices);
+public sealed record DayClosingInvoiceDetail(string InvoiceNumber, string ItemEnglish,
+    string ItemArabic, decimal Quantity, decimal Discount, decimal NetAmount);
+public sealed record DayClosingPaymentDetail(string InvoiceNumber, string Method,
+    string Direction, decimal Amount);
 public sealed record DayClosingSessionOption(long Id, string Cashier, DateTime OpenedAtUtc,
     DateTime? ClosedAtUtc);
 
@@ -21,4 +25,7 @@ public sealed record DayClosingReportResult(
     IReadOnlyCollection<DayClosingEmployeeServiceRow> EmployeeServiceSummary,
     IReadOnlyCollection<DayClosingCategoryRow> ServiceCategorySummary,
     DayClosingInvoiceSummary InvoiceSummary,
-    IReadOnlyCollection<DayClosingMoneyRow> FinalClosing);
+    IReadOnlyCollection<DayClosingMoneyRow> FinalClosing,
+    IReadOnlyCollection<DayClosingInvoiceDetail>? InvoiceDetails = null,
+    IReadOnlyCollection<DayClosingPaymentDetail>? PaymentDetails = null);
+

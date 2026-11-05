@@ -10,10 +10,12 @@ namespace Salon.Api.Reports;
 public static class DayClosingReportPdf
 {
     public static byte[] Render(DayClosingReportResult report, ReportBrandingData branding,
-        string? language = null, string format = "a4")
+        string? language = null, string format = "a4", string view = "all")
     {
         if (format is not ("a4" or "80mm"))
             throw new ArgumentException("Choose A4 or 80mm format.", nameof(format));
+        if (view is not ("all" or "summary" or "details"))
+            throw new ArgumentException("Choose Summary or Details.", nameof(view));
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
         var resourceName = format == "80mm" ? "DayClosing80mm.rdlc" : "DayClosing.rdlc";
         using var stream = typeof(DayClosingReportPdf).Assembly
@@ -22,7 +24,7 @@ public static class DayClosingReportPdf
         using var localReport = new LocalReport();
         localReport.LoadReportDefinition(stream);
         branding.AddTo(localReport);
-        using var rows = CreateRows(report, isArabic);
+        using var rows = CreateRows(report, isArabic, view);
         localReport.DataSources.Add(new ReportDataSource("DayClosingRows", rows));
 
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
@@ -32,7 +34,11 @@ public static class DayClosingReportPdf
             new ReportParameter("BranchText", report.BranchName),
             new ReportParameter("CashierText", Translate(report.Cashier, isArabic)),
             new ReportParameter("OpeningCashText", Money(openingCash, report, isArabic)),
-            new ReportParameter("TitleText", Translate("Salon Day Closing Report", isArabic)),
+            new ReportParameter("TitleText", Translate(view switch {
+                "summary" => "POS Day Closing Summary",
+                "details" => "POS Day Closing Details",
+                _ => "Salon Day Closing Report"
+            }, isArabic)),
             new ReportParameter("SubtitleText", Translate("Daily Sales, Collection & Cash Reconciliation", isArabic)),
             new ReportParameter("DateLabel", Translate("Date", isArabic)),
             new ReportParameter("BranchLabel", Translate("Branch", isArabic)),
@@ -72,7 +78,7 @@ public static class DayClosingReportPdf
         throw new InvalidOperationException("The 80mm report could not fit on one page.");
     }
 
-    private static DataTable CreateRows(DayClosingReportResult report, bool isArabic)
+    private static DataTable CreateRows(DayClosingReportResult report, bool isArabic, string view)
     {
         var rows = new DataTable("DayClosingRows") { Locale = CultureInfo.InvariantCulture };
         foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "Layout" })
@@ -95,6 +101,30 @@ public static class DayClosingReportPdf
                         ? Translate(report.Sessions.Count == 0 ? "No register" : "Pending", isArabic)
                         : Money(item.Amount, report, isArabic));
             }
+        }
+
+        if (view == "details")
+        {
+            Add("Section", Translate("Invoice / Item Details", isArabic));
+            Add("Header", Translate("Invoice / Item", isArabic),
+                c4: Translate("Net Amount", isArabic));
+            foreach (var item in report.InvoiceDetails ?? [])
+                Add("Data", $"{item.InvoiceNumber}\n{(isArabic ? item.ItemArabic : item.ItemEnglish)}" +
+                    $" x{Quantity(item.Quantity, isArabic)}\n{Translate("Discount", isArabic)}: {Money(item.Discount, report, isArabic)}",
+                    c4: Money(item.NetAmount, report, isArabic));
+            if (report.InvoiceDetails is not { Count: > 0 }) Add("Data", Translate("Data not found", isArabic));
+
+            Add("Section", Translate("Payment Details", isArabic));
+            Add("Header", Translate("Invoice / Payment Mode", isArabic),
+                c4: Translate("Amount", isArabic));
+            foreach (var item in report.PaymentDetails ?? [])
+                Add("Data", $"{item.InvoiceNumber}\n{item.Method}" +
+                    (item.Direction == "REFUND" ? $" ({Translate("Refund", isArabic)})" : ""),
+                    c4: Money(item.Amount, report, isArabic));
+            if (report.PaymentDetails is not { Count: > 0 }) Add("Data", Translate("Data not found", isArabic));
+            Add("Total", Translate("Total Collection", isArabic),
+                c4: Money((report.PaymentDetails ?? []).Sum(item => item.Amount), report, isArabic));
+            return rows;
         }
 
         Add("Section", Translate("1. Sales Summary", isArabic));
@@ -131,7 +161,6 @@ public static class DayClosingReportPdf
         Add("Total", Translate("Total", isArabic),
             c2: Quantity(report.ServiceCategorySummary.Sum(item => item.Quantity), isArabic),
             c5: Money(report.ServiceCategorySummary.Sum(item => item.Amount), report, isArabic), layout: "Three");
-
         Add("Section", Translate("6. Invoice Summary", isArabic));
         Add("Header", Translate("Particulars", isArabic), c4: Translate("Count", isArabic));
         var invoice = report.InvoiceSummary;
@@ -158,6 +187,8 @@ public static class DayClosingReportPdf
         return text switch
         {
             "Salon Day Closing Report" => "تقرير إغلاق اليوم للصالون",
+            "POS Day Closing Summary" => "ملخص إغلاق اليوم لنقطة البيع",
+            "POS Day Closing Details" => "تفاصيل إغلاق اليوم لنقطة البيع",
             "Daily Sales, Collection & Cash Reconciliation" => "المبيعات اليومية والتحصيل وتسوية النقد",
             "Date" => "التاريخ",
             "Branch" => "الفرع",
@@ -166,6 +197,11 @@ public static class DayClosingReportPdf
             "Opening Cash" => "الرصيد النقدي الافتتاحي",
             "Particulars" => "البند",
             "Payment Mode" => "طريقة الدفع",
+            "Invoice / Item Details" => "تفاصيل الفواتير والأصناف",
+            "Invoice / Item" => "الفاتورة / الصنف",
+            "Payment Details" => "تفاصيل المدفوعات",
+            "Invoice / Payment Mode" => "الفاتورة / طريقة الدفع",
+            "Data not found" => "لا توجد بيانات",
             "Amount" => "المبلغ",
             "Qty" => "الكمية",
             "Count" => "العدد",
@@ -215,3 +251,4 @@ public static class DayClosingReportPdf
         };
     }
 }
+

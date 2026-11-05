@@ -48,7 +48,7 @@ public sealed partial class ReportService
                            (!registerSessionId.HasValue ||
                             (item.CreatedByUserId == session!.CashierUserId &&
                              item.PostedAtUtc >= startUtc && item.PostedAtUtc <= endUtc)))
-            .Select(item => new { item.Id, item.Status, item.SettlementStatus,
+            .Select(item => new { item.Id, item.InvoiceNumber, item.Status, item.SettlementStatus,
                 item.GrossAmount, item.LineAdjustmentAmount, item.InvoiceAdjustmentAmount,
                 item.GrandTotalAmount })
             .ToArrayAsync(token);
@@ -57,8 +57,8 @@ public sealed partial class ReportService
 
         var lines = await _dbContext.InvoiceLines.AsNoTracking()
             .Where(item => item.SalonId == branch.SalonId && postedIds.Contains(item.InvoiceId))
-            .Select(item => new { item.Id, item.LineType, item.ServiceId,
-                item.ItemNameEnglishSnapshot, item.Quantity, item.GrossAmount,
+            .Select(item => new { item.Id, item.InvoiceId, item.LineType, item.ServiceId,
+                item.ItemNameEnglishSnapshot, item.ItemNameArabicSnapshot, item.Quantity, item.GrossAmount,
                 item.LineAdjustmentAmount, item.AllocatedInvoiceAdjustmentAmount,
                 item.LineTotalAmount })
             .ToArrayAsync(token);
@@ -104,7 +104,8 @@ public sealed partial class ReportService
                            item.Status == InvoicePaymentStatuses.Succeeded &&
                            item.CreatedAtUtc >= startUtc && item.CreatedAtUtc < endUtc &&
                            (!registerSessionId.HasValue || item.CreatedByUserId == session!.CashierUserId))
-            .Select(item => new { item.MethodCodeSnapshot, item.Direction, item.Amount })
+            .Select(item => new { item.InvoiceId, item.Invoice.InvoiceNumber,
+                item.MethodCodeSnapshot, item.MethodNameSnapshot, item.Direction, item.Amount })
             .ToArrayAsync(token);
         var returns = await _dbContext.SalesReturns.AsNoTracking()
             .Where(item => item.SalonId == branch.SalonId && item.BranchId == branch.BranchId &&
@@ -117,6 +118,17 @@ public sealed partial class ReportService
             .ToArrayAsync(token);
 
         var posted = invoices.Where(item => item.Status == InvoiceStatuses.Posted).ToArray();
+        var invoiceNumbers = invoices.ToDictionary(item => item.Id,
+            item => item.InvoiceNumber ?? $"#{item.Id}");
+        var invoiceDetails = lines.OrderBy(item => item.InvoiceId).ThenBy(item => item.Id)
+            .Select(item => new DayClosingInvoiceDetail(invoiceNumbers[item.InvoiceId],
+                item.ItemNameEnglishSnapshot, item.ItemNameArabicSnapshot, item.Quantity,
+                item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount, item.LineTotalAmount))
+            .ToArray();
+        var paymentDetails = payments.Select(item => new DayClosingPaymentDetail(
+            item.InvoiceNumber ?? $"#{item.InvoiceId}", item.MethodNameSnapshot,
+            item.Direction, item.Direction == InvoicePaymentDirections.Refund ? -item.Amount : item.Amount))
+            .ToArray();
         var serviceGross = serviceLines.Sum(item => item.GrossAmount);
         var productGross = lines.Where(item => item.LineType == InvoiceLineTypes.Product)
             .Sum(item => item.GrossAmount);
@@ -189,6 +201,7 @@ public sealed partial class ReportService
             [new("Gross Sales", gross), new("Total Discount", discount),
              new("Refund", refund), new("Net Sales", netSales - refund),
              ..collectionRows.Select(item => new DayClosingMoneyRow(item.Label + " Collection", item.Amount)),
-             new("Total Collection", totalCollection)]);
+             new("Total Collection", totalCollection)], invoiceDetails, paymentDetails);
     }
 }
+

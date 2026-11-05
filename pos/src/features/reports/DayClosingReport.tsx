@@ -1,9 +1,67 @@
-import { useEffect, useRef, useState } from 'react';
-import { usePosLocale } from '../../core/locale';
-import type { PosSession } from '../../core/types';
-import { apiRequest } from '../../shared/api/apiClient';
-import { openDayClosingPdf } from './dayClosingPrint';
-import './day-closing-report.css';
+import { useEffect, useRef, useState } from "react";
+import { usePosLocale } from "../../core/locale";
+import type { PosSession } from "../../core/types";
+import { apiRequest } from "../../shared/api/apiClient";
+import { formatDayClosingDate, openDayClosingPdf } from "./dayClosingPrint";
+import "./day-closing-report.css";
+
+const arabicLabels: Record<string, string> = {
+  "Day Closing Report": "تقرير إغلاق اليوم",
+  "Current branch": "الفرع الحالي",
+  Summary: "الملخص",
+  Details: "التفاصيل",
+  "Business date": "تاريخ العمل",
+  "Business date picker": "اختيار تاريخ العمل",
+  "Register session": "جلسة الصندوق",
+  "Whole branch / day": "الفرع بالكامل / اليوم",
+  "Print format": "تنسيق الطباعة",
+  "80mm thermal": "حراري 80 مم",
+  "Loading report...": "جارٍ تحميل التقرير...",
+  "Sales Summary": "ملخص المبيعات",
+  "Payment Mode Summary": "ملخص طرق الدفع",
+  "Cash Reconciliation": "تسوية النقد",
+  "Employee-wise Service Summary": "ملخص الخدمات حسب الموظف",
+  "Service Category Summary": "ملخص فئات الخدمات",
+  "Invoice Summary": "ملخص الفواتير",
+  "Final Closing": "الإغلاق النهائي",
+  "Register status": "حالة الصندوق",
+  Closed: "مغلق",
+  "Pending register close": "بانتظار إغلاق الصندوق",
+  Pending: "معلق",
+  "Total Invoices": "إجمالي الفواتير",
+  "Paid Invoices": "الفواتير المدفوعة",
+  "Cancelled Invoices": "الفواتير الملغاة",
+  "Refund Invoices": "فواتير الاسترداد",
+  "Invoice / Item Details": "تفاصيل الفواتير والأصناف",
+  "Payment Details": "تفاصيل المدفوعات",
+  "Data not found": "لا توجد بيانات",
+  Disc: "الخصم",
+  Refund: "الاسترداد",
+  "Preparing PDF...": "جارٍ إعداد ملف PDF...",
+  "Print Day Closing Summary": "طباعة ملخص إغلاق اليوم",
+  "Print Day Closing Details": "طباعة تفاصيل إغلاق اليوم",
+  "Service Sales": "مبيعات الخدمات",
+  "Product Sales": "مبيعات المنتجات",
+  "Gross Sales": "إجمالي المبيعات",
+  Discount: "الخصم",
+  "Net Sales": "صافي المبيعات",
+  "Refund / Return": "الاسترداد / المرتجعات",
+  "Net Collection": "صافي التحصيل",
+  Cash: "نقداً",
+  "Total Collection": "إجمالي التحصيل",
+  "Opening Cash": "الرصيد النقدي الافتتاحي",
+  "Cash Sales": "المبيعات النقدية",
+  "Cash Refund": "الاسترداد النقدي",
+  "Expected Cash": "النقد المتوقع",
+  "Actual Cash Counted": "النقد الفعلي المعدود",
+  Difference: "الفرق",
+  "Total Discount": "إجمالي الخصم",
+  "Day Closing report view": "عرض تقرير إغلاق اليوم",
+  "Ask your administrator for Day Closing print access.":
+    "اطلب من المسؤول صلاحية طباعة تقرير إغلاق اليوم.",
+  "First 20 rows shown here. Print Details for all records.":
+    "تظهر أول 20 سجلاً هنا. اطبع التفاصيل لعرض جميع السجلات.",
+};
 
 interface SessionOption {
   id: number;
@@ -14,6 +72,44 @@ interface SessionOption {
 interface DayClosingSummary {
   branchName: string;
   sessions: SessionOption[];
+  currencyCode: string;
+  currencyDecimalDigits: number;
+  cashReconciliationComplete: boolean;
+  salesSummary: { label: string; amount: number }[];
+  paymentModes: { label: string; amount: number }[];
+  cashReconciliation: { label: string; amount: number }[];
+  employeeServiceSummary: {
+    employee: string;
+    serviceName: string;
+    quantity: number;
+    netAmount: number;
+  }[];
+  serviceCategorySummary: {
+    category: string;
+    quantity: number;
+    amount: number;
+  }[];
+  finalClosing: { label: string; amount: number }[];
+  invoiceSummary: {
+    totalInvoices: number;
+    paidInvoices: number;
+    cancelledInvoices: number;
+    refundInvoices: number;
+  };
+  invoiceDetails: {
+    invoiceNumber: string;
+    itemEnglish: string;
+    itemArabic: string;
+    quantity: number;
+    discount: number;
+    netAmount: number;
+  }[];
+  paymentDetails: {
+    invoiceNumber: string;
+    method: string;
+    direction: string;
+    amount: number;
+  }[];
 }
 
 export function DayClosingReport({
@@ -26,27 +122,30 @@ export function DayClosingReport({
   session: PosSession;
 }) {
   const { locale } = usePosLocale();
+  const label = (text: string) =>
+    locale === "ar" ? (arabicLabels[text] ?? text) : text;
   const [date, setDate] = useState(businessDate);
-  const [registerSessionId, setRegisterSessionId] = useState('');
-  const [format, setFormat] = useState<'a4' | '80mm'>('80mm');
+  const [registerSessionId, setRegisterSessionId] = useState("");
+  const [view, setView] = useState<"summary" | "details">("summary");
   const [summary, setSummary] = useState<DayClosingSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [printing, setPrinting] = useState(false);
   const printingRef = useRef(false);
   const canPrint = session.user.permissions.some((permission) =>
-    ['reports.export', 'pos.day_closing_report'].includes(permission),
+    ["reports.export", "pos.day_closing_report"].includes(permission),
   );
 
   useEffect(() => {
     setDate(businessDate);
-    setRegisterSessionId('');
+    setRegisterSessionId("");
     setSummary(null);
   }, [branchId, businessDate, session.accessToken]);
 
   useEffect(() => {
     const controller = new AbortController();
     const query = new URLSearchParams({ date, branchId: String(branchId) });
+    if (registerSessionId) query.set("registerSessionId", registerSessionId);
     setLoading(true);
     setError(null);
     setSummary(null);
@@ -60,24 +159,28 @@ export function DayClosingReport({
       })
       .catch((caught: unknown) => {
         if (!controller.signal.aborted)
-          setError(caught instanceof Error ? caught.message : 'Unable to load Day Closing Report.');
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Unable to load Day Closing Report.",
+          );
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [branchId, date, session.accessToken]);
+  }, [branchId, date, registerSessionId, session.accessToken]);
 
   async function print() {
     if (!summary || !canPrint || printingRef.current) return;
-    const preview = window.open('about:blank', '_blank');
+    const preview = window.open("about:blank", "_blank");
     if (!preview) {
-      setError('Allow pop-ups for this POS site, then click Print again.');
+      setError("Allow pop-ups for this POS site, then click Print again.");
       return;
     }
     preview.opener = null;
-    preview.document.title = 'Preparing Day Closing Report';
-    preview.document.body.textContent = 'Preparing PDF...';
+    preview.document.title = "Preparing Day Closing Report";
+    preview.document.body.textContent = "Preparing PDF...";
     printingRef.current = true;
     setPrinting(true);
     setError(null);
@@ -88,79 +191,249 @@ export function DayClosingReport({
           date,
           branchId,
           registerSessionId,
-          format,
-          language: locale === 'ar' ? 'ar' : 'en',
+          format: "80mm",
+          view,
+          language: locale === "ar" ? "ar" : "en",
         },
         session.accessToken,
       );
     } catch (caught: unknown) {
       if (!preview.closed) preview.close();
-      setError(caught instanceof Error ? caught.message : 'Unable to prepare Day Closing Report.');
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Unable to prepare Day Closing Report.",
+      );
     } finally {
       printingRef.current = false;
       setPrinting(false);
     }
   }
 
+  const dateText = formatDayClosingDate(date);
+  const invoiceDetails = summary?.invoiceDetails ?? [];
+  const paymentDetails = summary?.paymentDetails ?? [];
+  const amount = (value: number) =>
+    `${value.toFixed(summary?.currencyDecimalDigits ?? 3)} ${summary?.currencyCode ?? "KWD"}`;
+
   return (
-    <section className="pos-day-closing" aria-label="Day Closing Report">
-      <h3>Day Closing Report</h3>
+    <section
+      className="pos-day-closing"
+      aria-label={label("Day Closing Report")}
+    >
+      <h3>{label("Day Closing Report")}</h3>
       <p>
-        {summary?.branchName ?? 'Current branch'} · {date}
+        {summary?.branchName ?? label("Current branch")} · {dateText}
       </p>
+      <div
+        className="pos-report-switch"
+        aria-label={label("Day Closing report view")}
+      >
+        {(["summary", "details"] as const).map((item) => (
+          <button
+            key={item}
+            type="button"
+            aria-pressed={view === item}
+            onClick={() => setView(item)}
+          >
+            {label(item === "summary" ? "Summary" : "Details")}
+          </button>
+        ))}
+      </div>
       <div className="pos-day-closing__controls">
         <label>
-          Business date
-          <input
-            type="date"
-            value={date}
-            max={businessDate}
-            onChange={(event) => {
-              setRegisterSessionId('');
-              setDate(event.target.value);
-            }}
-          />
+          {label("Business date")}
+          <span className="pos-day-closing__date-input">
+            <span aria-hidden="true">{dateText}</span>
+            <input
+              aria-label={label("Business date picker")}
+              type="date"
+              value={date}
+              max={businessDate}
+              onClick={(event) => event.currentTarget.showPicker?.()}
+              onChange={(event) => {
+                setRegisterSessionId("");
+                setDate(event.target.value);
+              }}
+            />
+          </span>
         </label>
         <label>
-          Register session
+          {label("Register session")}
           <select
             value={registerSessionId}
             disabled={loading || !summary}
             onChange={(event) => setRegisterSessionId(event.target.value)}
           >
-            <option value="">Whole branch / day</option>
+            <option value="">{label("Whole branch / day")}</option>
             {summary?.sessions.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.cashier} ·{' '}
+                {item.cashier} ·{" "}
                 {new Date(item.openedAtUtc).toLocaleTimeString(
-                  locale === 'ar' ? 'ar-KW' : 'en-KW',
-                  { hour: '2-digit', minute: '2-digit' },
-                )}{' '}
+                  locale === "ar" ? "ar-KW" : "en-KW",
+                  { hour: "2-digit", minute: "2-digit" },
+                )}{" "}
                 · #{item.id}
               </option>
             ))}
           </select>
         </label>
         <label>
-          Print format
-          <select
-            value={format}
-            onChange={(event) => setFormat(event.target.value as 'a4' | '80mm')}
-          >
-            <option value="a4">A4</option>
-            <option value="80mm">80mm thermal</option>
-          </select>
+          {label("Print format")}
+          <span className="pos-day-closing__format">
+            {label("80mm thermal")}
+          </span>
         </label>
       </div>
-      {loading && <p role="status">Loading report...</p>}
+      {loading && <p role="status">{label("Loading report...")}</p>}
       {error && <p role="alert">{error}</p>}
-      {!canPrint && <p role="status">Ask your administrator for Day Closing print access.</p>}
+      {!canPrint && (
+        <p role="status">
+          {label("Ask your administrator for Day Closing print access.")}
+        </p>
+      )}
+      {summary && !loading && (
+        <div className="pos-day-closing__preview">
+          {view === "summary" ? (
+            <>
+              <h4>{label("Sales Summary")}</h4>
+              {summary.salesSummary.map((item) => (
+                <p key={item.label}>
+                  <span>{label(item.label)}</span>
+                  <span>{amount(item.amount)}</span>
+                </p>
+              ))}
+              <h4>{label("Payment Mode Summary")}</h4>
+              {summary.paymentModes.map((item) => (
+                <p key={item.label}>
+                  <span>{label(item.label)}</span>
+                  <span>{amount(item.amount)}</span>
+                </p>
+              ))}
+              <h4>{label("Cash Reconciliation")}</h4>
+              {summary.cashReconciliation
+                .filter((item) => item.label !== "Other Cash Received")
+                .map((item) => (
+                  <p key={item.label}>
+                    <span>{label(item.label)}</span>
+                    <span>
+                      {!summary.cashReconciliationComplete &&
+                      [
+                        "Expected Cash",
+                        "Actual Cash Counted",
+                        "Difference",
+                      ].includes(item.label)
+                        ? label("Pending")
+                        : amount(item.amount)}
+                    </span>
+                  </p>
+                ))}
+              <h4>{label("Employee-wise Service Summary")}</h4>
+              {summary.employeeServiceSummary
+                .slice(0, 20)
+                .map((item, index) => (
+                  <p key={`${item.employee}-${item.serviceName}-${index}`}>
+                    <span>
+                      {item.employee} · {item.serviceName} × {item.quantity}
+                    </span>
+                    <span>{amount(item.netAmount)}</span>
+                  </p>
+                ))}
+              <h4>{label("Service Category Summary")}</h4>
+              {summary.serviceCategorySummary.map((item) => (
+                <p key={item.category}>
+                  <span>
+                    {item.category} × {item.quantity}
+                  </span>
+                  <span>{amount(item.amount)}</span>
+                </p>
+              ))}
+              <h4>{label("Invoice Summary")}</h4>
+              <p>
+                <span>{label("Total Invoices")}</span>
+                <span>{summary.invoiceSummary.totalInvoices}</span>
+              </p>
+              <p>
+                <span>{label("Paid Invoices")}</span>
+                <span>{summary.invoiceSummary.paidInvoices}</span>
+              </p>
+              <p>
+                <span>{label("Cancelled Invoices")}</span>
+                <span>{summary.invoiceSummary.cancelledInvoices}</span>
+              </p>
+              <p>
+                <span>{label("Refund Invoices")}</span>
+                <span>{summary.invoiceSummary.refundInvoices}</span>
+              </p>
+              <h4>{label("Final Closing")}</h4>
+              {summary.finalClosing.map((item) => (
+                <p key={item.label}>
+                  <span>{label(item.label)}</span>
+                  <span>{amount(item.amount)}</span>
+                </p>
+              ))}
+              <p>
+                <strong>{label("Register status")}</strong>
+                <strong>
+                  {summary.cashReconciliationComplete
+                    ? label("Closed")
+                    : label("Pending register close")}
+                </strong>
+              </p>
+            </>
+          ) : (
+            <>
+              <h4>
+                {label("Invoice / Item Details")} ({invoiceDetails.length})
+              </h4>
+              {invoiceDetails.slice(0, 20).map((item, index) => (
+                <p key={`${item.invoiceNumber}-${index}`}>
+                  <span>
+                    {item.invoiceNumber} ·{" "}
+                    {locale === "ar" ? item.itemArabic : item.itemEnglish} ×{" "}
+                    {item.quantity}
+                  </span>
+                  <span>
+                    {amount(item.netAmount)} ({label("Disc")}{" "}
+                    {amount(item.discount)})
+                  </span>
+                </p>
+              ))}
+              {invoiceDetails.length === 0 && <p>{label("Data not found")}</p>}
+              <h4>
+                {label("Payment Details")} ({paymentDetails.length})
+              </h4>
+              {paymentDetails.slice(0, 20).map((item, index) => (
+                <p key={`${item.invoiceNumber}-${index}`}>
+                  <span>
+                    {item.invoiceNumber} · {item.method}{" "}
+                    {item.direction === "REFUND" ? `(${label("Refund")})` : ""}
+                  </span>
+                  <span>{amount(item.amount)}</span>
+                </p>
+              ))}
+              {paymentDetails.length === 0 && <p>{label("Data not found")}</p>}
+              {(invoiceDetails.length > 20 || paymentDetails.length > 20) && (
+                <small>
+                  {label(
+                    "First 20 rows shown here. Print Details for all records.",
+                  )}
+                </small>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <button
         type="button"
         disabled={!summary || loading || printing || !canPrint || !date}
         onClick={() => void print()}
       >
-        {printing ? 'Preparing PDF...' : 'Print Day Closing Report'}
+        {label(
+          printing
+            ? "Preparing PDF..."
+            : `Print Day Closing ${view === "summary" ? "Summary" : "Details"}`,
+        )}
       </button>
     </section>
   );

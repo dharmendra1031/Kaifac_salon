@@ -92,9 +92,9 @@
               <Hidden>=Not First(Fields!HasLogo.Value, "ReportBranding")</Hidden>
             </Visibility>
             <Top>0cm</Top>
-            <Left>2.7cm</Left>
+            <Left>2.15cm</Left>
             <Height>1.2cm</Height>
-            <Width>1.9cm</Width>
+            <Width>3cm</Width>
             <Style />
           </Image>
           <Textbox Name="ThermalSalon">

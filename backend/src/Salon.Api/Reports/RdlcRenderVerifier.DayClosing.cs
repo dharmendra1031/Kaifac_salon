@@ -30,7 +30,9 @@ public static partial class RdlcRenderVerifier
                     1m, 10m, 0m, 10m)],
                 [new DayClosingCategoryRow("Hair", 1m, 10m)],
                 new DayClosingInvoiceSummary(1, 1, 0, 0),
-                [new DayClosingMoneyRow("Total Collection", 10m)]);
+                [new DayClosingMoneyRow("Total Collection", 10m)],
+                [new DayClosingInvoiceDetail("BR1-1", "Hair Cut", "قص الشعر", 1m, 1m, 9m)],
+                [new DayClosingPaymentDetail("BR1-1", "Cash", "PAYMENT", 9m)]);
             var pdf = DayClosingReportPdf.Render(report,
                 ReportBrandingData.Create("Synthetic Salon", null, null));
             ValidatePdf("Salon.Api.Reports.DayClosing.rdlc", true, pdf);
@@ -45,6 +47,17 @@ public static partial class RdlcRenderVerifier
                 ReportBrandingData.Create("Synthetic Salon", null, null), "ar", "80mm");
             ValidatePdf("Salon.Api.Reports.DayClosing80mm.rdlc [ar]", true, arabicThermalPdf);
             ValidateThermalPage(arabicThermalPdf);
+            foreach (var view in new[] { "summary", "details" })
+            {
+                foreach (var language in new[] { "en", "ar" })
+                {
+                    var posPdf = DayClosingReportPdf.Render(report,
+                        ReportBrandingData.Create("Synthetic Salon", null, null),
+                        language, "80mm", view);
+                    ValidatePdf($"Salon.Api.Reports.DayClosing80mm.rdlc [{view}/{language}]", true, posPdf);
+                    ValidateThermalPage(posPdf);
+                }
+            }
         }
         catch (Exception exception)
         {
@@ -70,3 +83,4 @@ public static partial class RdlcRenderVerifier
             throw new InvalidOperationException("The 80mm report PDF has invalid page dimensions.");
     }
 }
+

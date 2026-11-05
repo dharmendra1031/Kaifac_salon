@@ -15,7 +15,7 @@
   cursor: pointer;
 }
 
-.pos-report-switch button[aria-pressed='true'] {
+.pos-report-switch button[aria-pressed="true"] {
   border-color: var(--pos-brand);
   background: var(--pos-brand-soft);
   color: var(--pos-brand-strong);
@@ -65,4 +65,47 @@
   border-radius: 8px;
   padding: 0 8px;
   background: var(--pos-surface);
+}
+
+.pos-day-closing__date-input,
+.pos-day-closing__format {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 42px;
+  border: 1px solid var(--pos-border-strong);
+  border-radius: 8px;
+  padding: 0 10px;
+  background: var(--pos-surface);
+}
+
+.pos-day-closing__date-input input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.pos-day-closing__date-input::after {
+  content: "📅";
+  margin-inline-start: auto;
+}
+
+.pos-day-closing__preview {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid var(--pos-border);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.pos-day-closing__preview h4 {
+  margin: 0.7rem 0 0.4rem;
+}
+.pos-day-closing__preview p {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px solid var(--pos-border);
 }
