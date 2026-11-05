@@ -17,14 +17,16 @@ public static class DayClosingReportPdf
         if (view is not ("all" or "summary" or "details"))
             throw new ArgumentException("Choose Summary or Details.", nameof(view));
         var isArabic = string.Equals(language, "ar", StringComparison.OrdinalIgnoreCase);
-        var resourceName = format == "80mm" ? "DayClosing80mm.rdlc" : "DayClosing.rdlc";
+        var posThermal = format == "80mm" && view != "all";
+        var resourceName = posThermal ? "DayClosingPos80mm.rdlc" :
+            format == "80mm" ? "DayClosing80mm.rdlc" : "DayClosing.rdlc";
         using var stream = typeof(DayClosingReportPdf).Assembly
             .GetManifestResourceStream($"Salon.Api.Reports.{resourceName}")
             ?? throw new InvalidOperationException("Day Closing RDLC template is missing.");
         using var localReport = new LocalReport();
         localReport.LoadReportDefinition(stream);
         branding.AddTo(localReport);
-        using var rows = CreateRows(report, isArabic, view);
+        using var rows = CreateRows(report, isArabic, view, posThermal);
         localReport.DataSources.Add(new ReportDataSource("DayClosingRows", rows));
 
         var culture = CultureInfo.GetCultureInfo(isArabic ? "ar-KW" : "en-KW");
@@ -78,7 +80,8 @@ public static class DayClosingReportPdf
         throw new InvalidOperationException("The 80mm report could not fit on one page.");
     }
 
-    private static DataTable CreateRows(DayClosingReportResult report, bool isArabic, string view)
+    private static DataTable CreateRows(DayClosingReportResult report, bool isArabic,
+        string view, bool posThermal)
     {
         var rows = new DataTable("DayClosingRows") { Locale = CultureInfo.InvariantCulture };
         foreach (var name in new[] { "RowKind", "C1", "C2", "C3", "C4", "C5", "C6", "C7", "Layout" })
@@ -105,6 +108,37 @@ public static class DayClosingReportPdf
 
         if (view == "details")
         {
+            if (posThermal)
+            {
+                Add("Section", Translate("Invoice / Item Details", isArabic));
+                Add("Header", Translate("Invoice", isArabic), Translate("Service / Item", isArabic),
+                    Translate("Qty", isArabic), Translate("Net Amount", isArabic), layout: "Four");
+                Add("Header", Translate("Gross Amount", isArabic), Translate("Discount", isArabic),
+                    Translate("Net Amount", isArabic), layout: "Amounts");
+                foreach (var item in report.InvoiceDetails ?? [])
+                {
+                    Add("Data", item.InvoiceNumber, isArabic ? item.ItemArabic : item.ItemEnglish,
+                        Quantity(item.Quantity, isArabic), Money(item.NetAmount, report, isArabic), layout: "Four");
+                    Add("Data", Money(item.GrossAmount, report, isArabic),
+                        Money(item.Discount, report, isArabic),
+                        Money(item.NetAmount, report, isArabic), layout: "Amounts");
+                }
+                if (report.InvoiceDetails is not { Count: > 0 })
+                    Add("Data", Translate("Data not found", isArabic));
+
+                Add("Section", Translate("Payment Details", isArabic));
+                Add("Header", Translate("Invoice", isArabic), Translate("Payment Mode", isArabic),
+                    Translate("Type", isArabic), Translate("Amount", isArabic), layout: "Four");
+                foreach (var item in report.PaymentDetails ?? [])
+                    Add("Data", item.InvoiceNumber, item.Method,
+                        Translate(item.Direction == "REFUND" ? "Refund" : "Payment", isArabic),
+                        Money(item.Amount, report, isArabic), layout: "Four");
+                if (report.PaymentDetails is not { Count: > 0 })
+                    Add("Data", Translate("Data not found", isArabic));
+                Add("Total", Translate("Total Collection", isArabic),
+                    c4: Money((report.PaymentDetails ?? []).Sum(item => item.Amount), report, isArabic));
+                return rows;
+            }
             Add("Section", Translate("Invoice / Item Details", isArabic));
             Add("Header", Translate("Invoice / Item", isArabic),
                 c4: Translate("Net Amount", isArabic));
@@ -142,15 +176,34 @@ public static class DayClosingReportPdf
             pendingCash: true);
 
         Add("Section", Translate("4. Employee-wise Service Summary", isArabic));
-        Add("Header", Translate("Employee / Service By", isArabic),
-            Translate("Service Name", isArabic), Translate("No. of Services", isArabic),
-            Translate("Qty", isArabic), Translate("Gross Amount", isArabic),
-            Translate("Discount", isArabic), Translate("Net Amount", isArabic), layout: "Seven");
-        foreach (var item in report.EmployeeServiceSummary)
-            Add("Data", item.Employee, item.ServiceName,
-                item.NumberOfServices.ToString(CultureInfo.InvariantCulture),
-                Quantity(item.Quantity, isArabic), Money(item.GrossAmount, report, isArabic),
-                Money(item.Discount, report, isArabic), Money(item.NetAmount, report, isArabic), layout: "Seven");
+        if (posThermal)
+        {
+            Add("Header", Translate("Employee / Service By", isArabic), Translate("Service Name", isArabic),
+                Translate("No. of Services", isArabic), Translate("Qty", isArabic), layout: "Four");
+            Add("Header", Translate("Gross Amount", isArabic), Translate("Discount", isArabic),
+                Translate("Net Amount", isArabic), layout: "Amounts");
+            foreach (var item in report.EmployeeServiceSummary)
+            {
+                Add("Data", item.Employee, item.ServiceName,
+                    item.NumberOfServices.ToString(CultureInfo.InvariantCulture),
+                    Quantity(item.Quantity, isArabic), layout: "Four");
+                Add("Data", Money(item.GrossAmount, report, isArabic),
+                    Money(item.Discount, report, isArabic),
+                    Money(item.NetAmount, report, isArabic), layout: "Amounts");
+            }
+        }
+        else
+        {
+            Add("Header", Translate("Employee / Service By", isArabic),
+                Translate("Service Name", isArabic), Translate("No. of Services", isArabic),
+                Translate("Qty", isArabic), Translate("Gross Amount", isArabic),
+                Translate("Discount", isArabic), Translate("Net Amount", isArabic), layout: "Seven");
+            foreach (var item in report.EmployeeServiceSummary)
+                Add("Data", item.Employee, item.ServiceName,
+                    item.NumberOfServices.ToString(CultureInfo.InvariantCulture),
+                    Quantity(item.Quantity, isArabic), Money(item.GrossAmount, report, isArabic),
+                    Money(item.Discount, report, isArabic), Money(item.NetAmount, report, isArabic), layout: "Seven");
+        }
 
         Add("Section", Translate("5. Service Category Summary", isArabic));
         Add("Header", Translate("Category", isArabic),
@@ -197,6 +250,9 @@ public static class DayClosingReportPdf
             "Opening Cash" => "الرصيد النقدي الافتتاحي",
             "Particulars" => "البند",
             "Payment Mode" => "طريقة الدفع",
+            "Invoice" => "الفاتورة",
+            "Type" => "النوع",
+            "Payment" => "الدفع",
             "Invoice / Item Details" => "تفاصيل الفواتير والأصناف",
             "Invoice / Item" => "الفاتورة / الصنف",
             "Payment Details" => "تفاصيل المدفوعات",
@@ -231,6 +287,7 @@ public static class DayClosingReportPdf
             "No register" => "لا توجد جلسة",
             "Employee / Service By" => "الموظف / مقدم الخدمة",
             "Service Name" => "اسم الخدمة",
+            "Service / Item" => "الخدمة / الصنف",
             "No. of Services" => "عدد الخدمات",
             "Gross Amount" => "المبلغ الإجمالي",
             "Net Amount" => "صافي المبلغ",

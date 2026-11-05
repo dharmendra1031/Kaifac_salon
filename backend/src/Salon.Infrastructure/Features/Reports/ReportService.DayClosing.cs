@@ -123,7 +123,8 @@ public sealed partial class ReportService
         var invoiceDetails = lines.OrderBy(item => item.InvoiceId).ThenBy(item => item.Id)
             .Select(item => new DayClosingInvoiceDetail(invoiceNumbers[item.InvoiceId],
                 item.ItemNameEnglishSnapshot, item.ItemNameArabicSnapshot, item.Quantity,
-                item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount, item.LineTotalAmount))
+                item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount, item.LineTotalAmount,
+                item.GrossAmount))
             .ToArray();
         var paymentDetails = payments.Select(item => new DayClosingPaymentDetail(
             item.InvoiceNumber ?? $"#{item.InvoiceId}", item.MethodNameSnapshot,

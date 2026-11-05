@@ -31,7 +31,7 @@ public static partial class RdlcRenderVerifier
                 [new DayClosingCategoryRow("Hair", 1m, 10m)],
                 new DayClosingInvoiceSummary(1, 1, 0, 0),
                 [new DayClosingMoneyRow("Total Collection", 10m)],
-                [new DayClosingInvoiceDetail("BR1-1", "Hair Cut", "قص الشعر", 1m, 1m, 9m)],
+                [new DayClosingInvoiceDetail("BR1-1", "Hair Cut", "قص الشعر", 1m, 1m, 9m, 10m)],
                 [new DayClosingPaymentDetail("BR1-1", "Cash", "PAYMENT", 9m)]);
             var pdf = DayClosingReportPdf.Render(report,
                 ReportBrandingData.Create("Synthetic Salon", null, null));
@@ -54,7 +54,7 @@ public static partial class RdlcRenderVerifier
                     var posPdf = DayClosingReportPdf.Render(report,
                         ReportBrandingData.Create("Synthetic Salon", null, null),
                         language, "80mm", view);
-                    ValidatePdf($"Salon.Api.Reports.DayClosing80mm.rdlc [{view}/{language}]", true, posPdf);
+                    ValidatePdf($"Salon.Api.Reports.DayClosingPos80mm.rdlc [{view}/{language}]", true, posPdf);
                     ValidateThermalPage(posPdf);
                 }
             }

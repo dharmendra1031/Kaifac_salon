@@ -8,7 +8,8 @@ public sealed record DayClosingCategoryRow(string Category, decimal Quantity, de
 public sealed record DayClosingInvoiceSummary(int TotalInvoices, int PaidInvoices,
     int CancelledInvoices, int RefundInvoices);
 public sealed record DayClosingInvoiceDetail(string InvoiceNumber, string ItemEnglish,
-    string ItemArabic, decimal Quantity, decimal Discount, decimal NetAmount);
+    string ItemArabic, decimal Quantity, decimal Discount, decimal NetAmount,
+    decimal GrossAmount = 0m);
 public sealed record DayClosingPaymentDetail(string InvoiceNumber, string Method,
     string Direction, decimal Amount);
 public sealed record DayClosingSessionOption(long Id, string Cashier, DateTime OpenedAtUtc,
