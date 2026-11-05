@@ -209,7 +209,7 @@
                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                     <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
                   </Style>
-                </Textbox><ColSpan>3</ColSpan></CellContents></TablixCell><TablixCell /><TablixCell /><TablixCell><CellContents><Textbox Name="PosTwoAmount">
+                </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /><TablixCell><CellContents><Textbox Name="PosTwoAmount">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
                     <Value>=Fields!C4.Value</Value>
@@ -221,7 +221,7 @@
                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                     <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
                   </Style>
-                </Textbox></CellContents></TablixCell></TablixCells>
+                </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /></TablixCells>
                 </TablixRow>
                 <TablixRow><Height>0.44cm</Height>
                   <TablixCells><TablixCell><CellContents><Textbox Name="PosThreeLabel">

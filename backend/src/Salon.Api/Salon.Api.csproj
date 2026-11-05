@@ -165,6 +165,9 @@
     <EmbeddedResource Include="Reports/EmployeeSales.rdlc">
       <LogicalName>Salon.Api.Reports.EmployeeSales.rdlc</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PosEmployeeWork.rdlc">
+      <LogicalName>Salon.Api.Reports.PosEmployeeWork.rdlc</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Reports/CommissionPerformance.rdlc">
       <LogicalName>Salon.Api.Reports.CommissionPerformance.rdlc</LogicalName>
     </EmbeddedResource>

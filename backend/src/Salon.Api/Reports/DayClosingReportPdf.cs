@@ -111,28 +111,28 @@ public static class DayClosingReportPdf
             if (posThermal)
             {
                 Add("Section", Translate("Invoice / Item Details", isArabic));
-                Add("Header", Translate("Invoice", isArabic), Translate("Service / Item", isArabic),
-                    Translate("Qty", isArabic), Translate("Net Amount", isArabic), layout: "Four");
-                Add("Header", Translate("Gross Amount", isArabic), Translate("Discount", isArabic),
-                    Translate("Net Amount", isArabic), layout: "Amounts");
                 foreach (var item in report.InvoiceDetails ?? [])
                 {
-                    Add("Data", item.InvoiceNumber, isArabic ? item.ItemArabic : item.ItemEnglish,
-                        Quantity(item.Quantity, isArabic), Money(item.NetAmount, report, isArabic), layout: "Four");
-                    Add("Data", Money(item.GrossAmount, report, isArabic),
-                        Money(item.Discount, report, isArabic),
-                        Money(item.NetAmount, report, isArabic), layout: "Amounts");
+                    Add("Header", Translate("Invoice", isArabic), c4: item.InvoiceNumber);
+                    Add("Data", Translate("Service / Item", isArabic),
+                        c4: isArabic ? item.ItemArabic : item.ItemEnglish);
+                    Add("Data", Translate("Qty", isArabic), c4: Quantity(item.Quantity, isArabic));
+                    Add("Data", Translate("Gross Amount", isArabic), c4: Money(item.GrossAmount, report, isArabic));
+                    Add("Data", Translate("Discount", isArabic), c4: Money(item.Discount, report, isArabic));
+                    Add("Data", Translate("Net Amount", isArabic), c4: Money(item.NetAmount, report, isArabic));
                 }
                 if (report.InvoiceDetails is not { Count: > 0 })
                     Add("Data", Translate("Data not found", isArabic));
 
                 Add("Section", Translate("Payment Details", isArabic));
-                Add("Header", Translate("Invoice", isArabic), Translate("Payment Mode", isArabic),
-                    Translate("Type", isArabic), Translate("Amount", isArabic), layout: "Four");
                 foreach (var item in report.PaymentDetails ?? [])
-                    Add("Data", item.InvoiceNumber, item.Method,
-                        Translate(item.Direction == "REFUND" ? "Refund" : "Payment", isArabic),
-                        Money(item.Amount, report, isArabic), layout: "Four");
+                {
+                    Add("Header", Translate("Invoice", isArabic), c4: item.InvoiceNumber);
+                    Add("Data", Translate("Payment Mode", isArabic), c4: item.Method);
+                    Add("Data", Translate("Type", isArabic),
+                        c4: Translate(item.Direction == "REFUND" ? "Refund" : "Payment", isArabic));
+                    Add("Data", Translate("Amount", isArabic), c4: Money(item.Amount, report, isArabic));
+                }
                 if (report.PaymentDetails is not { Count: > 0 })
                     Add("Data", Translate("Data not found", isArabic));
                 Add("Total", Translate("Total Collection", isArabic),
@@ -178,18 +178,16 @@ public static class DayClosingReportPdf
         Add("Section", Translate("4. Employee-wise Service Summary", isArabic));
         if (posThermal)
         {
-            Add("Header", Translate("Employee / Service By", isArabic), Translate("Service Name", isArabic),
-                Translate("No. of Services", isArabic), Translate("Qty", isArabic), layout: "Four");
-            Add("Header", Translate("Gross Amount", isArabic), Translate("Discount", isArabic),
-                Translate("Net Amount", isArabic), layout: "Amounts");
             foreach (var item in report.EmployeeServiceSummary)
             {
-                Add("Data", item.Employee, item.ServiceName,
-                    item.NumberOfServices.ToString(CultureInfo.InvariantCulture),
-                    Quantity(item.Quantity, isArabic), layout: "Four");
-                Add("Data", Money(item.GrossAmount, report, isArabic),
-                    Money(item.Discount, report, isArabic),
-                    Money(item.NetAmount, report, isArabic), layout: "Amounts");
+                Add("Header", Translate("Employee", isArabic), c4: item.Employee);
+                Add("Data", Translate("Service Name", isArabic), c4: item.ServiceName);
+                Add("Data", Translate("No. of Services", isArabic),
+                    c4: item.NumberOfServices.ToString(CultureInfo.InvariantCulture));
+                Add("Data", Translate("Qty", isArabic), c4: Quantity(item.Quantity, isArabic));
+                Add("Data", Translate("Gross Amount", isArabic), c4: Money(item.GrossAmount, report, isArabic));
+                Add("Data", Translate("Discount", isArabic), c4: Money(item.Discount, report, isArabic));
+                Add("Total", Translate("Net Amount", isArabic), c4: Money(item.NetAmount, report, isArabic));
             }
         }
         else
@@ -286,6 +284,7 @@ public static class DayClosingReportPdf
             "Pending" => "معلق",
             "No register" => "لا توجد جلسة",
             "Employee / Service By" => "الموظف / مقدم الخدمة",
+            "Employee" => "الموظف",
             "Service Name" => "اسم الخدمة",
             "Service / Item" => "الخدمة / الصنف",
             "No. of Services" => "عدد الخدمات",

@@ -34,6 +34,8 @@ public static partial class RdlcRenderVerifier
             VerifyScenario(assembly, resourceName, true, failures);
         }
 
+        VerifyPosEmployeeWorkRenderer(failures);
+
         if (failures.Count > 0)
         {
             throw new InvalidOperationException(
