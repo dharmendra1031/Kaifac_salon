@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
 import { apiRequest } from '../../shared/api/apiClient';
-import { formatDayClosingDate, openDayClosingPdf } from './dayClosingPrint';
+import {
+  formatDayClosingDate,
+  openDayClosingDatePicker,
+  openDayClosingPdf,
+} from './dayClosingPrint';
 import './day-closing-report.css';
 
 const arabicLabels: Record<string, string> = {
@@ -12,6 +16,7 @@ const arabicLabels: Record<string, string> = {
   Details: 'التفاصيل',
   'Business date': 'تاريخ العمل',
   'Business date picker': 'اختيار تاريخ العمل',
+  'Choose business date': 'اختر تاريخ العمل',
   'Register session': 'جلسة الصندوق',
   'Whole branch / day': 'الفرع بالكامل / اليوم',
   'Print format': 'تنسيق الطباعة',
@@ -61,6 +66,12 @@ const arabicLabels: Record<string, string> = {
     'اطلب من المسؤول صلاحية طباعة تقرير إغلاق اليوم.',
   'First 20 rows shown here. Print Details for all records.':
     'تظهر أول 20 سجلاً هنا. اطبع التفاصيل لعرض جميع السجلات.',
+  'Summary shows sales, payments, cash and closing totals.':
+    'يعرض الملخص المبيعات والمدفوعات والنقد وإجماليات الإغلاق.',
+  'Details shows each invoice item and payment for the selected day.':
+    'تعرض التفاصيل كل صنف في الفاتورة وكل دفعة لليوم المحدد.',
+  'No invoices or payments found for the selected date and session.':
+    'لا توجد فواتير أو مدفوعات للتاريخ والجلسة المحددين.',
 };
 
 interface SessionOption {
@@ -131,6 +142,8 @@ export function DayClosingReport({
   const [loading, setLoading] = useState(false);
   const [printing, setPrinting] = useState(false);
   const printingRef = useRef(false);
+  const datePickerRef = useRef<HTMLInputElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const canPrint = session.user.permissions.some((permission) =>
     ['reports.export', 'pos.day_closing_report'].includes(permission),
   );
@@ -165,6 +178,10 @@ export function DayClosingReport({
       });
     return () => controller.abort();
   }, [branchId, date, registerSessionId, session.accessToken]);
+
+  useEffect(() => {
+    if (previewRef.current) previewRef.current.scrollTop = 0;
+  }, [view, date, registerSessionId, summary]);
 
   async function print() {
     if (!summary || !canPrint || printingRef.current) return;
@@ -213,36 +230,59 @@ export function DayClosingReport({
       <p>
         {summary?.branchName ?? label('Current branch')} · {dateText}
       </p>
-      <div className="pos-report-switch" aria-label={label('Day Closing report view')}>
-        {(['summary', 'details'] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            aria-pressed={view === item}
-            onClick={() => setView(item)}
-          >
-            {label(item === 'summary' ? 'Summary' : 'Details')}
-          </button>
-        ))}
+      <div className="pos-day-closing__actions">
+        <div className="pos-report-switch" aria-label={label('Day Closing report view')}>
+          {(['summary', 'details'] as const).map((item) => (
+            <button
+              key={item}
+              type="button"
+              aria-pressed={view === item}
+              onClick={() => setView(item)}
+            >
+              {label(item === 'summary' ? 'Summary' : 'Details')}
+            </button>
+          ))}
+        </div>
+        <button
+          className="pos-day-closing__print"
+          type="button"
+          disabled={!summary || loading || printing || !canPrint || !date}
+          onClick={() => void print()}
+        >
+          {label(
+            printing
+              ? 'Preparing PDF...'
+              : `Print Day Closing ${view === 'summary' ? 'Summary' : 'Details'}`,
+          )}
+        </button>
       </div>
       <div className="pos-day-closing__controls">
-        <label>
-          {label('Business date')}
+        <div className="pos-day-closing__date-field">
+          <span>{label('Business date')}</span>
           <span className="pos-day-closing__date-input">
-            <span aria-hidden="true">{dateText}</span>
+            <button
+              className="pos-day-closing__date-button"
+              type="button"
+              aria-label={`${label('Choose business date')}: ${dateText}`}
+              onClick={() => openDayClosingDatePicker(datePickerRef.current)}
+            >
+              <span>{dateText}</span>
+              <span aria-hidden="true">📅</span>
+            </button>
             <input
+              ref={datePickerRef}
               aria-label={label('Business date picker')}
               type="date"
+              tabIndex={-1}
               value={date}
               max={businessDate}
-              onClick={(event) => event.currentTarget.showPicker?.()}
               onChange={(event) => {
                 setRegisterSessionId('');
                 setDate(event.target.value);
               }}
             />
           </span>
-        </label>
+        </div>
         <label>
           {label('Register session')}
           <select
@@ -273,8 +313,28 @@ export function DayClosingReport({
       {!canPrint && (
         <p role="status">{label('Ask your administrator for Day Closing print access.')}</p>
       )}
+      <p className="pos-day-closing__help">
+        {label(
+          view === 'summary'
+            ? 'Summary shows sales, payments, cash and closing totals.'
+            : 'Details shows each invoice item and payment for the selected day.',
+        )}
+      </p>
       {summary && !loading && (
-        <div className="pos-day-closing__preview">
+        <p className="pos-day-closing__status">
+          {label('Register status')}:{' '}
+          <strong>
+            {summary.cashReconciliationComplete ? label('Closed') : label('Pending register close')}
+          </strong>
+        </p>
+      )}
+      {summary && !loading && (
+        <div className="pos-day-closing__preview" ref={previewRef}>
+          {summary.invoiceSummary.totalInvoices === 0 && paymentDetails.length === 0 && (
+            <p className="pos-day-closing__empty" role="status">
+              {label('No invoices or payments found for the selected date and session.')}
+            </p>
+          )}
           {view === 'summary' ? (
             <>
               <h4>{label('Sales Summary')}</h4>
@@ -347,14 +407,6 @@ export function DayClosingReport({
                   <span>{amount(item.amount)}</span>
                 </p>
               ))}
-              <p>
-                <strong>{label('Register status')}</strong>
-                <strong>
-                  {summary.cashReconciliationComplete
-                    ? label('Closed')
-                    : label('Pending register close')}
-                </strong>
-              </p>
             </>
           ) : (
             <>
@@ -393,17 +445,6 @@ export function DayClosingReport({
           )}
         </div>
       )}
-      <button
-        type="button"
-        disabled={!summary || loading || printing || !canPrint || !date}
-        onClick={() => void print()}
-      >
-        {label(
-          printing
-            ? 'Preparing PDF...'
-            : `Print Day Closing ${view === 'summary' ? 'Summary' : 'Details'}`,
-        )}
-      </button>
     </section>
   );
 }

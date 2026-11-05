@@ -6,7 +6,7 @@
 }
 
 .pos-report-switch button,
-.pos-day-closing > button {
+.pos-day-closing__print {
   min-height: 40px;
   border: 1px solid var(--pos-border);
   border-radius: 8px;
@@ -33,13 +33,25 @@
   margin: 0;
 }
 
-.pos-day-closing > button {
-  justify-self: start;
+.pos-day-closing__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.pos-day-closing__actions .pos-report-switch {
+  margin-bottom: 0;
+}
+
+.pos-day-closing__print {
+  margin-inline-start: auto;
   background: var(--pos-brand);
   color: white;
 }
 
-.pos-day-closing > button:disabled {
+.pos-day-closing__print:disabled {
   cursor: not-allowed;
   opacity: 0.55;
 }
@@ -50,7 +62,8 @@
   gap: 0.75rem;
 }
 
-.pos-day-closing__controls label {
+.pos-day-closing__controls label,
+.pos-day-closing__date-field {
   display: grid;
   gap: 0.35rem;
 }
@@ -79,20 +92,53 @@
   background: var(--pos-surface);
 }
 
-.pos-day-closing__date-input input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
+.pos-day-closing__date-input {
+  padding: 0;
+}
+
+.pos-day-closing__date-button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 42px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: transparent;
+  color: var(--pos-text);
   cursor: pointer;
 }
 
-.pos-day-closing__date-input::after {
-  content: '📅';
-  margin-inline-start: auto;
+.pos-day-closing__date-button:focus-visible {
+  outline: 2px solid var(--pos-brand);
+  outline-offset: 2px;
+}
+
+.pos-day-closing__date-input input {
+  position: absolute;
+  top: 50%;
+  inset-inline-end: 10px;
+  width: 1px;
+  min-height: 1px;
+  height: 1px;
+  border: 0;
+  padding: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pos-day-closing__help,
+.pos-day-closing__status {
+  font-size: var(--pos-font-sm);
+}
+
+.pos-day-closing__status {
+  color: var(--pos-text-muted);
 }
 
 .pos-day-closing__preview {
-  max-height: 300px;
+  max-height: min(260px, 36vh);
   overflow-y: auto;
   border: 1px solid var(--pos-border);
   border-radius: 8px;
@@ -102,10 +148,18 @@
 .pos-day-closing__preview h4 {
   margin: 0.7rem 0 0.4rem;
 }
+
 .pos-day-closing__preview p {
   display: flex;
   justify-content: space-between;
   gap: 0.6rem;
   padding: 0.3rem 0;
   border-bottom: 1px solid var(--pos-border);
+}
+
+.pos-day-closing__preview .pos-day-closing__empty {
+  border: 0;
+  border-radius: 6px;
+  padding: 0.6rem;
+  background: var(--pos-brand-soft);
 }
