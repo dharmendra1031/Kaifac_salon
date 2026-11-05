@@ -7,6 +7,12 @@ test('POS Employee Work PDF binds invoice, service, quantity and discount to sep
     new URL('../../backend/src/Salon.Api/Reports/PosEmployeeWork.rdlc', import.meta.url),
     'utf8',
   );
+  const schema = readFileSync(
+    new URL('../../backend/src/Salon.Api/Reports/ReportsDataSet.xsd', import.meta.url),
+    'utf8',
+  );
+  assert.match(report, /<DataSet Name="PosEmployeeWorkRows">/);
+  assert.match(schema, /<xs:element name="PosEmployeeWorkRows">/);
   for (const [cell, field] of [
     ['D_Invoice', 'InvoiceNo'],
     ['D_Service', 'ServiceName'],

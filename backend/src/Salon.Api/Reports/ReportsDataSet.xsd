@@ -1267,6 +1267,27 @@
           </xs:complexType>
         </xs:element>
 
+        <!-- POS-only Employee Work rows (report schema; no database change) -->
+
+        <xs:element name="PosEmployeeWorkRows">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="EmployeeCode" type="xs:string" minOccurs="0" />
+              <xs:element name="EmployeeName" type="xs:string" minOccurs="0" />
+              <xs:element name="Detail" type="xs:string" minOccurs="0" />
+              <xs:element name="ServiceCount" type="xs:int" minOccurs="0" />
+              <xs:element name="Notes" type="xs:string" minOccurs="0" />
+              <xs:element name="NetSales" type="xs:decimal" minOccurs="0" />
+              <xs:element name="SecondaryValue" type="xs:decimal" minOccurs="0" />
+              <xs:element name="CurrencyCode" type="xs:string" minOccurs="0" />
+              <xs:element name="InvoiceNo" type="xs:string" minOccurs="0" />
+              <xs:element name="ServiceName" type="xs:string" minOccurs="0" />
+              <xs:element name="Quantity" type="xs:decimal" minOccurs="0" />
+              <xs:element name="Discount" type="xs:decimal" minOccurs="0" />
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
         <!-- CommissionPerformanceRows -->
 
         <xs:element name="CommissionPerformanceRows">

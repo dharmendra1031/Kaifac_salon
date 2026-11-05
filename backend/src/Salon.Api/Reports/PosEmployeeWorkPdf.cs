@@ -23,7 +23,7 @@ public static class PosEmployeeWorkPdf
             "image/png");
         reportBranding.AddTo(report);
 
-        using var rows = new DataTable("EmployeeSalesRows");
+        using var rows = new DataTable("PosEmployeeWorkRows");
         foreach (var name in new[] { "EmployeeCode", "EmployeeName", "Detail", "Notes", "CurrencyCode" })
             rows.Columns.Add(name, typeof(string));
         rows.Columns.Add("ServiceCount", typeof(int));
@@ -50,7 +50,7 @@ public static class PosEmployeeWorkPdf
                     item.NetAmount, item.GrossAmount, "", item.Service, item.Quantity, item.Discount);
         }
 
-        report.DataSources.Add(new ReportDataSource("EmployeeSalesRows", rows));
+        report.DataSources.Add(new ReportDataSource("PosEmployeeWorkRows", rows));
         var parameters = new Dictionary<string, string>
         {
             ["ReportTitle"] = showDetails ? "Employee work - Details" : "Employee work - Summary",
