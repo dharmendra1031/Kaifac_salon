@@ -34,6 +34,11 @@ public static class SystemEndpoints
             .WithTags("System")
             .RequireAuthorization();
 
+        endpoints.MapGet("/api/context/branding", GetCurrentBrandingAsync)
+            .WithName("GetCurrentBranding")
+            .WithTags("System")
+            .RequireAuthorization();
+
         return endpoints;
     }
 
@@ -111,4 +116,27 @@ public static class SystemEndpoints
             context.BranchId,
             context.IsAuthenticated
         });
+
+    private static async Task<IResult> GetCurrentBrandingAsync(
+        ICurrentUserContext context,
+        SalonDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        if (context.SalonId is not long salonId)
+            return Results.Unauthorized();
+
+        var branding = await dbContext.Salons.AsNoTracking()
+            .Where(salon => salon.Id == salonId && salon.IsActive && salon.DeletedAtUtc == null)
+            .Select(salon => new
+            {
+                salonCode = salon.Code,
+                salonName = salon.Name,
+                logoUrl = salon.LogoUrl,
+                businessPhone = salon.BusinessPhone,
+                businessEmail = salon.BusinessEmail
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return branding is null ? Results.NotFound() : Results.Ok(branding);
+    }
 }

@@ -15,151 +15,163 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
             ? Get.find<OwnerBrandingController>()
             : null;
     return Scaffold(
-      body: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: <Color>[Color(0xFFEFF3FF), OwnerColors.canvas],
-          ),
-        ),
+      body: ColoredBox(
+        color: OwnerColors.canvas,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(24),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 32),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 440),
-                child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(28),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Row(
                       children: <Widget>[
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: <Widget>[
-                            branding == null
-                                ? const _OwnerBrandLogo(
-                                  salonName: 'Salon',
-                                  logoUrl: null,
-                                )
-                                : Obx(
-                                  () => _OwnerBrandLogo(
-                                    salonName: branding.salonName.value,
-                                    logoUrl: branding.logoUrl.value,
-                                  ),
+                        const Text(
+                          'Keifac',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -1.5,
+                            color: OwnerColors.navy,
+                          ),
+                        ),
+                        const Spacer(),
+                        PopupMenuButton<String>(
+                          tooltip: 'language'.tr,
+                          onSelected: controller.changeLanguage,
+                          itemBuilder:
+                              (_) => <PopupMenuEntry<String>>[
+                                PopupMenuItem(
+                                  value: 'en',
+                                  child: Text('english'.tr),
                                 ),
-                            PopupMenuButton<String>(
-                              tooltip: 'language'.tr,
-                              onSelected: controller.changeLanguage,
-                              itemBuilder:
-                                  (context) => <PopupMenuEntry<String>>[
-                                    PopupMenuItem(
-                                      value: 'en',
-                                      child: Text('english'.tr),
-                                    ),
-                                    PopupMenuItem(
-                                      value: 'ar',
-                                      child: Text('arabic'.tr),
-                                    ),
-                                  ],
-                              icon: const Icon(Icons.language_rounded),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-                        branding == null
-                            ? Text(
-                              'Salon',
-                              style: Theme.of(
-                                context,
-                              ).textTheme.bodyMedium?.copyWith(
-                                color: OwnerColors.royal,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            )
-                            : Obx(
-                              () => Text(
-                                branding.salonName.value,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.bodyMedium?.copyWith(
-                                  color: OwnerColors.royal,
-                                  fontWeight: FontWeight.w700,
+                                PopupMenuItem(
+                                  value: 'ar',
+                                  child: Text('arabic'.tr),
                                 ),
-                              ),
-                            ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'owner_login'.tr,
-                          style: Theme.of(context).textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'owner_access_required'.tr,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: OwnerColors.muted),
-                        ),
-                        const SizedBox(height: 24),
-                        TextField(
-                          controller: controller.loginController,
-                          keyboardType: TextInputType.emailAddress,
-                          textInputAction: TextInputAction.next,
-                          decoration: InputDecoration(
-                            labelText: 'login_hint'.tr,
-                            prefixIcon: const Icon(
-                              Icons.person_outline_rounded,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          controller: controller.passwordController,
-                          obscureText: true,
-                          onSubmitted: (_) => controller.login(),
-                          decoration: InputDecoration(
-                            labelText: 'password'.tr,
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Obx(() {
-                          final error = controller.errorMessage.value;
-                          if (error == null || error.isEmpty) {
-                            return const SizedBox.shrink();
-                          }
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Text(
-                              error,
-                              style: TextStyle(
-                                color: Theme.of(context).colorScheme.error,
-                              ),
-                            ),
-                          );
-                        }),
-                        Obx(
-                          () => FilledButton.icon(
-                            onPressed:
-                                controller.isSubmitting.value
-                                    ? null
-                                    : controller.login,
-                            icon:
-                                controller.isSubmitting.value
-                                    ? const SizedBox.square(
-                                      dimension: 18,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                      ),
-                                    )
-                                    : const Icon(Icons.login_rounded),
-                            label: Text('sign_in'.tr),
-                          ),
+                              ],
+                          icon: const Icon(Icons.language_rounded),
                         ),
                       ],
                     ),
-                  ),
+                    const SizedBox(height: 36),
+                    Text(
+                      'owner_login'.tr,
+                      style: Theme.of(context).textTheme.headlineMedium
+                          ?.copyWith(fontSize: 30, letterSpacing: -0.7),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'owner_access_required'.tr,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: OwnerColors.muted,
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(26),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: <Widget>[
+                            if (branding != null)
+                              Obx(
+                                () =>
+                                    branding.isLoaded.value
+                                        ? Column(
+                                          children: <Widget>[
+                                            Row(
+                                              children: <Widget>[
+                                                _OwnerBrandLogo(
+                                                  salonName:
+                                                      branding.salonName.value,
+                                                  logoUrl:
+                                                      branding.logoUrl.value,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                Expanded(
+                                                  child: Text(
+                                                    branding.salonName.value,
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style:
+                                                        Theme.of(
+                                                          context,
+                                                        ).textTheme.titleMedium,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 26),
+                                          ],
+                                        )
+                                        : const SizedBox.shrink(),
+                              ),
+                            TextField(
+                              controller: controller.loginController,
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              decoration: InputDecoration(
+                                labelText: 'login_hint'.tr,
+                                prefixIcon: const Icon(
+                                  Icons.person_outline_rounded,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                            TextField(
+                              controller: controller.passwordController,
+                              obscureText: true,
+                              onSubmitted: (_) => controller.login(),
+                              decoration: InputDecoration(
+                                labelText: 'password'.tr,
+                                prefixIcon: const Icon(
+                                  Icons.lock_outline_rounded,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 20),
+                            Obx(() {
+                              final error = controller.errorMessage.value;
+                              if (error == null || error.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 12),
+                                child: Text(
+                                  error,
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
+                                ),
+                              );
+                            }),
+                            Obx(
+                              () => FilledButton.icon(
+                                onPressed:
+                                    controller.isSubmitting.value
+                                        ? null
+                                        : controller.login,
+                                icon:
+                                    controller.isSubmitting.value
+                                        ? const SizedBox.square(
+                                          dimension: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                        : const Icon(Icons.login_rounded),
+                                label: Text('sign_in'.tr),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -195,7 +207,7 @@ class _OwnerBrandLogo extends StatelessWidget {
         borderRadius: BorderRadius.circular(18),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x332962FF),
+            color: Color(0x20111827),
             blurRadius: 20,
             offset: Offset(0, 8),
           ),

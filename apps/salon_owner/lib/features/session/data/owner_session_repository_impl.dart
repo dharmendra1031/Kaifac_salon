@@ -26,7 +26,7 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
   Future<OwnerSession> switchBranch(String branchId) async {
     final json = await _apiClient.postJson(
       '/api/auth/switch-branch',
-      <String, dynamic>{'branchId': branchId},
+      <String, dynamic>{'branchId': int.parse(branchId)},
     );
     return _saveLoginResponse(json);
   }

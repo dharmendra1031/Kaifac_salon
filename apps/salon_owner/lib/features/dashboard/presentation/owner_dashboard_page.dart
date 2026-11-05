@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/owner_theme.dart';
+import '../../../app/owner_branding_controller.dart';
 import '../../session/presentation/owner_session_controller.dart';
 import '../domain/owner_dashboard_report.dart';
 import 'owner_dashboard_controller.dart';
@@ -12,9 +13,13 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
   @override
   Widget build(BuildContext context) {
     final session = Get.find<OwnerSessionController>();
+    final branding = Get.find<OwnerBrandingController>();
     return Scaffold(
       appBar: AppBar(
-        title: Text('app_title'.tr),
+        title: const Text(
+          'Keifac',
+          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.8),
+        ),
         actions: <Widget>[
           PopupMenuButton<String>(
             tooltip: 'language'.tr,
@@ -42,18 +47,20 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
             onRefresh: controller.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(18, 10, 18, 32),
               children: <Widget>[
                 Container(
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: <Color>[OwnerColors.navy, OwnerColors.royal],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: <Color>[Color(0xFF114868), Color(0xFF236D89)],
                     ),
-                    borderRadius: BorderRadius.circular(24),
+                    borderRadius: BorderRadius.circular(18),
                     boxShadow: const <BoxShadow>[
                       BoxShadow(
-                        color: Color(0x292962FF),
+                        color: Color(0x280B1420),
                         blurRadius: 24,
                         offset: Offset(0, 10),
                       ),
@@ -61,17 +68,10 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
                   ),
                   child: Row(
                     children: <Widget>[
-                      Container(
-                        width: 48,
-                        height: 48,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .14),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: const Icon(
-                          Icons.auto_graph_rounded,
-                          color: Colors.white,
+                      Obx(
+                        () => _SalonAvatar(
+                          name: branding.salonName.value,
+                          logoUrl: branding.logoUrl.value,
                         ),
                       ),
                       const SizedBox(width: 14),
@@ -79,21 +79,25 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
-                            Text(
-                              '${'welcome'.tr},',
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: OwnerColors.periwinkle),
+                            Obx(
+                              () => Text(
+                                branding.salonName.value,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: OwnerColors.periwinkle),
+                              ),
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              currentSession.user.fullName,
+                              '${'welcome'.tr}, ${currentSession.user.fullName}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(
                                 context,
                               ).textTheme.headlineSmall?.copyWith(
                                 color: Colors.white,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ],
@@ -239,6 +243,44 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
       '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
   static String _money(DashboardReport report, double value) =>
       '${report.currencyCode} ${value.toStringAsFixed(report.currencyDecimalDigits)}';
+}
+
+class _SalonAvatar extends StatelessWidget {
+  const _SalonAvatar({required this.name, required this.logoUrl});
+
+  final String name;
+  final String? logoUrl;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 52,
+    height: 52,
+    clipBehavior: Clip.antiAlias,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .16),
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child:
+        logoUrl == null
+            ? Text(
+              name.isEmpty ? 'S' : name.substring(0, 1).toUpperCase(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+              ),
+            )
+            : Image.network(
+              logoUrl!,
+              width: 52,
+              height: 52,
+              fit: BoxFit.cover,
+              errorBuilder:
+                  (_, _, _) =>
+                      const Icon(Icons.storefront_rounded, color: Colors.white),
+            ),
+  );
 }
 
 class _MetricGrid extends StatelessWidget {

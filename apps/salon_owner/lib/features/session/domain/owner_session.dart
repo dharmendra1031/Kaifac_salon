@@ -78,16 +78,12 @@ class OwnerUser {
     );
   }
 
-  static final RegExp _identifierPattern = RegExp(
-    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
-  );
-
   static String _requiredIdentifier(dynamic value, String field) {
-    final normalized = value is String ? value.trim() : '';
-    if (!_identifierPattern.hasMatch(normalized)) {
+    final parsed = value is int ? value : int.tryParse(value?.toString() ?? '');
+    if (parsed == null || parsed <= 0) {
       throw FormatException('The owner session field $field is invalid.');
     }
-    return normalized;
+    return parsed.toString();
   }
 
   static String _requiredText(dynamic value, String field) {

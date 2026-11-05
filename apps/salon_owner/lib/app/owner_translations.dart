@@ -31,7 +31,8 @@ class OwnerTranslations extends Translations {
       'english': 'English',
       'arabic': 'Arabic',
       'request_timeout': 'The request timed out. Please try again.',
-      'server_unavailable': 'Unable to connect to the Salon server.',
+      'server_unavailable':
+          'Unable to connect to the server. Please try again.',
       'request_failed': 'The request could not be completed.',
       'branch': 'Branch',
       'refresh': 'Refresh',
