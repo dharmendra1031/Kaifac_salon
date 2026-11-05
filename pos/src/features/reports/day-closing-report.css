@@ -15,7 +15,7 @@
   cursor: pointer;
 }
 
-.pos-report-switch button[aria-pressed="true"] {
+.pos-report-switch button[aria-pressed='true'] {
   border-color: var(--pos-brand);
   background: var(--pos-brand-soft);
   color: var(--pos-brand-strong);
@@ -87,7 +87,7 @@
 }
 
 .pos-day-closing__date-input::after {
-  content: "📅";
+  content: '📅';
   margin-inline-start: auto;
 }
 
