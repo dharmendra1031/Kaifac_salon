@@ -3,6 +3,7 @@ import 'package:get/get.dart';
 
 import '../../../app/owner_branding_controller.dart';
 import '../../../app/owner_theme.dart';
+import '../../../app/widgets/keifac_app_logo.dart';
 import 'owner_session_controller.dart';
 
 class OwnerLoginPage extends GetView<OwnerSessionController> {
@@ -28,15 +29,7 @@ class OwnerLoginPage extends GetView<OwnerSessionController> {
                   children: <Widget>[
                     Row(
                       children: <Widget>[
-                        const Text(
-                          'Keifac',
-                          style: TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -1.5,
-                            color: OwnerColors.navy,
-                          ),
-                        ),
+                        const KeifacAppLogo(height: 50),
                         const Spacer(),
                         PopupMenuButton<String>(
                           tooltip: 'language'.tr,

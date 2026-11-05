@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/owner_theme.dart';
+import '../../../app/widgets/keifac_app_logo.dart';
 import '../../../app/owner_branding_controller.dart';
 import '../../session/presentation/owner_session_controller.dart';
 import '../domain/owner_dashboard_report.dart';
@@ -16,10 +17,7 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
     final branding = Get.find<OwnerBrandingController>();
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'Keifac',
-          style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.8),
-        ),
+        title: const KeifacAppLogo(height: 40),
         actions: <Widget>[
           PopupMenuButton<String>(
             tooltip: 'language'.tr,
