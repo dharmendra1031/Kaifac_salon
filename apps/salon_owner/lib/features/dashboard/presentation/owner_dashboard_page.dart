@@ -7,6 +7,7 @@ import '../../../app/owner_branding_controller.dart';
 import '../../session/presentation/owner_session_controller.dart';
 import '../domain/owner_dashboard_report.dart';
 import 'owner_dashboard_controller.dart';
+import 'employee_performance_page.dart';
 
 class OwnerDashboardPage extends GetView<OwnerDashboardController> {
   const OwnerDashboardPage({super.key});
@@ -106,6 +107,17 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
                 ),
                 const SizedBox(height: 16),
                 Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.groups_rounded),
+                    title: Text('employee_performance'.tr),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap:
+                        () =>
+                            Get.to<void>(() => const EmployeePerformancePage()),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Card(
                   child: Padding(
                     padding: const EdgeInsets.all(14),
                     child: Wrap(
@@ -188,32 +200,41 @@ class OwnerDashboardPage extends GetView<OwnerDashboardController> {
                   const SizedBox(height: 16),
                   _MetricGrid(report: report),
                   const SizedBox(height: 16),
-                  _BreakdownCard(
-                    title: 'appointment_status'.tr,
-                    icon: Icons.calendar_month_rounded,
-                    values: report.appointmentStatuses,
-                    valueBuilder: (item) => item.count.toString(),
-                  ),
-                  const SizedBox(height: 12),
-                  _BreakdownCard(
-                    title: 'payment_methods'.tr,
-                    icon: Icons.payments_rounded,
-                    values: report.paymentMethods,
-                    valueBuilder: (item) => _money(report, item.value),
-                  ),
-                  const SizedBox(height: 12),
-                  _BreakdownCard(
-                    title: 'top_services'.tr,
-                    icon: Icons.content_cut_rounded,
-                    values: report.topServices,
-                    valueBuilder: (item) => _money(report, item.value),
-                  ),
-                  const SizedBox(height: 12),
-                  _BreakdownCard(
-                    title: 'top_employees'.tr,
-                    icon: Icons.groups_rounded,
-                    values: report.topEmployees,
-                    valueBuilder: (item) => _money(report, item.value),
+                  Card(
+                    child: ExpansionTile(
+                      leading: const Icon(Icons.insights_rounded),
+                      title: Text('more_details'.tr),
+                      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                      children: <Widget>[
+                        _BreakdownCard(
+                          title: 'appointment_status'.tr,
+                          icon: Icons.calendar_month_rounded,
+                          values: report.appointmentStatuses,
+                          valueBuilder: (item) => item.count.toString(),
+                        ),
+                        const SizedBox(height: 12),
+                        _BreakdownCard(
+                          title: 'payment_methods'.tr,
+                          icon: Icons.payments_rounded,
+                          values: report.paymentMethods,
+                          valueBuilder: (item) => _money(report, item.value),
+                        ),
+                        const SizedBox(height: 12),
+                        _BreakdownCard(
+                          title: 'top_services'.tr,
+                          icon: Icons.content_cut_rounded,
+                          values: report.topServices,
+                          valueBuilder: (item) => _money(report, item.value),
+                        ),
+                        const SizedBox(height: 12),
+                        _BreakdownCard(
+                          title: 'top_employees'.tr,
+                          icon: Icons.groups_rounded,
+                          values: report.topEmployees,
+                          valueBuilder: (item) => _money(report, item.value),
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ],
@@ -384,6 +405,7 @@ class _BreakdownCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
+    margin: EdgeInsets.zero,
     child: Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
