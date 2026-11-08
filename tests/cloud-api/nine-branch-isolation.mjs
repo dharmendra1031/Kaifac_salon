@@ -114,13 +114,14 @@ const category = expectStatus(await api('/api/service-categories/', {
   },
 }), 201, 'Create branch test category');
 
+const branchPrices = branchIds.map((branchId, index) => ({ branchId, price: 5 + index }));
 const service = expectStatus(await api('/api/services/', {
   method: 'POST', token: ownerToken,
   body: {
     categoryId: category.id, code: 'NINESERVICE',
     nameEnglish: 'Nine Branch Service', nameArabic: 'خدمة تسعة فروع',
     imageUrl: null, descriptionEnglish: null, descriptionArabic: null,
-    durationMinutes: 15, price: 5, displayOrder: 30, branchIds,
+    durationMinutes: 15, price: 5, displayOrder: 30, branchIds, branchPrices,
   },
 }), 201, 'Create nine-branch test service');
 
@@ -163,14 +164,15 @@ for (const branchId of branchIds) {
   const quote = expectStatus(await api('/api/pos/quote', {
     method: 'POST', token, body: { sale: draft },
   }), 200, 'Quote in branch ' + branchId);
-  assert.equal(quote.totals.grandTotalAmount, 5);
+  const branchPrice = branchPrices.find((item) => item.branchId === branchId).price;
+  assert.equal(quote.totals.grandTotalAmount, branchPrice);
   const invoice = expectStatus(await api('/api/pos/sales', {
     method: 'POST', token,
     body: {
       sale: draft,
       payments: [{
         salonPaymentMethodId: cash.salonPaymentMethodId,
-        amount: 5, cashTenderedAmount: 5,
+        amount: branchPrice, cashTenderedAmount: branchPrice,
         externalReference: null, maskedDisplayData: null,
       }],
       idempotencyKey: key(),
@@ -180,7 +182,7 @@ for (const branchId of branchIds) {
   assert.equal(invoice.invoice.branchId, branchId);
   invoices.push({ branchId, invoice, sale: draft, methodId: cash.salonPaymentMethodId });
 }
-console.log('PASS: Nine isolated branches, nine persisted SQL invoices');
+console.log('PASS: One service across nine branches, nine branch prices and persisted SQL invoices');
 
 function returnBody(target) {
   return {

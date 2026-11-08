@@ -437,12 +437,40 @@ public sealed class ServiceManagementService(
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
         EnsureManageableServiceBranches(access, branchIds);
-        if (branchIds.Length != 1)
+        var branchPrices = command.BranchPrices?.ToArray();
+        var branchPriceSettings = new Dictionary<long, (string TimeZoneId, int DecimalDigits)>();
+        if (branchPrices is not null)
         {
-            throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+            var pricedBranchIds = branchPrices.Select(item => item.BranchId).OrderBy(id => id).ToArray();
+            if (!pricedBranchIds.SequenceEqual(branchIds))
             {
-                ["branchIds"] = ["Select one branch for each service."]
-            });
+                throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+                {
+                    ["branchPrices"] = ["Provide one price for each selected branch."]
+                });
+            }
+
+            var currency = await GetCurrencySettingsAsync(scope.SalonId, cancellationToken);
+            var settings = await _dbContext.Branches.AsNoTracking()
+                .Where(item => item.SalonId == scope.SalonId && branchIds.Contains(item.Id))
+                .Select(item => new
+                {
+                    item.Id,
+                    TimeZoneId = item.Settings.TimeZoneId ?? item.TimeZoneId,
+                    DecimalDigits = item.Settings.CurrencyDecimalDigits ?? currency.DecimalDigits
+                })
+                .ToArrayAsync(cancellationToken);
+            branchPriceSettings = settings.ToDictionary(
+                item => item.Id, item => (item.TimeZoneId, item.DecimalDigits));
+            if (branchPrices.Any(item =>
+                    item.Price < 0 || item.Price > 999999999999999m ||
+                    decimal.Round(item.Price, branchPriceSettings[item.BranchId].DecimalDigits) != item.Price))
+            {
+                throw new ServiceManagementValidationException(new Dictionary<string, string[]>
+                {
+                    ["branchPrices"] = ["Enter valid prices using each branch's currency precision."]
+                });
+            }
         }
         //var code = NormalizeCode(command.Code);
         var code = await GenerateNextServiceCodeAsync(
@@ -506,6 +534,25 @@ public sealed class ServiceManagementService(
             CreatedByUserId = scope.UserId
         };
         SynchronizeServiceBranches(service, branchIds, scope.UserId);
+        if (branchPrices is not null)
+        {
+            var nowUtc = DateTime.UtcNow;
+            foreach (var branchPrice in branchPrices.Where(item => item.Price != command.Price))
+            {
+                var timeZone = TimeZoneInfo.FindSystemTimeZoneById(branchPriceSettings[branchPrice.BranchId].TimeZoneId);
+                var localDate = DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(nowUtc, timeZone));
+                service.BranchPriceOverrides.Add(new BranchServicePriceOverride
+                {
+                    SalonId = scope.SalonId,
+                    BranchId = branchPrice.BranchId,
+                    Service = service,
+                    Price = branchPrice.Price,
+                    EffectiveFrom = localDate,
+                    CreatedByUserId = scope.UserId
+                });
+            }
+        }
+
         _dbContext.Services.Add(service);
         await SaveCreatedEntityWithAuditAsync(
             $"A service with code '{code}' already exists.",
@@ -523,7 +570,8 @@ public sealed class ServiceManagementService(
                     service.DurationMinutes,
                     service.Price,
                     service.DisplayOrder,
-                    BranchIds = branchIds
+                    BranchIds = branchIds,
+                    BranchPrices = branchPrices?.Select(item => new { item.BranchId, item.Price }).ToArray()
                 }),
             cancellationToken);
         return MapService(service);
@@ -545,18 +593,6 @@ public sealed class ServiceManagementService(
         var category = await GetActiveCategoryAsync(scope.SalonId, command.CategoryId, cancellationToken);
         var branchIds = await ValidateServiceBranchesAsync(scope.SalonId, command.BranchIds, cancellationToken);
         EnsureManageableServiceBranches(access, branchIds);
-        var currentBranchIds = service.BranchAvailability
-            .Where(item => item.IsActive && item.DeletedAtUtc == null)
-            .Select(item => item.BranchId)
-            .OrderBy(id => id)
-            .ToArray();
-        if (branchIds.Length != 1 && !branchIds.SequenceEqual(currentBranchIds))
-        {
-            throw new ServiceManagementValidationException(new Dictionary<string, string[]>
-            {
-                ["branchIds"] = ["Select one branch for each service."]
-            });
-        }
         // var code = NormalizeCode(command.Code);
         var categoryChanged =
      service.ServiceCategoryId != category.Id;
