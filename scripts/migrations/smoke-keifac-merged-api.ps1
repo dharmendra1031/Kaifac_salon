@@ -7,7 +7,7 @@ param(
     [ValidateRange(1024, 65535)][int]$Port = 5099
 )
 
-# GET-only application smoke on an isolated Keifac database.
+# Read-only business-API smoke (plus optional login POST) on an isolated Keifac database.
 # Never uses the original KeifacSalonDB; never seeds or writes sales/bookings.
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
