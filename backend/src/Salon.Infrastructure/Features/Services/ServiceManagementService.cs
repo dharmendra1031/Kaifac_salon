@@ -530,7 +530,9 @@ public sealed class ServiceManagementService(
                     BranchIds = branchIds,
                     BranchPrices = command.BranchPrices
                 }),
-            cancellationToken);
+            cancellationToken,
+            () => EnsureSalonServiceNameAvailableAsync(
+                scope.SalonId, null, nameEnglish, nameArabic, cancellationToken));
         var createdDates = await GetBranchDatesAsync(scope.SalonId, branchIds, cancellationToken);
         return MapService(service, null, createdDates);
     }
@@ -584,6 +586,14 @@ public sealed class ServiceManagementService(
         }
         await EnsureServiceNamesAvailableAsync(
             scope.SalonId, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
+        // Existing disjoint legacy duplicates can still have their prices/details edited.
+        // A rename must not introduce a new salon-wide identity collision.
+        if (!string.Equals(nameEnglish, service.NameEnglish, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(nameArabic, service.NameArabic, StringComparison.OrdinalIgnoreCase))
+        {
+            await EnsureSalonServiceNameAvailableAsync(
+                scope.SalonId, service.Id, nameEnglish, nameArabic, cancellationToken);
+        }
 
         var beforeBranchIds = service.BranchAvailability
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
@@ -1180,7 +1190,7 @@ public sealed class ServiceManagementService(
     {
         var conflict = await _dbContext.Services.AsNoTracking()
             .Where(service => service.SalonId == salonId && service.Id != excludedId &&
-                service.DeletedAtUtc == null &&
+                service.IsActive && service.DeletedAtUtc == null &&
                 (service.NameEnglish == nameEnglish || service.NameArabic == nameArabic))
             .SelectMany(service => service.BranchAvailability
                 .Where(assignment => assignment.SalonId == salonId &&
@@ -1202,6 +1212,30 @@ public sealed class ServiceManagementService(
             throw new ServiceManagementConflictException(
                 $"A matching English or Arabic service name is already assigned to {conflict.BranchName} " +
                 $"({conflict.BranchCode}): {conflict.ServiceName} ({conflict.ServiceCode}). Edit that service or choose another branch.");
+        }
+    }
+
+    private async Task EnsureSalonServiceNameAvailableAsync(
+        long salonId,
+        long? excludedId,
+        string nameEnglish,
+        string nameArabic,
+        CancellationToken cancellationToken)
+    {
+        var existing = await _dbContext.Services.AsNoTracking()
+            .Where(service => service.SalonId == salonId &&
+                (!excludedId.HasValue || service.Id != excludedId.Value) &&
+                service.IsActive && service.DeletedAtUtc == null &&
+                (service.NameEnglish == nameEnglish || service.NameArabic == nameArabic))
+            .OrderBy(service => service.Id)
+            .Select(service => new { service.Id, service.Code, service.NameEnglish })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (existing is not null)
+        {
+            throw new ServiceManagementConflictException(
+                $"Service '{existing.NameEnglish}' (ID {existing.Id}, code {existing.Code}) " +
+                "already exists in this salon. Edit the existing service and assign the required branches instead of creating a duplicate.");
         }
     }
 
@@ -1326,16 +1360,21 @@ public sealed class ServiceManagementService(
     private async Task SaveCreatedEntityWithAuditAsync(
         string duplicateMessage,
         Action addAudit,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Func<Task>? validateBeforeSave = null)
     {
         var strategy = _dbContext.Database.CreateExecutionStrategy();
         await strategy.ExecuteAsync(async () =>
         {
+            // A serializable name lookup and insert must share one transaction:
+            // two concurrent requests must never create a new cross-branch duplicate.
             await using var transaction = await _dbContext.Database.BeginTransactionAsync(
-                IsolationLevel.ReadCommitted,
+                validateBeforeSave is null ? IsolationLevel.ReadCommitted : IsolationLevel.Serializable,
                 cancellationToken);
             try
             {
+                if (validateBeforeSave is not null)
+                    await validateBeforeSave();
                 await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
                 addAudit();
                 await SaveWithWriteHandlingAsync(duplicateMessage, cancellationToken);
