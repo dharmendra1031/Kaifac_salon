@@ -326,6 +326,13 @@ export function ServiceForm({
       return;
     }
 
+    if (service && initialDraft.branchIds.length > 0 &&
+      (draft.categoryId !== initialDraft.categoryId ||
+        Number(draft.durationMinutes) !== Number(initialDraft.durationMinutes)) &&
+      !window.confirm(t('Changing the category or duration affects all assigned branches and booking availability. Continue?'))) {
+      return;
+    }
+
     submitLock.current = true;
     setIsSubmitting(true);
 
@@ -489,6 +496,7 @@ export function ServiceForm({
         >
           <section className="service-form-section" aria-label={t('Service details')}>
             <h3>{t('Service details')}</h3>
+            <p className="service-form-note">{t('Category and duration are shared master settings across all branches. Set different prices in branch settings.')}</p>
           <details className="service-form-advanced">
             <summary>{t('Service image (optional)')}</summary>
           <ImageUploadField
