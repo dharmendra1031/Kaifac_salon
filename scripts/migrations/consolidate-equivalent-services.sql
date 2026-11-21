@@ -30,9 +30,11 @@ IF @RawMergeTarget IS NOT NULL AND (
     THROW 51012, 'Scoped merge rehearsal is approved only for Shams service 7.', 1;
 
 DECLARE @SelectedMergeName nvarchar(160) = NULL;
+DECLARE @SelectedMergeCategoryId bigint = NULL;
 IF @SelectedMergeTargetId IS NOT NULL
 BEGIN
-    SELECT @SelectedMergeName = s.name_english
+    SELECT @SelectedMergeName = s.name_english,
+           @SelectedMergeCategoryId = s.service_category_id
     FROM dbo.services s
     WHERE s.id = @SelectedMergeTargetId AND s.salon_id = 1
       AND s.is_active = 1 AND s.deleted_at_utc IS NULL;
@@ -40,15 +42,19 @@ BEGIN
         THROW 51013, 'Selected Shams canonical service is absent or inactive.', 1;
 END;
 
+-- Only services in the SAME salon/category with the same English name
+-- are eligible to share one master. Equal names across different categories
+-- are distinct catalog services and must never share a master ID.
 BEGIN TRANSACTION;
 
-SELECT s.*, MIN(id) OVER (PARTITION BY salon_id, name_english) AS target_id,
-    COUNT(*) OVER (PARTITION BY salon_id, name_english) AS group_size
+SELECT s.*, MIN(id) OVER (PARTITION BY salon_id, service_category_id, name_english) AS target_id,
+    COUNT(*) OVER (PARTITION BY salon_id, service_category_id, name_english) AS group_size
 INTO #Services
 FROM dbo.services s
 WHERE s.is_active = 1 AND s.deleted_at_utc IS NULL
   AND (@SelectedMergeTargetId IS NULL OR
-       (s.salon_id = 1 AND s.name_english = @SelectedMergeName));
+       (s.salon_id = 1 AND s.service_category_id = @SelectedMergeCategoryId
+         AND s.name_english = @SelectedMergeName));
 
 -- Restrict the selected run to precisely the audited pair 75 -> 7.
 IF @SelectedMergeTargetId IS NOT NULL AND (
@@ -143,7 +149,8 @@ JOIN dbo.branch_service_availability assigned ON assigned.salon_id = a.salon_id
     AND assigned.branch_id = a.branch_id AND assigned.is_active = 1 AND assigned.deleted_at_utc IS NULL
 JOIN dbo.services other ON other.id = assigned.service_id AND other.salon_id = assigned.salon_id
     AND other.deleted_at_utc IS NULL
-WHERE (other.name_english = target.name_english OR other.name_arabic = target.name_arabic)
+WHERE other.service_category_id = target.service_category_id
+    AND (other.name_english = target.name_english OR other.name_arabic = target.name_arabic)
     AND NOT EXISTS (SELECT 1 FROM #Services candidate
         WHERE candidate.id = other.id AND candidate.target_id = a.target_id);
 INSERT #Blocked
