@@ -131,9 +131,12 @@ public sealed class DashboardSeparatedReportsTests
             .Select(i => "Value " + i).ToArray();
         var totals = Enumerable.Range(0, columnCount)
             .Select(i => i >= firstAmountIndex ? (decimal?)i : null).ToArray();
+        var rowKey = key == "staff-wise-service-sales" && mode == "details"
+            ? "staff-service-line:1:1:10:HC:100"
+            : "1";
         var rows = new[]
         {
-            new TabularReportRowResult("1", "Test", "Test", 1, 0, 0)
+            new TabularReportRowResult(rowKey, "Test", "Test", 1, 0, 0)
             {
                 Dashboard = new DashboardRowColumns(headers, arabic, cells, totals)
             }
