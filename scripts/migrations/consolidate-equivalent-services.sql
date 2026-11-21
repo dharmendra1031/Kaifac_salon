@@ -143,6 +143,32 @@ WHERE a.id <> a.target_id AND (
           AND TRY_CONVERT(bigint, JSON_VALUE(l.value, '$.id')) = a.id
           AND JSON_VALUE(l.value, '$.type') = 'SERVICE')
 );
+
+-- The checkout context may be on a different/sentinel temp row.
+-- Inspect the entire POS session: otherwise an employee who is not assigned
+-- to the source branch could silently survive a service-ID remap.
+INSERT #Blocked
+SELECT DISTINCT a.target_id, N'POS session checkout employee or appointment needs review'
+FROM #Assignments a
+JOIN dbo.invoice_lines_temp line ON line.salon_id = a.salon_id
+    AND line.branch_id = a.branch_id
+    AND TRY_CONVERT(bigint, JSON_VALUE(line.line_json, '$.id')) = a.id
+    AND JSON_VALUE(line.line_json, '$.type') = N'SERVICE'
+JOIN dbo.invoice_lines_temp context_row ON context_row.salon_id = line.salon_id
+    AND context_row.branch_id = line.branch_id
+    AND context_row.pos_no = line.pos_no AND context_row.user_id = line.user_id
+OUTER APPLY OPENJSON(context_row.draft_context_json, '$.checkout.lineEmployeeIds') employee
+WHERE a.id <> a.target_id
+  AND (JSON_VALUE(context_row.draft_context_json, '$.checkout.appointmentId') IS NOT NULL
+       OR (employee.[key] = CONCAT(N'SERVICE:', a.id)
+           AND NOT EXISTS (
+               SELECT 1 FROM dbo.employee_branch_assignments assigned
+               WHERE assigned.salon_id = a.salon_id
+                 AND assigned.branch_id = a.branch_id
+                 AND assigned.employee_id = TRY_CONVERT(bigint, employee.value)
+                 AND assigned.is_active = 1 AND assigned.deleted_at_utc IS NULL
+           )));
+
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Appointment, package, offer or commission references'
 FROM #Services s WHERE s.group_size > 1 AND s.id <> s.target_id AND (
