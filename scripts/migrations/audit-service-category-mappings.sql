@@ -70,7 +70,7 @@ WITH ActiveServices AS (
            s.description_english, s.description_arabic, s.price,
            LOWER(LTRIM(RTRIM(s.name_english))) AS normalized_name,
            MIN(s.id) OVER (
-               PARTITION BY s.salon_id, LOWER(LTRIM(RTRIM(s.name_english)))
+               PARTITION BY s.salon_id, s.service_category_id, LOWER(LTRIM(RTRIM(s.name_english)))
            ) AS proposed_master_id
     FROM dbo.services s
     WHERE s.deleted_at_utc IS NULL AND s.is_active = 1
@@ -111,7 +111,8 @@ SELECT src.salon_id, src.name_english AS service_name,
             ELSE N'PRESERVE_AS_BRANCH_PRICE_OVERRIDE' END AS price_resolution
 FROM ActiveServices src
 JOIN ActiveServices canon
-  ON canon.salon_id = src.salon_id AND canon.id = src.proposed_master_id
+  ON canon.salon_id = src.salon_id AND canon.service_category_id = src.service_category_id
+ AND canon.id = src.proposed_master_id
 JOIN dbo.service_categories sc
   ON sc.salon_id = src.salon_id AND sc.id = src.service_category_id
 JOIN dbo.service_categories cc
@@ -125,12 +126,30 @@ ORDER BY src.salon_id, canon.id, src.id, sa.branch_id;
 -- Duplicate salon-wide service names remain visible even when their branch
 -- assignments are disjoint. No rows are mutated by this audit.
 WITH SameName AS (
-    SELECT salon_id, LOWER(LTRIM(RTRIM(name_english))) AS normalized_name,
+    SELECT salon_id, service_category_id,
+           LOWER(LTRIM(RTRIM(name_english))) AS normalized_name,
            COUNT(*) AS active_master_count, MIN(id) AS smallest_service_id
     FROM dbo.services
     WHERE deleted_at_utc IS NULL AND is_active = 1
-    GROUP BY salon_id, LOWER(LTRIM(RTRIM(name_english)))
+    GROUP BY salon_id, service_category_id, LOWER(LTRIM(RTRIM(name_english)))
 )
-SELECT salon_id, normalized_name, active_master_count, smallest_service_id
+SELECT salon_id, service_category_id, normalized_name, active_master_count, smallest_service_id
 FROM SameName WHERE active_master_count > 1
-ORDER BY salon_id, normalized_name;
+ORDER BY salon_id, service_category_id, normalized_name;
+
+-- Same service name in DIFFERENT categories is a valid catalog distinction.
+-- Report it for visibility only. Never merge, rename or treat as a conflict.
+SELECT a.salon_id, a.id AS service_a_id, a.name_english AS shared_english_name,
+       a.service_category_id AS category_a_id, ca.name_english AS category_a_name,
+       b.id AS service_b_id, b.service_category_id AS category_b_id,
+       cb.name_english AS category_b_name,
+       N'ALLOWED_DIFFERENT_CATEGORY' AS decision
+FROM dbo.services a
+JOIN dbo.services b ON b.salon_id = a.salon_id AND b.id > a.id
+    AND b.service_category_id <> a.service_category_id
+    AND LOWER(LTRIM(RTRIM(b.name_english))) = LOWER(LTRIM(RTRIM(a.name_english)))
+    AND b.is_active = 1 AND b.deleted_at_utc IS NULL
+JOIN dbo.service_categories ca ON ca.id = a.service_category_id AND ca.salon_id = a.salon_id
+JOIN dbo.service_categories cb ON cb.id = b.service_category_id AND cb.salon_id = b.salon_id
+WHERE a.is_active = 1 AND a.deleted_at_utc IS NULL
+ORDER BY a.salon_id, a.name_english, a.id, b.id;
