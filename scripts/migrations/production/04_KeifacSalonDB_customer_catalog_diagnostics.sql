@@ -88,7 +88,6 @@ SELECT r.[key], d.id AS definition_id,
          WHEN d.id IS NULL THEN N'MISSING'
          WHEN d.is_active <> 1 OR d.deleted_at_utc IS NOT NULL THEN N'INACTIVE'
          WHEN d.default_value_json IS NULL THEN N'NO_DEFAULT_REQUIRES_OVERRIDE'
-         WHEN ISJSON(d.default_value_json) <> 1 THEN N'INVALID_DEFAULT_JSON'
          ELSE N'OK'
        END AS definition_status,
        d.default_value_json
@@ -115,8 +114,7 @@ BEGIN
                WHEN d.default_value_json IS NOT NULL THEN N'DEFAULT'
                ELSE N'NO_EFFECTIVE_VALUE'
            END AS value_source,
-           COALESCE(bv.value_json, sv.value_json, d.default_value_json) AS effective_json,
-           ISJSON(COALESCE(bv.value_json, sv.value_json, d.default_value_json)) AS json_valid
+           COALESCE(bv.value_json, sv.value_json, d.default_value_json) AS effective_json
     FROM @Required r
     LEFT JOIN dbo.setting_definitions d ON d.[key] = r.[key]
     LEFT JOIN dbo.salon_setting_values sv
