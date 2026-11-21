@@ -51,7 +51,7 @@ EXEC sys.sp_set_session_context
     @key = N'SalonMergeTargetServiceId', @value = 7, @read_only = 1;
 
 '@
-$encoding = New-Object System.Text.UTF8Encoding($false)
+$encoding = [System.Text.UTF8Encoding]::new($false)
 [System.IO.File]::WriteAllText($combined, $preamble + $source, $encoding)
 
 # Deliberately no user-supplied Apply parameter and no Apply=1 path.
