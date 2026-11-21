@@ -146,6 +146,9 @@ public static class AppointmentManagementEndpoints
                     item.NameEnglish,
                     item.NameArabic,
                     item.DurationMinutes,
+                    CategoryId = item.ServiceCategoryId,
+                    CategoryNameEnglish = item.Category.NameEnglish,
+                    CategoryNameArabic = item.Category.NameArabic,
                     BasePrice = item.Price,
                     OverridePrice = item.BranchPriceOverrides
                         .Where(overrideItem =>
@@ -168,7 +171,10 @@ public static class AppointmentManagementEndpoints
                     item.NameEnglish,
                     item.NameArabic,
                     item.DurationMinutes,
-                    item.OverridePrice ?? item.BasePrice))
+                    item.OverridePrice ?? item.BasePrice,
+                    item.CategoryId,
+                    item.CategoryNameEnglish,
+                    item.CategoryNameArabic))
                 .ToArray();
             var employees = await schedulingService.GetEmployeeOptionsAsync(
                 scope.SalonId,
