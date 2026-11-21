@@ -54,6 +54,7 @@ public sealed class ServiceBranchPricePersistenceTests
             };
             var branchA = Branch(salon, "A");
             var branchB = Branch(salon, "B");
+            var branchC = Branch(salon, "C");
             var category = new ServiceCategory
             {
                 Salon = salon, Code = "1", NameEnglish = "Hair", NameArabic = "Hair"
@@ -72,7 +73,7 @@ public sealed class ServiceBranchPricePersistenceTests
             {
                 Role = role, Permission = new Permission { Code = ServicePermissionCodes.Manage, Name = "Manage services" }
             });
-            db.AddRange(salon, branchA, branchB, category, user, role);
+            db.AddRange(salon, branchA, branchB, branchC, category, user, role);
             await db.SaveChangesAsync();
             db.UserRoleAssignments.Add(new UserRoleAssignment
             {
@@ -86,6 +87,17 @@ public sealed class ServiceBranchPricePersistenceTests
             var created = await serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
                 category.Id, "1", "Haircut", "Haircut", null, null, null, 30, 12m, 0,
                 [branchA.Id, branchB.Id], [new ServiceBranchPrice(branchB.Id, 15m)]));
+
+            // A service master already assigned to A/B must be reused in C.
+            // Branch-local name checks previously allowed both duplicates below.
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                    category.Id, "AUTO", "Haircut", "Different Arabic", null, null, null,
+                    30, 14m, 0, [branchC.Id], [])));
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                    category.Id, "AUTO", "Another Haircut", "Haircut", null, null, null,
+                    30, 14m, 0, [branchC.Id], [])));
 
             db.ChangeTracker.Clear();
             var saved = await db.Services.AsNoTracking()
@@ -277,6 +289,39 @@ public sealed class ServiceBranchPricePersistenceTests
                 null, null, false, "Other Branch Service", 1, 10);
             Assert.Equal(0, hiddenBranchSearch.TotalCount);
             Assert.Empty(hiddenBranchSearch.Items);
+
+            // Old live databases contain same-name services on disjoint branches.
+            // The release must permit editing those records while stopping new masters.
+            var legacyA = new SalonService
+            {
+                SalonId = salon.Id, ServiceCategoryId = category.Id, Code = "OLD-A",
+                NameEnglish = "Legacy Shave", NameArabic = "Legacy Shave",
+                DurationMinutes = 30, Price = 10m,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchA.Id }
+                ]
+            };
+            var legacyB = new SalonService
+            {
+                SalonId = salon.Id, ServiceCategoryId = category.Id, Code = "OLD-B",
+                NameEnglish = "Legacy Shave", NameArabic = "Legacy Shave",
+                DurationMinutes = 30, Price = 20m,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchB.Id }
+                ]
+            };
+            db.Services.AddRange(legacyA, legacyB);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            var editedLegacy = await serviceManager.UpdateServiceAsync(
+                new UpdateSalonServiceCommand(
+                    legacyA.Id, category.Id, legacyA.Code, "Legacy Shave", "Legacy Shave",
+                    null, null, null, 30, 11m, 0, [branchA.Id],
+                    legacyA.VersionNumber, []));
+            Assert.Equal(11m, editedLegacy.Price);
+            Assert.Equal(legacyA.Id, editedLegacy.Id);
         }
         finally
         {
