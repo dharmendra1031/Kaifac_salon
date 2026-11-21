@@ -32,7 +32,7 @@ if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
 
 # Fail closed if the migration source no longer contains its explicit dry-run rollback.
 $source = Get-Content -LiteralPath $mergeScript -Raw
-if ($source -notmatch 'DECLARE\s+@Apply\s+bit\s*=\s*\$\(Apply\)' -or
+if ($source -notmatch 'DECLARE\s+@Apply\s+int\s*=\s*\$\(Apply\)' -or
     $source -notmatch 'IF\s+@Apply\s*=\s*0' -or
     $source -notmatch '(?is)IF\s+@Apply\s*=\s*0\s+BEGIN\s+ROLLBACK\s*;') {
     throw 'Migration script no longer has the expected Apply=0 rollback guard. Aborting.'
