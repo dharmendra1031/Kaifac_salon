@@ -52,6 +52,34 @@ OUTER APPLY (
 ) donor
 WHERE t.group_size > 1 AND t.id = t.target_id;
 
+-- Record who can deliver each candidate service in each branch BEFORE the
+-- IDs are unified. A skill has no branch_id: membership is the intersection of
+-- employee branch assignment and that branch's existing service assignment.
+SELECT a.salon_id, a.target_id, a.branch_id, sk.id AS skill_id,
+       sk.employee_id, sk.proficiency_level, sk.custom_duration_minutes, sk.is_bookable
+INTO #BeforeSkillAccess
+FROM #Assignments a
+JOIN dbo.employee_skills sk ON sk.salon_id = a.salon_id AND sk.service_id = a.id
+    AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+JOIN dbo.employee_branch_assignments ea ON ea.salon_id = sk.salon_id
+    AND ea.employee_id = sk.employee_id AND ea.branch_id = a.branch_id
+    AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL;
+
+-- Project what the existing booking/POS queries will see AFTER all group
+-- members share the canonical master. This catches privilege/skill leakage
+-- into another branch, even when only the canonical service had a skill.
+SELECT a.salon_id, a.target_id, a.branch_id, sk.id AS skill_id,
+       sk.employee_id, sk.proficiency_level, sk.custom_duration_minutes, sk.is_bookable
+INTO #ProjectedSkillAccess
+FROM #Assignments a
+JOIN #Services member ON member.salon_id = a.salon_id
+    AND member.target_id = a.target_id
+JOIN dbo.employee_skills sk ON sk.salon_id = member.salon_id AND sk.service_id = member.id
+    AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+JOIN dbo.employee_branch_assignments ea ON ea.salon_id = sk.salon_id
+    AND ea.employee_id = sk.employee_id AND ea.branch_id = a.branch_id
+    AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL;
+
 CREATE TABLE #Blocked (target_id bigint NOT NULL, reason nvarchar(100) NOT NULL);
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Service details differ'
@@ -125,23 +153,80 @@ FROM #Services s WHERE s.group_size > 1 AND s.id <> s.target_id AND (
     OR EXISTS (SELECT 1 FROM dbo.customer_offer_services r WHERE r.service_id = s.id)
     OR EXISTS (SELECT 1 FROM dbo.commission_rules r WHERE r.service_id = s.id)
 );
+-- One employee/service pair is unique even when the other skill is inactive.
+-- Never choose a winner silently if a source skill conflicts with target/sibling
+-- rows: their duration, proficiency or booking flag may differ.
 INSERT #Blocked
-SELECT DISTINCT s.target_id, N'Employee skill branch or target skill needs review'
-FROM #Services s JOIN dbo.employee_skills sk ON sk.salon_id = s.salon_id AND sk.service_id = s.id
+SELECT DISTINCT s.target_id, N'Employee has duplicate target or sibling skills'
+FROM #Services s JOIN dbo.employee_skills sk
+    ON sk.salon_id = s.salon_id AND sk.service_id = s.id
 WHERE s.group_size > 1 AND s.id <> s.target_id
   AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
-  AND ((SELECT COUNT(*) FROM dbo.employee_branch_assignments ea
-          WHERE ea.salon_id = sk.salon_id AND ea.employee_id = sk.employee_id
-            AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL) <> 1
-      OR NOT EXISTS (SELECT 1 FROM dbo.employee_branch_assignments ea
-          JOIN #Assignments a ON a.id = s.id AND a.branch_id = ea.branch_id
-          WHERE ea.salon_id = sk.salon_id AND ea.employee_id = sk.employee_id
-            AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL)
-      OR EXISTS (SELECT 1 FROM dbo.employee_skills other
-          JOIN #Services member ON member.id = other.service_id AND member.target_id = s.target_id
-          WHERE other.salon_id = sk.salon_id AND other.employee_id = sk.employee_id
-            AND other.id <> sk.id AND other.deleted_at_utc IS NULL
-            AND (other.is_active = 1 OR other.service_id = s.target_id)));
+  AND EXISTS (
+      SELECT 1 FROM dbo.employee_skills other
+      JOIN #Services member ON member.id = other.service_id
+          AND member.salon_id = other.salon_id AND member.target_id = s.target_id
+      WHERE other.salon_id = sk.salon_id AND other.employee_id = sk.employee_id
+        AND other.id <> sk.id AND other.deleted_at_utc IS NULL
+        AND (other.is_active = 1 OR other.service_id = s.target_id)
+  );
+
+-- Do not silently remap a skill which currently has no valid active employee
+-- assignment to its source branch. Such orphans need manual employee review.
+INSERT #Blocked
+SELECT DISTINCT s.target_id, N'Employee skill lacks source-branch assignment'
+FROM #Services s JOIN dbo.employee_skills sk
+    ON sk.salon_id = s.salon_id AND sk.service_id = s.id
+WHERE s.group_size > 1 AND s.id <> s.target_id
+  AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+  AND NOT EXISTS (
+      SELECT 1 FROM #Assignments a
+      JOIN dbo.employee_branch_assignments ea ON ea.salon_id = sk.salon_id
+          AND ea.employee_id = sk.employee_id AND ea.branch_id = a.branch_id
+          AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL
+      WHERE a.salon_id = s.salon_id AND a.id = s.id
+  );
+
+-- The actual read paths for POS and appointments intersect employee skills
+-- with both employee-branch and service-branch availability. A merge cannot
+-- change this effective branch/employee/skill/metadata matrix.
+INSERT #Blocked
+SELECT g.target_id, N'Employee branch skill eligibility would change'
+FROM (SELECT DISTINCT salon_id, target_id FROM #Assignments) g
+WHERE EXISTS (
+    SELECT branch_id, skill_id, employee_id, proficiency_level,
+           custom_duration_minutes, is_bookable
+    FROM #BeforeSkillAccess b WHERE b.salon_id = g.salon_id AND b.target_id = g.target_id
+    EXCEPT
+    SELECT branch_id, skill_id, employee_id, proficiency_level,
+           custom_duration_minutes, is_bookable
+    FROM #ProjectedSkillAccess p WHERE p.salon_id = g.salon_id AND p.target_id = g.target_id
+) OR EXISTS (
+    SELECT branch_id, skill_id, employee_id, proficiency_level,
+           custom_duration_minutes, is_bookable
+    FROM #ProjectedSkillAccess p WHERE p.salon_id = g.salon_id AND p.target_id = g.target_id
+    EXCEPT
+    SELECT branch_id, skill_id, employee_id, proficiency_level,
+           custom_duration_minutes, is_bookable
+    FROM #BeforeSkillAccess b WHERE b.salon_id = g.salon_id AND b.target_id = g.target_id
+) OR (SELECT COUNT(*) FROM #BeforeSkillAccess b
+      WHERE b.salon_id = g.salon_id AND b.target_id = g.target_id)
+  <> (SELECT COUNT(*) FROM #ProjectedSkillAccess p
+      WHERE p.salon_id = g.salon_id AND p.target_id = g.target_id);
+
+-- Show the original row IDs and metadata. These must remain unchanged when
+-- a skill is rekeyed; users can review the exact employee/service mapping.
+SELECT s.salon_id, s.name_english, s.target_id, s.id AS source_service_id,
+       a.branch_id, sk.id AS skill_id, sk.employee_id, sk.proficiency_level,
+       sk.custom_duration_minutes, sk.is_bookable,
+       (SELECT COUNT(*) FROM dbo.employee_branch_assignments ea
+        WHERE ea.salon_id = sk.salon_id AND ea.employee_id = sk.employee_id
+          AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL) AS active_employee_branches
+FROM #Services s JOIN dbo.employee_skills sk ON sk.salon_id = s.salon_id
+    AND sk.service_id = s.id AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+LEFT JOIN #Assignments a ON a.salon_id = s.salon_id AND a.id = s.id
+WHERE s.group_size > 1
+ORDER BY s.salon_id, s.target_id, sk.employee_id, s.id, a.branch_id;
 
 SELECT DISTINCT target_id, reason FROM #Blocked ORDER BY target_id, reason;
 SELECT i.salon_id, s.name_english, i.target_id, i.chosen_from_service_id,
@@ -249,10 +334,18 @@ INSERT dbo.branch_service_price_overrides
 SELECT salon_id, branch_id, target_id, CONVERT(date, DATEADD(hour, 3, @Now)), price, 1, @Now, 1
 FROM #Move WHERE price <> target_price;
 
+DECLARE @ExpectedSkillMoves int = (
+    SELECT COUNT(*) FROM dbo.employee_skills sk
+    JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
+        ON m.salon_id = sk.salon_id AND m.id = sk.service_id
+    WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+);
 UPDATE sk SET service_id = m.target_id, updated_at_utc = @Now, version_number = sk.version_number + 1
 FROM dbo.employee_skills sk
 JOIN (SELECT DISTINCT salon_id, id, target_id FROM #Move) m ON m.salon_id = sk.salon_id AND m.id = sk.service_id
 WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL;
+IF @@ROWCOUNT <> @ExpectedSkillMoves
+    THROW 51009, 'Employee skill rows changed during service consolidation.', 1;
 
 UPDATE s SET is_active = 0, updated_at_utc = @Now, version_number = s.version_number + 1
 FROM dbo.services s WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.id = s.id);
@@ -281,5 +374,51 @@ IF EXISTS (
 )
     THROW 51004, 'Consolidation changed a branch price or lost a branch assignment.', 1;
 
+-- Recheck the real booking/POS eligibility after reassignment, before COMMIT.
+-- Exact skill row IDs and their attributes must match the baseline per branch.
+SELECT a.salon_id, a.branch_id, m.target_id, sk.id AS skill_id,
+       sk.employee_id, sk.proficiency_level, sk.custom_duration_minutes, sk.is_bookable
+INTO #ActualSkillAccess
+FROM dbo.branch_service_availability a
+JOIN (SELECT DISTINCT salon_id, target_id FROM #Move) m
+    ON m.salon_id = a.salon_id AND m.target_id = a.service_id
+JOIN dbo.employee_skills sk ON sk.salon_id = a.salon_id AND sk.service_id = a.service_id
+    AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+JOIN dbo.employee_branch_assignments ea ON ea.salon_id = sk.salon_id
+    AND ea.employee_id = sk.employee_id AND ea.branch_id = a.branch_id
+    AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL
+WHERE a.is_active = 1 AND a.deleted_at_utc IS NULL;
+
+IF (SELECT COUNT(*) FROM #ActualSkillAccess) <>
+   (SELECT COUNT(*) FROM #BeforeSkillAccess b
+    WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.salon_id = b.salon_id AND m.target_id = b.target_id))
+ OR EXISTS (
+     SELECT branch_id, skill_id, employee_id, proficiency_level,
+            custom_duration_minutes, is_bookable
+     FROM #BeforeSkillAccess b
+     WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.salon_id = b.salon_id AND m.target_id = b.target_id)
+     EXCEPT
+     SELECT branch_id, skill_id, employee_id, proficiency_level,
+            custom_duration_minutes, is_bookable
+     FROM #ActualSkillAccess
+ ) OR EXISTS (
+     SELECT branch_id, skill_id, employee_id, proficiency_level,
+            custom_duration_minutes, is_bookable
+     FROM #ActualSkillAccess
+     EXCEPT
+     SELECT branch_id, skill_id, employee_id, proficiency_level,
+            custom_duration_minutes, is_bookable
+     FROM #BeforeSkillAccess b
+     WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.salon_id = b.salon_id AND m.target_id = b.target_id)
+ ) OR EXISTS (
+     SELECT 1 FROM dbo.employee_skills sk
+     JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
+         ON m.salon_id = sk.salon_id AND m.id = sk.service_id
+     WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+ )
+    THROW 51010, 'Employee skill mapping or branch eligibility changed; rolling back.', 1;
+
 COMMIT;
-SELECT COUNT(DISTINCT target_id) AS consolidated_groups, COUNT(*) AS moved_assignments FROM #Move;
+SELECT COUNT(DISTINCT target_id) AS consolidated_groups,
+       COUNT(*) AS moved_assignments, @ExpectedSkillMoves AS remapped_employee_skills
+FROM #Move;
