@@ -153,22 +153,21 @@ FROM #Services s WHERE s.group_size > 1 AND s.id <> s.target_id AND (
     OR EXISTS (SELECT 1 FROM dbo.customer_offer_services r WHERE r.service_id = s.id)
     OR EXISTS (SELECT 1 FROM dbo.commission_rules r WHERE r.service_id = s.id)
 );
--- One employee/service pair is unique even when the other skill is inactive.
--- Never choose a winner silently if a source skill conflicts with target/sibling
--- rows: their duration, proficiency or booking flag may differ.
+-- One employee/service pair is unique even when either skill is inactive.
+-- Remap active AND inactive non-deleted skills, preserving all skill row IDs
+-- and metadata. Never choose a winner if two old skills would become one.
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Employee has duplicate target or sibling skills'
 FROM #Services s JOIN dbo.employee_skills sk
     ON sk.salon_id = s.salon_id AND sk.service_id = s.id
 WHERE s.group_size > 1 AND s.id <> s.target_id
-  AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+  AND sk.deleted_at_utc IS NULL
   AND EXISTS (
       SELECT 1 FROM dbo.employee_skills other
       JOIN #Services member ON member.id = other.service_id
           AND member.salon_id = other.salon_id AND member.target_id = s.target_id
       WHERE other.salon_id = sk.salon_id AND other.employee_id = sk.employee_id
         AND other.id <> sk.id AND other.deleted_at_utc IS NULL
-        AND (other.is_active = 1 OR other.service_id = s.target_id)
   );
 
 -- Do not silently remap a skill which currently has no valid active employee
@@ -217,13 +216,13 @@ WHERE EXISTS (
 -- Show the original row IDs and metadata. These must remain unchanged when
 -- a skill is rekeyed; users can review the exact employee/service mapping.
 SELECT s.salon_id, s.name_english, s.target_id, s.id AS source_service_id,
-       a.branch_id, sk.id AS skill_id, sk.employee_id, sk.proficiency_level,
-       sk.custom_duration_minutes, sk.is_bookable,
+       a.branch_id, sk.id AS skill_id, sk.employee_id, sk.is_active,
+       sk.proficiency_level, sk.custom_duration_minutes, sk.is_bookable,
        (SELECT COUNT(*) FROM dbo.employee_branch_assignments ea
         WHERE ea.salon_id = sk.salon_id AND ea.employee_id = sk.employee_id
           AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL) AS active_employee_branches
 FROM #Services s JOIN dbo.employee_skills sk ON sk.salon_id = s.salon_id
-    AND sk.service_id = s.id AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+    AND sk.service_id = s.id AND sk.deleted_at_utc IS NULL
 LEFT JOIN #Assignments a ON a.salon_id = s.salon_id AND a.id = s.id
 WHERE s.group_size > 1
 ORDER BY s.salon_id, s.target_id, sk.employee_id, s.id, a.branch_id;
@@ -338,12 +337,12 @@ DECLARE @ExpectedSkillMoves int = (
     SELECT COUNT(*) FROM dbo.employee_skills sk
     JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
         ON m.salon_id = sk.salon_id AND m.id = sk.service_id
-    WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+    WHERE sk.deleted_at_utc IS NULL
 );
 UPDATE sk SET service_id = m.target_id, updated_at_utc = @Now, version_number = sk.version_number + 1
 FROM dbo.employee_skills sk
 JOIN (SELECT DISTINCT salon_id, id, target_id FROM #Move) m ON m.salon_id = sk.salon_id AND m.id = sk.service_id
-WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL;
+WHERE sk.deleted_at_utc IS NULL;
 IF @@ROWCOUNT <> @ExpectedSkillMoves
     THROW 51009, 'Employee skill rows changed during service consolidation.', 1;
 
@@ -414,7 +413,7 @@ IF (SELECT COUNT(*) FROM #ActualSkillAccess) <>
      SELECT 1 FROM dbo.employee_skills sk
      JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
          ON m.salon_id = sk.salon_id AND m.id = sk.service_id
-     WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+     WHERE sk.deleted_at_utc IS NULL
  )
     THROW 51010, 'Employee skill mapping or branch eligibility changed; rolling back.', 1;
 
