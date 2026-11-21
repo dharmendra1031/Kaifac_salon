@@ -88,6 +88,51 @@ public sealed class ServiceBranchPricePersistenceTests
                 category.Id, "1", "Haircut", "Haircut", null, null, null, 30, 12m, 0,
                 [branchA.Id, branchB.Id], [new ServiceBranchPrice(branchB.Id, 15m)]));
 
+            // A selected branch must not lose a service while it has a future booking.
+            // Otherwise appointment checkout would reject the now-unassigned service.
+            var bookingStart = DateTime.UtcNow.AddDays(2);
+            var appointment = new SalonAppointment
+            {
+                SalonId = salon.Id,
+                BranchId = branchB.Id,
+                AppointmentNumber = "BOOKING-TEST-1",
+                Source = AppointmentSources.Admin,
+                Status = AppointmentStatuses.Booked,
+                LocalAppointmentDate = DateOnly.FromDateTime(bookingStart.AddHours(3)),
+                StartAtUtc = bookingStart,
+                EndAtUtc = bookingStart.AddMinutes(30),
+                TimeZoneIdSnapshot = "Asia/Kuwait",
+                LocalStartTimeSnapshot = TimeOnly.FromDateTime(bookingStart.AddHours(3)),
+                LocalEndTimeSnapshot = TimeOnly.FromDateTime(bookingStart.AddHours(3).AddMinutes(30)),
+                Services =
+                [
+                    new AppointmentService
+                    {
+                        SalonId = salon.Id,
+                        ServiceId = created.Id,
+                        ServiceCodeSnapshot = created.Code,
+                        ServiceNameEnglishSnapshot = "Haircut",
+                        ServiceNameArabicSnapshot = "Haircut",
+                        DurationMinutesSnapshot = 30,
+                        UnitPriceSnapshot = 15m,
+                        LineStartAtUtc = bookingStart,
+                        LineEndAtUtc = bookingStart.AddMinutes(30),
+                        Status = AppointmentServiceStatuses.Pending
+                    }
+                ]
+            };
+            db.Set<SalonAppointment>().Add(appointment);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                    created.Id, category.Id, created.Code, "Haircut", "Haircut",
+                    null, null, null, 30, 12m, 0, [branchA.Id],
+                    created.VersionNumber, [])));
+            Assert.True((await db.Set<BranchServiceAvailability>().AsNoTracking()
+                .SingleAsync(a => a.ServiceId == created.Id && a.BranchId == branchB.Id)).IsActive);
+
             // A service master already assigned to A/B must be reused in C.
             // Branch-local name checks previously allowed both duplicates below.
             await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
