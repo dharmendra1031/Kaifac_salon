@@ -1,6 +1,16 @@
 :ON ERROR EXIT
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+-- SQL Server requires this complete set of session options to update
+-- tables participating in filtered/computed indexes and indexed views.
+-- Keep them in the script so sqlcmd/SSMS client defaults cannot break Apply=1.
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
 -- Standalone, guarded rehearsal. NEVER run against Shams production/originals.
