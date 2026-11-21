@@ -216,7 +216,7 @@ export const english = {
       clear: 'Clear', clearLineOptions: 'Clear line options', close: 'Close', collectPayment: 'Collect payment', confirmPayment: 'Confirm payment',
       currentBill: 'Current bill', customer: 'Customer', customerDetails: 'Customer details', customerRequiredForBenefits: 'Select a customer before adding a membership or package.',
       customerSearch: 'Search customer', customerSearchFailed: 'Unable to search customers.', customerSearchHint: 'Enter at least 2 characters.',
-      customerSearchPlaceholder: 'Name, mobile or customer code', discount: 'Discount', employee: 'Employee', employeeLoadFailed: 'Employees are unavailable for this account.',
+      customerSearchPlaceholder: 'Name, mobile or customer code', discount: 'Discount', employee: 'Employee', employeeLoadFailed: 'Employees are unavailable for this account.', invalidEmployeeSelection: 'Selected employee is unavailable for this service in this branch. Choose an eligible employee or unassign.',
       guestDetails: 'Walk-in details', invoiceDiscount: 'Invoice discount', invalidDiscount: 'Enter a valid discount.', invalidPrice: 'Enter a valid non-negative price.',
       items: 'items', lineDiscount: 'Line discount', lineOptions: 'More', maxPayments: 'Maximum 10 payment rows are allowed.', membership: 'Memberships', moreOptions: 'Bill options',
       billOptionsIntro: 'Add an invoice-level discount or an internal sale note. Nothing changes until you apply.', applyChanges: 'Apply changes', currentBillTotal: 'Current bill total',
