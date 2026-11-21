@@ -799,7 +799,34 @@ public sealed class ServiceManagementService(
             service.Id,
             new { PreviousIsActive = previousStatus, service.IsActive });
 
-        await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        if (command.IsActive)
+        {
+            // A retired duplicate must not be reactivated after catalog consolidation.
+            // Protect the active-name check from concurrent new service creation.
+            var strategy = _dbContext.Database.CreateExecutionStrategy();
+            try
+            {
+                await strategy.ExecuteAsync(async () =>
+                {
+                    await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                        IsolationLevel.Serializable, cancellationToken);
+                    await EnsureSalonServiceNameAvailableAsync(
+                        scope.SalonId, service.Id, service.NameEnglish, service.NameArabic,
+                        cancellationToken);
+                    await SaveWithConcurrencyHandlingAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                });
+            }
+            catch
+            {
+                _dbContext.ChangeTracker.Clear();
+                throw;
+            }
+        }
+        else
+        {
+            await SaveWithConcurrencyHandlingAsync(cancellationToken);
+        }
         var statusDates = await GetBranchDatesAsync(scope.SalonId,
             service.BranchAvailability.Select(item => item.BranchId), cancellationToken);
         return MapService(service, null, statusDates);
