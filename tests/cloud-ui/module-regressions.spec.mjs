@@ -1,15 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { adminBase, posBase, mockApi, signedIn, catchPageErrors, screenshot, checkResponsive } from './fixtures.mjs';
 
-test('PACKAGES permission disabled hides package tab but preserves branch service pricing', async ({ page }, info) => {
+test('PACKAGES permission disabled hides packages while service catalog remains read-only', async ({ page }, info) => {
   const missing = await mockApi(page, { grants: ['services.view'] });
   const errors = catchPageErrors(page);
   await signedIn(page, adminBase, ['services.view']);
-  await page.goto(adminBase + '/service-packages');
-  await expect(page.getByRole('button', { name: 'Branch Service Prices' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Service Packages' })).toHaveCount(0);
+  await page.goto(adminBase + '/services');
+  await expect(page.getByText('View available salon services.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add service' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Edit price' })).toHaveCount(0);
   await expect(page.locator('a.sidebar-link').filter({ hasText: /^Packages$/ })).toHaveCount(0);
-  await screenshot(page, info, 'admin-packages-disabled-pricing-visible');
+  await screenshot(page, info, 'admin-packages-disabled-services-readonly');
   await checkResponsive(page);
   expect(errors).toEqual([]);
   expect(missing).toEqual([]);
