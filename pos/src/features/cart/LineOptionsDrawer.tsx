@@ -14,6 +14,7 @@ export interface LineOptionsDrawerProps {
   discountReasons: string[];
   eligibleEmployees: PosEmployeeSummary[];
   employeeId: number | null;
+  invalidEmployeeSelection: boolean;
   isLoadingEmployees: boolean;
   line: CartLineModel;
   lineDiscount: LineDiscountDraft;
@@ -35,6 +36,7 @@ export function LineOptionsDrawer({
   discountReasons,
   eligibleEmployees,
   employeeId,
+  invalidEmployeeSelection,
   isLoadingEmployees,
   line,
   lineDiscount,
@@ -86,6 +88,11 @@ export function LineOptionsDrawer({
                 value={employeeId ?? ''}
               >
                 <option value="">{copy.unassigned}</option>
+                {invalidEmployeeSelection && employeeId !== null && (
+                  <option value={employeeId} disabled>
+                    {copy.invalidEmployeeSelection} (#{employeeId})
+                  </option>
+                )}
                 {eligibleEmployees.map((employee) => (
                   <option key={employee.id} value={employee.id}>
                     {employee.code} ·{' '}
@@ -95,6 +102,9 @@ export function LineOptionsDrawer({
                   </option>
                 ))}
               </select>
+              {invalidEmployeeSelection && (
+                <small role="alert">{copy.invalidEmployeeSelection}</small>
+              )}
             </label>
           )}
           {!canAdjust ? (
