@@ -44,8 +44,7 @@ WHERE s.id <> t.id AND EXISTS (
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Source has a different service image'
 FROM #Services s JOIN #Services t ON t.id = s.target_id
-WHERE s.id <> t.id AND s.image_url IS NOT NULL
-    AND (t.image_url IS NULL OR s.image_url <> t.image_url);
+WHERE s.id <> t.id AND EXISTS (SELECT s.image_url EXCEPT SELECT t.image_url);
 INSERT #Blocked
 SELECT s.target_id, N'Service has no active assignment'
 FROM #Services s WHERE s.group_size > 1 AND NOT EXISTS (SELECT 1 FROM #Assignments a WHERE a.id = s.id);
@@ -98,7 +97,7 @@ WHERE a.id <> a.target_id AND (
 );
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Appointment, package, offer or commission references'
-FROM #Services s WHERE s.group_size > 1 AND (
+FROM #Services s WHERE s.group_size > 1 AND s.id <> s.target_id AND (
     EXISTS (SELECT 1 FROM dbo.appointment_services r WHERE r.service_id = s.id)
     OR EXISTS (SELECT 1 FROM dbo.service_package_items r WHERE r.service_id = s.id)
     OR EXISTS (SELECT 1 FROM dbo.customer_package_balances r WHERE r.service_id = s.id)
@@ -109,7 +108,8 @@ FROM #Services s WHERE s.group_size > 1 AND (
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Employee skill branch or target skill needs review'
 FROM #Services s JOIN dbo.employee_skills sk ON sk.salon_id = s.salon_id AND sk.service_id = s.id
-WHERE s.group_size > 1 AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
+WHERE s.group_size > 1 AND s.id <> s.target_id
+  AND sk.is_active = 1 AND sk.deleted_at_utc IS NULL
   AND ((SELECT COUNT(*) FROM dbo.employee_branch_assignments ea
           WHERE ea.salon_id = sk.salon_id AND ea.employee_id = sk.employee_id
             AND ea.is_active = 1 AND ea.deleted_at_utc IS NULL) <> 1
@@ -132,6 +132,11 @@ BEGIN
     ROLLBACK;
     RETURN;
 END;
+
+-- Do not silently cut over only some services while leaving duplicates.
+-- The preview above lists blockers; fix or explicitly review each group first.
+IF EXISTS (SELECT 1 FROM #Blocked)
+    THROW 51008, 'Consolidation blocked: some duplicate service groups need review. No partial migration was committed.', 1;
 
 DECLARE @Now datetime2 = SYSUTCDATETIME();
 -- Base differences are carried forward as open-ended overrides. These backups use Kuwait business dates.
