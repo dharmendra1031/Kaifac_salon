@@ -84,7 +84,7 @@ OUTER APPLY (
 ) p
 WHERE s.is_active = 1 AND s.deleted_at_utc IS NULL;
 
-SELECT c.salon_id, c.branch_id, c.shared_id, k.employee_id, k.proficiency_level,
+SELECT c.salon_id, c.branch_id, c.shared_id, k.id AS skill_id, k.employee_id, k.proficiency_level,
        k.custom_duration_minutes, k.is_bookable
 INTO #BeforeSkills
 FROM #BeforeCatalog c
@@ -93,7 +93,7 @@ JOIN [$(BeforeDatabase)].dbo.employee_branch_assignments a
     ON a.salon_id = c.salon_id AND a.branch_id = c.branch_id AND a.employee_id = k.employee_id
 WHERE k.is_active = 1 AND k.deleted_at_utc IS NULL AND a.is_active = 1 AND a.deleted_at_utc IS NULL;
 
-SELECT c.salon_id, c.branch_id, c.shared_id, k.employee_id, k.proficiency_level,
+SELECT c.salon_id, c.branch_id, c.shared_id, k.id AS skill_id, k.employee_id, k.proficiency_level,
        k.custom_duration_minutes, k.is_bookable
 INTO #AfterSkills
 FROM #AfterCatalog c
