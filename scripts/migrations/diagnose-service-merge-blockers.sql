@@ -10,8 +10,8 @@ SELECT s.salon_id, s.id, s.name_english, s.name_arabic,
        s.service_category_id, s.duration_minutes, s.display_order,
        s.description_english, s.description_arabic,
        s.image_url, s.price,
-       MIN(s.id) OVER (PARTITION BY s.salon_id, s.name_english) AS target_id,
-       COUNT(*) OVER (PARTITION BY s.salon_id, s.name_english) AS group_size
+       MIN(s.id) OVER (PARTITION BY s.salon_id, s.service_category_id, s.name_english) AS target_id,
+       COUNT(*) OVER (PARTITION BY s.salon_id, s.service_category_id, s.name_english) AS group_size
 INTO #Active
 FROM dbo.services s
 WHERE s.is_active = 1 AND s.deleted_at_utc IS NULL;
@@ -44,6 +44,7 @@ JOIN dbo.branch_service_availability other_a ON other_a.salon_id = a.salon_id
 JOIN dbo.services conflict ON conflict.salon_id = other_a.salon_id
     AND conflict.id = other_a.service_id AND conflict.deleted_at_utc IS NULL
 WHERE a.is_active = 1 AND a.deleted_at_utc IS NULL
+  AND conflict.service_category_id = target.service_category_id
   AND (conflict.name_english = target.name_english OR conflict.name_arabic = target.name_arabic)
   AND NOT EXISTS (SELECT 1 FROM #Active x WHERE x.salon_id = conflict.salon_id
                   AND x.id = conflict.id AND x.target_id = s.target_id)
