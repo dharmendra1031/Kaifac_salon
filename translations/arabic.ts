@@ -27,6 +27,8 @@ const admin = new Map<string, string>([
   ['Edit price', 'تعديل السعر'],
   ['Save price', 'حفظ السعر'],
   ['Discard unsaved changes?', 'هل تريد تجاهل التغييرات غير المحفوظة؟'],
+  ['Category and duration are shared master settings across all branches. Set different prices in branch settings.', 'الفئة والمدة إعدادان مشتركان للخدمة في جميع الفروع. حدّد أسعارًا مختلفة في إعدادات الفروع.'],
+  ['Changing the category or duration affects all assigned branches and booking availability. Continue?', 'سيؤثر تغيير الفئة أو المدة في جميع الفروع المرتبطة وتوفر الحجوزات. هل تريد المتابعة؟'],
   ['Manage categories', 'إدارة الفئات'],
   ['Show more services', 'عرض المزيد من الخدمات'],
   ['View services', 'عرض الخدمات'],
