@@ -560,6 +560,7 @@ public sealed class ServiceManagementService(
             .Select(item => item.BranchId)
             .OrderBy(id => id)
             .ToArray();
+        var removedBranchIds = currentBranchIds.Except(branchIds).ToArray();
         await ValidateBranchPricesAsync(scope.SalonId, command.BranchPrices, cancellationToken);
         // Historical report filters use these codes to match legacy service IDs.
         var preservesLegacyCode = System.Text.RegularExpressions.Regex.IsMatch(
@@ -666,6 +667,8 @@ public sealed class ServiceManagementService(
             {
                 await using var transaction = await _dbContext.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable, cancellationToken);
+                await EnsureNoScheduledAppointmentsOnRemovedBranchesAsync(
+                    scope.SalonId, service.Id, removedBranchIds, cancellationToken);
                 await EnsureServiceNamesAvailableAsync(
                     scope.SalonId, category.Id, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
                 if (namesChanged)
@@ -1033,6 +1036,38 @@ public sealed class ServiceManagementService(
     {
         if (branchIds.Any(id => !access.ManageableBranchIds.Contains(id)))
             throw new ServiceManagementNotFoundException("Branch was not found or cannot be managed.");
+    }
+
+    private async Task EnsureNoScheduledAppointmentsOnRemovedBranchesAsync(
+        long salonId,
+        long serviceId,
+        IReadOnlyCollection<long> removedBranchIds,
+        CancellationToken cancellationToken)
+    {
+        if (removedBranchIds.Count == 0) return;
+
+        var now = DateTime.UtcNow;
+        var hasBookings = await _dbContext.AppointmentServices.AsNoTracking()
+            .AnyAsync(line =>
+                line.SalonId == salonId &&
+                line.ServiceId == serviceId &&
+                line.DeletedAtUtc == null &&
+                line.Status != AppointmentServiceStatuses.Cancelled &&
+                line.Status != AppointmentServiceStatuses.Completed &&
+                line.Appointment.SalonId == salonId &&
+                removedBranchIds.Contains(line.Appointment.BranchId) &&
+                line.Appointment.DeletedAtUtc == null &&
+                line.Appointment.EndAtUtc >= now &&
+                (line.Appointment.Status == AppointmentStatuses.Booked ||
+                 line.Appointment.Status == AppointmentStatuses.Confirmed ||
+                 line.Appointment.Status == AppointmentStatuses.CheckedIn ||
+                 line.Appointment.Status == AppointmentStatuses.InService),
+                cancellationToken);
+
+        if (hasBookings)
+            throw new ServiceManagementConflictException(
+                "This service has an upcoming or in-progress appointment in a removed branch. " +
+                "Complete, cancel or reschedule those appointments before removing the branch.");
     }
 
     private void SynchronizeServiceBranches(
