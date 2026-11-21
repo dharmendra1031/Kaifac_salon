@@ -323,6 +323,40 @@ public sealed class ServiceBranchPricePersistenceTests
             Assert.Equal(0, hiddenBranchSearch.TotalCount);
             Assert.Empty(hiddenBranchSearch.Items);
 
+            // Same display name in a different CATEGORY is a distinct master,
+            // even when both services are assigned to the same branch.
+            var kidsCategory = new ServiceCategory
+            {
+                SalonId = salon.Id, Code = "2", NameEnglish = "Kids", NameArabic = "Kids"
+            };
+            db.ServiceCategories.Add(kidsCategory);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var kidsHaircut = await serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                kidsCategory.Id, "AUTO", "Haircut", "Haircut", null, null, null,
+                20, 9m, 0, [branchA.Id], []));
+            Assert.NotEqual(created.Id, kidsHaircut.Id);
+            Assert.Equal(kidsCategory.Id, kidsHaircut.CategoryId);
+            Assert.Equal(20, kidsHaircut.DurationMinutes);
+
+            // Within Kids, reuse this master across other branches rather than
+            // creating another Haircut service identity.
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                    kidsCategory.Id, "AUTO", "Haircut", "Haircut", null, null, null,
+                    20, 9m, 0, [branchC.Id], [])));
+
+            // Switching its category to Hair must not collide with the Hair
+            // category's existing shared Haircut master.
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                    kidsHaircut.Id, category.Id, kidsHaircut.Code, "Haircut", "Haircut",
+                    null, null, null, 20, 9m, 0, [branchA.Id],
+                    kidsHaircut.VersionNumber, [])));
+            Assert.Equal(kidsCategory.Id, (await db.Services.AsNoTracking()
+                .SingleAsync(item => item.Id == kidsHaircut.Id)).ServiceCategoryId);
+
             // Old live databases contain same-name services on disjoint branches.
             // The release must permit editing those records while stopping new masters.
             var legacyA = new SalonService
