@@ -1,6 +1,7 @@
 using Salon.Application.Features.Appointments;
 using Salon.Application.Features.CustomerApp;
 using Salon.Infrastructure.Features.Appointments;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,10 +44,17 @@ public sealed class CustomerCatalogService(
             .FirstOrDefaultAsync(cancellationToken)
             ?? throw new CustomerCatalogNotFoundException("No active branch was found.");
 
-        var runtime = await _runtimeResolver.ResolveBranchAsync(
-            selectedBranch.SalonId,
-            selectedBranch.Id,
-            cancellationToken);
+        // A public service catalog is available even when appointments are OFF.
+        // Only booking eligibility depends on appointment/online-booking settings.
+        var branchPolicy = await BranchFeaturePolicyReader.ReadAsync(
+            _dbContext, selectedBranch.SalonId, selectedBranch.Id, cancellationToken);
+        var runtime = branchPolicy.AppointmentsEnabled
+            ? await _runtimeResolver.ResolveBranchAsync(
+                selectedBranch.SalonId, selectedBranch.Id, cancellationToken)
+            : null;
+        var todayLocalDate = runtime?.TodayLocalDate
+            ?? AppointmentRuntimeResolver.GetBranchLocalDate(selectedBranch.TimeZoneId);
+        var bookingEnabled = runtime?.CustomerBookingPolicy.OnlineBookingEnabled == true;
 
         var branches = await _dbContext.Branches
             .AsNoTracking()
@@ -108,7 +116,10 @@ public sealed class CustomerCatalogService(
                 .ToDictionaryAsync(item => item.ServiceId, cancellationToken);
         }
 
-        var bookableServiceIds = (await _dbContext.EmployeeSkills
+        HashSet<long> bookableServiceIds = [];
+        if (bookingEnabled && serviceIds.Length > 0)
+        {
+            bookableServiceIds = (await _dbContext.EmployeeSkills
             .AsNoTracking()
             .Where(skill =>
                 serviceIds.Contains(skill.ServiceId) &&
@@ -125,6 +136,7 @@ public sealed class CustomerCatalogService(
             .Select(skill => skill.ServiceId)
             .Distinct()
             .ToListAsync(cancellationToken)).ToHashSet();
+        }
 
         var categories = services
             .GroupBy(item => new
@@ -156,9 +168,9 @@ public sealed class CustomerCatalogService(
                                 overrideItem.BranchId == selectedBranch.Id &&
                                 overrideItem.IsActive &&
                                 overrideItem.DeletedAtUtc == null &&
-                                overrideItem.EffectiveFrom <= runtime.TodayLocalDate &&
+                                overrideItem.EffectiveFrom <= todayLocalDate &&
                                 (!overrideItem.EffectiveTo.HasValue ||
-                                 overrideItem.EffectiveTo.Value >= runtime.TodayLocalDate))
+                                 overrideItem.EffectiveTo.Value >= todayLocalDate))
                             .OrderByDescending(overrideItem => overrideItem.EffectiveFrom)
                             .ThenByDescending(overrideItem => overrideItem.CreatedAtUtc)
                             .Select(overrideItem => (decimal?)overrideItem.Price)
