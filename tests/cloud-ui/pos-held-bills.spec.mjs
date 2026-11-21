@@ -1,7 +1,17 @@
 import { test, expect } from '@playwright/test';
 import { posBase, mockApi, signedIn, catalog } from './fixtures.mjs';
 
-test('five customers can be held, resumed after reload, and billed once', async ({ page }) => {
+async function openHoldPanel(page, projectName) {
+  if (projectName === 'mobile') {
+    // On narrow screens the cart toolbar is hidden; use the mobile Tools rail.
+    await page.locator('.figma-pos-rail nav button').nth(3).click();
+  } else {
+    await page.locator('.enterprise-cart-toolbar__hold').click();
+  }
+}
+
+
+test('five customers can be held, resumed after reload, and billed once', async ({ page }, info) => {
   test.setTimeout(45_000);
   await mockApi(page, { grants: ['pos.view', 'pos.create_sale'] });
   await signedIn(page, posBase, ['pos.view', 'pos.create_sale']);
@@ -93,7 +103,7 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await expect(page.locator('.enterprise-pos-workspace')).toBeVisible();
   for (let customer = 1; customer <= 5; customer++) {
     await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
-    await page.locator('.enterprise-cart-toolbar__hold').click();
+    await openHoldPanel(page, info.project.name);
     const panel = page.locator('.held-bills-panel');
     await expect(panel).toBeVisible();
     await panel.getByPlaceholder('Example: Chair 2 or customer name').fill(`Customer ${customer}`);
@@ -112,7 +122,7 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' }).click();
   await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
   await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
-  await page.locator('.enterprise-cart-toolbar__hold').click();
+  await openHoldPanel(page, info.project.name);
   await page.locator('.held-bills-panel').getByRole('button', { name: 'Hold current bill' }).click();
   await expect(page.locator('.held-customers-bar__card')).toHaveCount(5);
   await page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' }).click();
@@ -146,7 +156,7 @@ test('five customers can be held, resumed after reload, and billed once', async 
 
   failNextSave = true;
   await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
-  await page.locator('.enterprise-cart-toolbar__hold').click();
+  await openHoldPanel(page, info.project.name);
   await page.locator('.held-bills-panel').getByPlaceholder('Example: Chair 2 or customer name').fill('Failed save');
   await page.locator('.held-bills-panel').getByRole('button', { name: 'Hold current bill' }).click();
   await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
