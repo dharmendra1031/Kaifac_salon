@@ -528,6 +528,8 @@ export function ServiceForm({
                 disabled={isSubmitting}
                 id="service-category"
                 onChange={(value) => {
+                  // Changing category changes the service identity, so clear stale duplicate errors.
+                  setError(null);
                   const selectedCategory = categories.find(
                     (category) =>
                       String(category.id) === String(value),
