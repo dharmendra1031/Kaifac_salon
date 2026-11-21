@@ -53,7 +53,9 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter analyze
+      # Flutter stable emits framework material.dart deprecations as info.
+      # Keep warnings/errors fatal, while still printing informational diagnostics.
+      - run: flutter analyze --no-fatal-infos
 
   owner:
     runs-on: ubuntu-latest
@@ -76,7 +78,9 @@ jobs:
               lib/features/dashboard/presentation/owner_dashboard_sections.dart
             exit 1
           fi
-      - run: flutter analyze
+      # Flutter stable emits framework material.dart deprecations as info.
+      # Keep warnings/errors fatal, while still printing informational diagnostics.
+      - run: flutter analyze --no-fatal-infos
       - run: flutter test
 
   admin:
