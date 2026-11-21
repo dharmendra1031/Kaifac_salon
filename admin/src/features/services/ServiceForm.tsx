@@ -130,6 +130,7 @@ export function ServiceForm({
   const lookupArabic = draft.nameArabic.trim();
   useEffect(() => {
     const namesChanged = !service ||
+      Number(draft.categoryId) !== service.categoryId ||
       lookupEnglish.toLocaleLowerCase() !== service.nameEnglish.trim().toLocaleLowerCase() ||
       lookupArabic.toLocaleLowerCase() !== service.nameArabic.trim().toLocaleLowerCase();
     if (!draft.categoryId || !namesChanged || (!lookupEnglish && !lookupArabic)) {
