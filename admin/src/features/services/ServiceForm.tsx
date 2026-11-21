@@ -12,7 +12,7 @@ import {
   TextAreaInput,
 } from '../../shared/ui';
 import { ImageUploadField } from '../../shared/ImageUploadField';
-import { createSalonService, updateSalonService } from './servicesApi';
+import { createSalonService, getServices, updateSalonService } from './servicesApi';
 import { setBranchPriceMode, setBranchPriceValue } from './serviceBranchPrices';
 import {
   emptyServiceDraft,
@@ -28,7 +28,6 @@ interface ServiceFormProps {
   service: SalonService | null;
   categories: ServiceCategory[];
   branches: ServiceBranchOption[];
-  services: SalonService[];
   currencyCode: string;
   currencyDecimalDigits: number;
   onClose: () => void;
@@ -56,7 +55,6 @@ export function ServiceForm({
   service,
   categories,
   branches,
-  services,
   currencyCode,
   currencyDecimalDigits,
   onClose,
@@ -93,6 +91,8 @@ export function ServiceForm({
   });
 
   const [branchSearch, setBranchSearch] = useState('');
+  const [existingMatches, setExistingMatches] = useState<SalonService[]>([]);
+  const [isCheckingMatches, setIsCheckingMatches] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -125,13 +125,57 @@ export function ServiceForm({
     }
     return [{ branch, beforePrice, afterPrice, mode: after?.mode }];
   }) : [];
-  const existingService = !service
-    ? services.find((item) =>
-        item.nameEnglish.trim().toLocaleLowerCase() === draft.nameEnglish.trim().toLocaleLowerCase() &&
-        item.nameEnglish.trim().length > 0 &&
-        item.branchIds.some((id) => draft.branchIds.includes(id)),
-      )
-    : undefined;
+  // Parent catalog contains only the current page; look up matches across the salon.
+  const lookupEnglish = draft.nameEnglish.trim();
+  const lookupArabic = draft.nameArabic.trim();
+  useEffect(() => {
+    if (service || (!lookupEnglish && !lookupArabic)) {
+      setExistingMatches([]);
+      setIsCheckingMatches(false);
+      return;
+    }
+
+    let cancelled = false;
+    setExistingMatches([]);
+    const timer = window.setTimeout(async () => {
+      const searches = Array.from(new Set([lookupEnglish, lookupArabic]
+        .filter((value) => value.length >= 2)));
+      if (searches.length === 0) return;
+      setIsCheckingMatches(true);
+      const matches = new Map<number, SalonService>();
+      try {
+        for (const search of searches) {
+          let page = 1;
+          while (!cancelled) {
+            const result = await getServices(token, {
+              branchId: '', categoryId: '', includeInactive: false,
+              search, page, pageSize: 100,
+            });
+            for (const item of result.items) {
+              const sameEnglish = lookupEnglish.length > 0 &&
+                item.nameEnglish.trim().toLocaleLowerCase() === lookupEnglish.toLocaleLowerCase();
+              const sameArabic = lookupArabic.length > 0 &&
+                item.nameArabic.trim().toLocaleLowerCase() === lookupArabic.toLocaleLowerCase();
+              if (sameEnglish || sameArabic) matches.set(item.id, item);
+            }
+            if (result.items.length === 0 || page * result.pageSize >= result.totalCount) break;
+            page += 1;
+          }
+        }
+        if (!cancelled) setExistingMatches([...matches.values()].sort((a, b) => a.id - b.id));
+      } catch {
+        // The backend is still the authoritative uniqueness guard.
+        if (!cancelled) setExistingMatches([]);
+      } finally {
+        if (!cancelled) setIsCheckingMatches(false);
+      }
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [service, token, lookupEnglish, lookupArabic]);
+  const existingService = existingMatches[0];
 
   const visibleBranches = useMemo(() => {
     const query = branchSearch.trim().toLocaleLowerCase();
@@ -208,6 +252,11 @@ export function ServiceForm({
     if (pricesUnavailable) return;
 
     setError(null);
+    if (!service && existingService) {
+      setError(new ApiError(409, t('Service already exists'),
+        t('This service already exists in the salon. Edit its master and assign branches instead of creating a duplicate.')));
+      return;
+    }
 
     const categoryId = Number(draft.categoryId);
     const durationMinutes = Number(draft.durationMinutes);
@@ -265,22 +314,8 @@ export function ServiceForm({
 
       setError(validationError);
 
-      //window.requestAnimationFrame(() => {
-      //  focusFirstErrorField(
-      //    validationError.fieldErrors,
-      //    serviceFieldIds,
-      //  );
-      //});
-
       window.requestAnimationFrame(() => {
-        const branchTrigger = document.getElementById('service-branches');
-
-        branchTrigger?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'center',
-        });
-
-        branchTrigger?.focus();
+        focusFirstErrorField(validationError.fieldErrors, serviceFieldIds);
       });
 
       return;
@@ -416,7 +451,7 @@ export function ServiceForm({
         {existingService && (
           <InlineAlert
             title={t('Service already exists')}
-            message={t('This service already exists in the selected branch. Edit it to change its price or image.')}
+            message={t('This service already exists in the salon. Edit its master and assign branches instead of creating a duplicate.')}
           />
         )}
         {pricesUnavailable && (
@@ -425,18 +460,22 @@ export function ServiceForm({
             message={t('Branch prices are unavailable. Refresh after the backend update.')}
           />
         )}
-        {existingService && (
+        {isCheckingMatches && !service && (
+          <p role="status">{t('Checking for existing services...')}</p>
+        )}
+        {existingMatches.map((match) => (
           <ActionButton
+            key={match.id}
             disabled={isSubmitting}
             onClick={() => {
               if (hasUnsavedChanges && !window.confirm(t('Discard unsaved changes?'))) return;
-              onEditExisting(existingService);
+              onEditExisting(match);
             }}
             type="button"
           >
-            {t('Edit existing service')}: {existingService.nameEnglish}
+            {t('Edit existing service')}: {match.nameEnglish} · {match.code} (ID {match.id})
           </ActionButton>
-        )}
+        ))}
 
         <form
           className="editor-form"
