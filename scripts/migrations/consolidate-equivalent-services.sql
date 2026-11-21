@@ -30,6 +30,28 @@ JOIN dbo.branch_service_availability a ON a.salon_id = s.salon_id AND a.service_
     AND a.is_active = 1 AND a.deleted_at_utc IS NULL
 WHERE s.group_size > 1;
 
+-- A shared service can display only one image across its branches.
+-- Business-approved normalization: keep the canonical (lowest-ID) master's
+-- nonblank image, otherwise use the lowest-ID group member with an image.
+-- Never overwrite retired source images or historical invoice snapshots.
+SELECT t.salon_id, t.id AS target_id,
+    CASE WHEN NULLIF(LTRIM(RTRIM(t.image_url)), N'') IS NOT NULL
+        THEN t.image_url ELSE donor.image_url END AS chosen_image_url,
+    CASE WHEN NULLIF(LTRIM(RTRIM(t.image_url)), N'') IS NOT NULL
+        THEN t.id ELSE donor.id END AS chosen_from_service_id
+INTO #ImageChoices
+FROM #Services t
+OUTER APPLY (
+    SELECT TOP (1) member.id, member.image_url
+    FROM #Services member
+    WHERE member.salon_id = t.salon_id
+      AND member.target_id = t.id
+      AND member.id <> t.id
+      AND NULLIF(LTRIM(RTRIM(member.image_url)), N'') IS NOT NULL
+    ORDER BY member.id
+) donor
+WHERE t.group_size > 1 AND t.id = t.target_id;
+
 CREATE TABLE #Blocked (target_id bigint NOT NULL, reason nvarchar(100) NOT NULL);
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Service details differ'
@@ -41,10 +63,8 @@ WHERE s.id <> t.id AND EXISTS (
     SELECT t.name_arabic, t.service_category_id, t.duration_minutes,
         t.description_english, t.description_arabic, t.display_order
 );
-INSERT #Blocked
-SELECT DISTINCT s.target_id, N'Source has a different service image'
-FROM #Services s JOIN #Services t ON t.id = s.target_id
-WHERE s.id <> t.id AND EXISTS (SELECT s.image_url EXCEPT SELECT t.image_url);
+-- Image-path differences are intentionally not blockers. Every branch of an
+-- approved merged group uses the deterministic choice in #ImageChoices.
 INSERT #Blocked
 SELECT s.target_id, N'Service has no active assignment'
 FROM #Services s WHERE s.group_size > 1 AND NOT EXISTS (SELECT 1 FROM #Assignments a WHERE a.id = s.id);
@@ -124,6 +144,11 @@ WHERE s.group_size > 1 AND s.id <> s.target_id
             AND (other.is_active = 1 OR other.service_id = s.target_id)));
 
 SELECT DISTINCT target_id, reason FROM #Blocked ORDER BY target_id, reason;
+SELECT i.salon_id, s.name_english, i.target_id, i.chosen_from_service_id,
+       i.chosen_image_url
+FROM #ImageChoices i
+JOIN #Services s ON s.id = i.target_id AND s.salon_id = i.salon_id
+ORDER BY i.salon_id, i.target_id;
 SELECT a.* INTO #Move FROM #Assignments a WHERE a.id <> a.target_id
     AND NOT EXISTS (SELECT 1 FROM #Blocked b WHERE b.target_id = a.target_id);
 SELECT * FROM #Move ORDER BY target_id, branch_id;
@@ -231,8 +256,12 @@ WHERE sk.is_active = 1 AND sk.deleted_at_utc IS NULL;
 
 UPDATE s SET is_active = 0, updated_at_utc = @Now, version_number = s.version_number + 1
 FROM dbo.services s WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.id = s.id);
-UPDATE s SET updated_at_utc = @Now, version_number = s.version_number + 1
-FROM dbo.services s WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.target_id = s.id);
+UPDATE s SET image_url = i.chosen_image_url,
+             updated_at_utc = @Now, version_number = s.version_number + 1
+FROM dbo.services s
+JOIN #ImageChoices i ON i.salon_id = s.salon_id AND i.target_id = s.id
+WHERE EXISTS (SELECT 1 FROM #Move m
+              WHERE m.salon_id = s.salon_id AND m.target_id = s.id);
 
 IF EXISTS (
     SELECT 1 FROM #Move m JOIN dbo.services s ON s.id = m.target_id AND s.salon_id = m.salon_id
