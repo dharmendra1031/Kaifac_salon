@@ -16,12 +16,46 @@ IF DB_NAME() NOT IN (N'KeifacSalonDB_Audit_Merge', N'saloonshams_Audit_Merge')
 IF OBJECT_ID(N'dbo.service_report_aliases', N'U') IS NULL
     THROW 51001, 'Apply the service report alias EF migration first.', 1;
 
+-- Optional narrowly scoped rehearsal, set ONLY by a single-session wrapper.
+-- Default (no SESSION_CONTEXT) audits all duplicate groups as before.
+-- Restrict selected mode to the verified Shams Hair Highlighting group.
+DECLARE @RawMergeTarget sql_variant = SESSION_CONTEXT(N'SalonMergeTargetServiceId');
+DECLARE @SelectedMergeTargetId bigint = TRY_CONVERT(bigint, @RawMergeTarget);
+IF @RawMergeTarget IS NOT NULL AND (
+    @SelectedMergeTargetId IS NULL OR
+    DB_NAME() <> N'saloonshams_Audit_Merge' OR
+    @SelectedMergeTargetId <> 7)
+    THROW 51012, 'Scoped merge rehearsal is approved only for Shams service 7.', 1;
+
+DECLARE @SelectedMergeName nvarchar(160) = NULL;
+IF @SelectedMergeTargetId IS NOT NULL
+BEGIN
+    SELECT @SelectedMergeName = s.name_english
+    FROM dbo.services s
+    WHERE s.id = @SelectedMergeTargetId AND s.salon_id = 1
+      AND s.is_active = 1 AND s.deleted_at_utc IS NULL;
+    IF @SelectedMergeName IS NULL
+        THROW 51013, 'Selected Shams canonical service is absent or inactive.', 1;
+END;
+
 BEGIN TRANSACTION;
 
 SELECT s.*, MIN(id) OVER (PARTITION BY salon_id, name_english) AS target_id,
     COUNT(*) OVER (PARTITION BY salon_id, name_english) AS group_size
 INTO #Services
-FROM dbo.services s WHERE is_active = 1 AND deleted_at_utc IS NULL;
+FROM dbo.services s
+WHERE s.is_active = 1 AND s.deleted_at_utc IS NULL
+  AND (@SelectedMergeTargetId IS NULL OR
+       (s.salon_id = 1 AND s.name_english = @SelectedMergeName));
+
+-- Restrict the selected run to precisely the audited pair 75 -> 7.
+IF @SelectedMergeTargetId IS NOT NULL AND (
+    (SELECT COUNT(*) FROM #Services) <> 2 OR
+    (SELECT COUNT(*) FROM #Services
+      WHERE id = 7 AND target_id = 7 AND group_size = 2) <> 1 OR
+    (SELECT COUNT(*) FROM #Services
+      WHERE id = 75 AND target_id = 7 AND group_size = 2) <> 1)
+    THROW 51014, 'Shams Hair Highlighting candidate identity has changed.', 1;
 
 SELECT s.salon_id, s.name_english, s.id, s.target_id, a.branch_id, s.price, target.price AS target_price
 INTO #Assignments
@@ -318,10 +352,16 @@ BEGIN
     RETURN;
 END;
 
--- Do not silently cut over only some services while leaving duplicates.
--- The preview above lists blockers; fix or explicitly review each group first.
+-- A normal (unscoped) Apply=1 never silently skips blocked groups.
+-- A narrowly selected Shams 7 run is independent and must be completely
+-- blocker-free within that group. No other group's data is touched.
 IF EXISTS (SELECT 1 FROM #Blocked)
-    THROW 51008, 'Consolidation blocked: some duplicate service groups need review. No partial migration was committed.', 1;
+    THROW 51008, 'Consolidation blocked: selected group or full catalog has blockers. No migration was committed.', 1;
+IF @SelectedMergeTargetId IS NOT NULL AND (
+    (SELECT COUNT(*) FROM #Move WHERE salon_id = 1 AND id = 75
+                               AND target_id = 7 AND branch_id = 4) <> 1
+    OR (SELECT COUNT(*) FROM #Move) <> 1)
+    THROW 51015, 'Selected Shams migration must move exactly service 75 from branch 4 to 7.', 1;
 
 DECLARE @Now datetime2 = SYSUTCDATETIME();
 -- Base differences are carried forward as open-ended overrides. These backups use Kuwait business dates.
