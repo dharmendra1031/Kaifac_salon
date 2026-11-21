@@ -11,6 +11,15 @@
 -- Apply:   sqlcmd -S "(localdb)\MSSQLLocalDB" -d KeifacSalonDB -E -b -v Apply=1 ConfirmCleanup=1 -i "scripts\migrations\production\03_KeifacSalonDB_reset_unposted_pos.sql"
 
 :ON ERROR EXIT
+-- SQL Server requires these session options for writes against filtered indexes.
+-- The ACTIVE held-bill filtered index enforces the same requirement.
+SET ANSI_NULLS ON;
+SET ANSI_PADDING ON;
+SET ANSI_WARNINGS ON;
+SET ARITHABORT ON;
+SET CONCAT_NULL_YIELDS_NULL ON;
+SET QUOTED_IDENTIFIER ON;
+SET NUMERIC_ROUNDABORT OFF;
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 SET LOCK_TIMEOUT 15000;
@@ -84,8 +93,9 @@ BEGIN TRY
     )
         THROW 51207, 'ACTIVE held bill linked to an invoice: rolled back.', 1;
 
-    -- Same visible behavior as the application's Discard Held Bill action:
-    -- the record is preserved, no fake operator user ID is assigned.
+    -- Discard rows instead of hard-deleting. This direct SQL maintenance
+    -- does not create the API's operator audit-log entry; retain backup
+    -- and execution log, and do not assign a fabricated operator ID.
     UPDATE dbo.pos_held_bills
        SET status = N'DISCARDED',
            discarded_at_utc = @NowUtc,
