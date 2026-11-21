@@ -5,6 +5,12 @@ class OwnerTranslations extends Translations {
   Map<String, Map<String, String>> get keys => <String, Map<String, String>>{
     'en': <String, String>{
       'app_title': 'Salon Owner',
+      'more_details': 'More details',
+      'employee': 'Employee',
+      'all_employees': 'All employees',
+      'all_branches': 'All branches',
+      'total_services': 'Total services',
+      'service_amount': 'Service amount',
       'owner_login': 'Owner login',
       'login_hint': 'Email or phone',
       'password': 'Password',
@@ -64,6 +70,12 @@ class OwnerTranslations extends Translations {
     'ar': <String, String>{
       'app_title': 'لوحة مالك Salon',
       'owner_login': 'تسجيل دخول المالك',
+      'employee': 'الموظف',
+      'all_employees': 'كل الموظفين',
+      'all_branches': 'كل الفروع',
+      'total_services': 'إجمالي الخدمات',
+      'service_amount': 'قيمة الخدمات',
+      'more_details': 'مزيد من التفاصيل',
       'login_hint': 'البريد الإلكتروني أو الهاتف',
       'password': 'كلمة المرور',
       'sign_in': 'تسجيل الدخول',

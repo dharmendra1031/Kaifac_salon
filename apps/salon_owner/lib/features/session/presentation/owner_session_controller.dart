@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../../app/owner_branding_controller.dart';
 import '../../../core/config/app_environment.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_owner_storage.dart';
@@ -44,6 +45,10 @@ class OwnerSessionController extends GetxController {
       }
 
       session.value = await _repository.restoreSession();
+      if (session.value != null &&
+          Get.isRegistered<OwnerBrandingController>()) {
+        await Get.find<OwnerBrandingController>().load();
+      }
     } on ApiFailure catch (failure) {
       errorMessage.value = failure.message.tr;
     } catch (_) {
@@ -67,6 +72,9 @@ class OwnerSessionController extends GetxController {
     errorMessage.value = null;
     try {
       session.value = await _repository.login(login: login, password: password);
+      if (Get.isRegistered<OwnerBrandingController>()) {
+        await Get.find<OwnerBrandingController>().load();
+      }
     } on ApiFailure catch (failure) {
       if (failure.statusCode == null) {
         final server = Uri.parse(AppEnvironment.apiBaseUrl).origin;
@@ -91,6 +99,9 @@ class OwnerSessionController extends GetxController {
       errorMessage.value = 'logout_failed'.tr;
     } finally {
       session.value = null;
+      if (Get.isRegistered<OwnerBrandingController>()) {
+        Get.find<OwnerBrandingController>().clear();
+      }
       passwordController.clear();
     }
   }

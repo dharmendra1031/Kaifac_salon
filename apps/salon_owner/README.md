@@ -2,7 +2,15 @@
 
 Flutter application using GetX for owner-level monitoring.
 
-`Salon Owner` is the launcher/title fallback. After startup, the app calls `/api/public/branding` and uses the active salon name from the database.
+Keifac is the app brand. Salon name and logo come from the API. Set `SALON_CODE` for a salon-specific build; the app requests `/api/public/branding?salonCode=...` so its login screen never picks an unrelated salon. Without a salon code, branding is loaded from the authenticated `/api/context/branding` endpoint after sign-in.
+
+For the Saloon Burhan Android build, run:
+
+```powershell
+flutter run -d YOUR_DEVICE_ID --dart-define=API_BASE_URL=https://saloonburhan.com --dart-define=SALON_CODE=101
+```
+
+Use the same defines for release builds. The salon code is deployment configuration, not a value embedded in the app source.
 
 Implemented responsibilities:
 

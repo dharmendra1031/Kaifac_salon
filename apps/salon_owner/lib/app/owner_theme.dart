@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
 
 abstract final class OwnerColors {
-  static const navy = Color(0xFF122F69);
-  static const royal = Color(0xFF2962FF);
-  static const periwinkle = Color(0xFF94B0FF);
-  static const canvas = Color(0xFFF8FAFF);
+  static const navy = Color(0xFF0B1420);
+  static const royal = Color(0xFF1677B7);
+  static const periwinkle = Color(0xFFDCE5ED);
+  static const aqua = Color(0xFF00D9C3);
+  static const canvas = Color(0xFFF3F6F8);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceSoft = Color(0xFFF3F6FC);
-  static const text = Color(0xFF17233B);
-  static const muted = Color(0xFF667085);
-  static const border = Color(0xFFD9E2F5);
+  static const surfaceSoft = Color(0xFFF8FAFC);
+  static const text = Color(0xFF111827);
+  static const muted = Color(0xFF475467);
+  static const border = Color(0xFFDBE3EA);
   static const success = Color(0xFF16835B);
   static const danger = Color(0xFFD92D20);
-  static const champagne = Color(0xFFD4AF72);
+  static const champagne = Color(0xFFC59C68);
 }
 
 abstract final class OwnerTheme {
@@ -20,7 +21,7 @@ abstract final class OwnerTheme {
     const scheme = ColorScheme.light(
       primary: OwnerColors.royal,
       onPrimary: OwnerColors.surface,
-      primaryContainer: Color(0xFFE7EEFF),
+      primaryContainer: Color(0xFFE8F4FB),
       onPrimaryContainer: OwnerColors.navy,
       secondary: OwnerColors.periwinkle,
       onSecondary: OwnerColors.navy,
@@ -29,8 +30,8 @@ abstract final class OwnerTheme {
       error: OwnerColors.danger,
       onError: OwnerColors.surface,
       outline: OwnerColors.border,
-      outlineVariant: Color(0xFFE8EEFA),
-      shadow: Color(0x24122F69),
+      outlineVariant: Color(0xFFE7EDF2),
+      shadow: Color(0x200B1420),
     );
 
     return ThemeData(
@@ -80,7 +81,7 @@ abstract final class OwnerTheme {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shadowColor: const Color(0x24122F69),
+        shadowColor: const Color(0x200B1420),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
           side: const BorderSide(color: OwnerColors.border),
@@ -109,7 +110,7 @@ abstract final class OwnerTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 50),
+          minimumSize: const Size(48, 56),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),

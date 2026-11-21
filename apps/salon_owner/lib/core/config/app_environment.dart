@@ -36,4 +36,6 @@ abstract final class AppEnvironment {
     'ENABLE_NETWORK_LOGS',
     defaultValue: false,
   );
+
+  static const String salonCode = String.fromEnvironment('SALON_CODE');
 }

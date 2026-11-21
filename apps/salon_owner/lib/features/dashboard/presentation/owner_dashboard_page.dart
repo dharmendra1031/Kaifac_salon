@@ -3,9 +3,11 @@ import 'package:get/get.dart';
 
 import '../../../app/owner_branding_controller.dart';
 import '../../../app/owner_theme.dart';
+import '../../../app/widgets/keifac_app_logo.dart';
 import '../../session/domain/owner_session.dart';
 import '../../session/presentation/owner_session_controller.dart';
 import '../domain/owner_dashboard_report.dart';
+import 'employee_performance_page.dart';
 import 'owner_dashboard_controller.dart';
 import 'owner_dashboard_sections.dart';
 
@@ -28,7 +30,8 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 66,
-        titleSpacing: 16,
+        titleSpacing: 8,
+        leading: const Center(child: KeifacAppLogo(height: 36)),
         title: Obx(
           () => Text(
             '${_branding.salonName.value} Owner',
@@ -120,6 +123,18 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
                       children: <Widget>[
                         _WelcomeBanner(owner: current),
                         const SizedBox(height: 16),
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(Icons.groups_rounded),
+                            title: Text('employee_performance'.tr),
+                            trailing: const Icon(Icons.chevron_right_rounded),
+                            onTap:
+                                () => Get.to<void>(
+                                  () => const EmployeePerformancePage(),
+                                ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
                         _filters(current),
                         if (_dashboard.errorMessage.value != null) ...<Widget>[
                           const SizedBox(height: 12),
@@ -275,36 +290,49 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
           OwnerInventorySummary(count: report.lowStockProductCount),
         ];
       case 4:
-        return <Widget>[
-          OwnerBreakdownCard(
-            title: 'top_services'.tr,
-            icon: Icons.content_cut_rounded,
-            values: report.topServices,
-            valueBuilder: (item) => formatOwnerMoney(report, item.value),
-          ),
-          const SizedBox(height: 14),
-          OwnerBreakdownCard(
-            title: 'top_employees'.tr,
-            icon: Icons.people_alt_rounded,
-            values: report.topEmployees,
-            valueBuilder: (item) => formatOwnerMoney(report, item.value),
-          ),
-        ];
+        return _topPerformers(report);
       default:
         return <Widget>[
           OwnerMetricGrid(report: report),
           const SizedBox(height: 18),
           _salesPanels(report),
           const SizedBox(height: 14),
-          OwnerBreakdownCard(
-            title: 'appointment_status'.tr,
-            icon: Icons.event_available_rounded,
-            values: report.appointmentStatuses,
-            valueBuilder: (item) => item.count.toString(),
+          Card(
+            child: ExpansionTile(
+              leading: const Icon(Icons.insights_rounded),
+              title: Text('more_details'.tr),
+              childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              children: <Widget>[
+                OwnerBreakdownCard(
+                  title: 'appointment_status'.tr,
+                  icon: Icons.event_available_rounded,
+                  values: report.appointmentStatuses,
+                  valueBuilder: (item) => item.count.toString(),
+                ),
+                const SizedBox(height: 14),
+                ..._topPerformers(report),
+              ],
+            ),
           ),
         ];
     }
   }
+
+  List<Widget> _topPerformers(DashboardReport report) => <Widget>[
+    OwnerBreakdownCard(
+      title: 'top_services'.tr,
+      icon: Icons.content_cut_rounded,
+      values: report.topServices,
+      valueBuilder: (item) => formatOwnerMoney(report, item.value),
+    ),
+    const SizedBox(height: 14),
+    OwnerBreakdownCard(
+      title: 'top_employees'.tr,
+      icon: Icons.people_alt_rounded,
+      values: report.topEmployees,
+      valueBuilder: (item) => formatOwnerMoney(report, item.value),
+    ),
+  ];
 
   Widget _salesPanels(DashboardReport report) => LayoutBuilder(
     builder: (context, constraints) {
