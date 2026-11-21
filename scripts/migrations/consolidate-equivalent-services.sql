@@ -189,25 +189,35 @@ WHERE s.group_size > 1 AND s.id <> s.target_id
 -- The actual read paths for POS and appointments intersect employee skills
 -- with both employee-branch and service-branch availability. A merge cannot
 -- change this effective branch/employee/skill/metadata matrix.
+SELECT N'WOULD_GAIN' AS change_type, gained.*
+INTO #SkillAccessDeltas
+FROM (
+    SELECT salon_id, target_id, branch_id, skill_id, employee_id,
+           proficiency_level, custom_duration_minutes, is_bookable
+    FROM #ProjectedSkillAccess
+    EXCEPT
+    SELECT salon_id, target_id, branch_id, skill_id, employee_id,
+           proficiency_level, custom_duration_minutes, is_bookable
+    FROM #BeforeSkillAccess
+) gained
+UNION ALL
+SELECT N'WOULD_LOSE', lost.*
+FROM (
+    SELECT salon_id, target_id, branch_id, skill_id, employee_id,
+           proficiency_level, custom_duration_minutes, is_bookable
+    FROM #BeforeSkillAccess
+    EXCEPT
+    SELECT salon_id, target_id, branch_id, skill_id, employee_id,
+           proficiency_level, custom_duration_minutes, is_bookable
+    FROM #ProjectedSkillAccess
+) lost;
+
 INSERT #Blocked
 SELECT g.target_id, N'Employee branch skill eligibility would change'
 FROM (SELECT DISTINCT salon_id, target_id FROM #Assignments) g
 WHERE EXISTS (
-    SELECT branch_id, skill_id, employee_id, proficiency_level,
-           custom_duration_minutes, is_bookable
-    FROM #BeforeSkillAccess b WHERE b.salon_id = g.salon_id AND b.target_id = g.target_id
-    EXCEPT
-    SELECT branch_id, skill_id, employee_id, proficiency_level,
-           custom_duration_minutes, is_bookable
-    FROM #ProjectedSkillAccess p WHERE p.salon_id = g.salon_id AND p.target_id = g.target_id
-) OR EXISTS (
-    SELECT branch_id, skill_id, employee_id, proficiency_level,
-           custom_duration_minutes, is_bookable
-    FROM #ProjectedSkillAccess p WHERE p.salon_id = g.salon_id AND p.target_id = g.target_id
-    EXCEPT
-    SELECT branch_id, skill_id, employee_id, proficiency_level,
-           custom_duration_minutes, is_bookable
-    FROM #BeforeSkillAccess b WHERE b.salon_id = g.salon_id AND b.target_id = g.target_id
+    SELECT 1 FROM #SkillAccessDeltas d
+    WHERE d.salon_id = g.salon_id AND d.target_id = g.target_id
 ) OR (SELECT COUNT(*) FROM #BeforeSkillAccess b
       WHERE b.salon_id = g.salon_id AND b.target_id = g.target_id)
   <> (SELECT COUNT(*) FROM #ProjectedSkillAccess p
@@ -226,6 +236,8 @@ FROM #Services s JOIN dbo.employee_skills sk ON sk.salon_id = s.salon_id
 LEFT JOIN #Assignments a ON a.salon_id = s.salon_id AND a.id = s.id
 WHERE s.group_size > 1
 ORDER BY s.salon_id, s.target_id, sk.employee_id, s.id, a.branch_id;
+SELECT * FROM #SkillAccessDeltas
+ORDER BY salon_id, target_id, branch_id, employee_id, skill_id, change_type;
 
 SELECT DISTINCT target_id, reason FROM #Blocked ORDER BY target_id, reason;
 SELECT i.salon_id, s.name_english, i.target_id, i.chosen_from_service_id,
@@ -392,20 +404,20 @@ IF (SELECT COUNT(*) FROM #ActualSkillAccess) <>
    (SELECT COUNT(*) FROM #BeforeSkillAccess b
     WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.salon_id = b.salon_id AND m.target_id = b.target_id))
  OR EXISTS (
-     SELECT branch_id, skill_id, employee_id, proficiency_level,
+     SELECT salon_id, target_id, branch_id, skill_id, employee_id, proficiency_level,
             custom_duration_minutes, is_bookable
      FROM #BeforeSkillAccess b
      WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.salon_id = b.salon_id AND m.target_id = b.target_id)
      EXCEPT
-     SELECT branch_id, skill_id, employee_id, proficiency_level,
+     SELECT salon_id, target_id, branch_id, skill_id, employee_id, proficiency_level,
             custom_duration_minutes, is_bookable
      FROM #ActualSkillAccess
  ) OR EXISTS (
-     SELECT branch_id, skill_id, employee_id, proficiency_level,
+     SELECT salon_id, target_id, branch_id, skill_id, employee_id, proficiency_level,
             custom_duration_minutes, is_bookable
      FROM #ActualSkillAccess
      EXCEPT
-     SELECT branch_id, skill_id, employee_id, proficiency_level,
+     SELECT salon_id, target_id, branch_id, skill_id, employee_id, proficiency_level,
             custom_duration_minutes, is_bookable
      FROM #BeforeSkillAccess b
      WHERE EXISTS (SELECT 1 FROM #Move m WHERE m.salon_id = b.salon_id AND m.target_id = b.target_id)
