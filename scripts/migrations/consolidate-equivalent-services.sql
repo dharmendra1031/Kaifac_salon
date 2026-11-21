@@ -153,22 +153,37 @@ FROM #Services s WHERE s.group_size > 1 AND s.id <> s.target_id AND (
     OR EXISTS (SELECT 1 FROM dbo.customer_offer_services r WHERE r.service_id = s.id)
     OR EXISTS (SELECT 1 FROM dbo.commission_rules r WHERE r.service_id = s.id)
 );
--- One employee/service pair is unique even when either skill is inactive.
--- Remap active AND inactive non-deleted skills, preserving all skill row IDs
--- and metadata. Never choose a winner if two old skills would become one.
+-- EmployeeSkill has a filtered UNIQUE (salon_id, employee_id, service_id)
+-- where deleted_at_utc IS NULL. When old source IDs consolidate, rank all
+-- non-deleted skills of one employee in the same service group.
+-- Prefer the sole ACTIVE skill, then a canonical-service skill, then lowest ID.
+-- If multiple active skills remain, different booking semantics might be
+-- involved: leave the entire group blocked for manual review.
+SELECT sk.salon_id, s.target_id, sk.employee_id, sk.id AS skill_id,
+       sk.service_id AS old_service_id, sk.is_active, sk.is_bookable,
+       sk.proficiency_level, sk.custom_duration_minutes,
+       SUM(CASE WHEN sk.is_active = 1 THEN 1 ELSE 0 END) OVER (
+           PARTITION BY sk.salon_id, s.target_id, sk.employee_id) AS active_skill_count,
+       ROW_NUMBER() OVER (
+           PARTITION BY sk.salon_id, s.target_id, sk.employee_id
+           ORDER BY CASE WHEN sk.is_active = 1 THEN 0 ELSE 1 END,
+                    CASE WHEN sk.service_id = s.target_id THEN 0 ELSE 1 END, sk.id
+       ) AS keep_rank
+INTO #GroupSkills
+FROM dbo.employee_skills sk
+JOIN #Services s ON s.salon_id = sk.salon_id AND s.id = sk.service_id
+WHERE s.group_size > 1 AND sk.deleted_at_utc IS NULL;
+
+-- These inactive records are redundant for the merged identity.
+-- They are SOFT-deleted (not erased); original IDs, service IDs and
+-- creation metadata remain available for audit and previous backups.
+SELECT * INTO #InactiveSkillRetire
+FROM #GroupSkills WHERE keep_rank > 1 AND is_active = 0;
+
 INSERT #Blocked
-SELECT DISTINCT s.target_id, N'Employee has duplicate target or sibling skills'
-FROM #Services s JOIN dbo.employee_skills sk
-    ON sk.salon_id = s.salon_id AND sk.service_id = s.id
-WHERE s.group_size > 1 AND s.id <> s.target_id
-  AND sk.deleted_at_utc IS NULL
-  AND EXISTS (
-      SELECT 1 FROM dbo.employee_skills other
-      JOIN #Services member ON member.id = other.service_id
-          AND member.salon_id = other.salon_id AND member.target_id = s.target_id
-      WHERE other.salon_id = sk.salon_id AND other.employee_id = sk.employee_id
-        AND other.id <> sk.id AND other.deleted_at_utc IS NULL
-  );
+SELECT DISTINCT target_id, N'Employee has multiple active skills for merged service'
+FROM #GroupSkills WHERE active_skill_count > 1;
+
 
 -- Do not silently remap a skill which currently has no valid active employee
 -- assignment to its source branch. Such orphans need manual employee review.
@@ -238,6 +253,11 @@ WHERE s.group_size > 1
 ORDER BY s.salon_id, s.target_id, sk.employee_id, s.id, a.branch_id;
 SELECT * FROM #SkillAccessDeltas
 ORDER BY salon_id, target_id, branch_id, employee_id, skill_id, change_type;
+SELECT salon_id, target_id, employee_id, skill_id, old_service_id,
+       is_active, is_bookable, proficiency_level, custom_duration_minutes,
+       N'SOFT_DELETE_INACTIVE_DUPLICATE' AS planned_action
+FROM #InactiveSkillRetire
+ORDER BY salon_id, target_id, employee_id, skill_id;
 
 SELECT DISTINCT target_id, reason FROM #Blocked ORDER BY target_id, reason;
 SELECT i.salon_id, s.name_english, i.target_id, i.chosen_from_service_id,
@@ -258,7 +278,13 @@ SELECT DB_NAME() AS database_name,
     (SELECT COUNT(*) FROM dbo.employee_skills sk
         JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
             ON m.salon_id = sk.salon_id AND m.id = sk.service_id
-        WHERE sk.deleted_at_utc IS NULL) AS safe_candidate_skill_moves;
+        WHERE sk.deleted_at_utc IS NULL
+          AND NOT EXISTS (SELECT 1 FROM #InactiveSkillRetire d WHERE d.skill_id = sk.id))
+            AS safe_candidate_skill_moves,
+    (SELECT COUNT(*) FROM #InactiveSkillRetire d
+        WHERE EXISTS (SELECT 1 FROM #Move m
+            WHERE m.salon_id = d.salon_id AND m.target_id = d.target_id))
+            AS safe_candidate_inactive_skill_soft_deletes;
 SELECT * FROM #Move ORDER BY target_id, branch_id;
 IF @Apply = 0
 BEGIN
@@ -357,6 +383,25 @@ INSERT dbo.branch_service_price_overrides
 SELECT salon_id, branch_id, target_id, CONVERT(date, DATEADD(hour, 3, @Now)), price, 1, @Now, 1
 FROM #Move WHERE price <> target_price;
 
+-- Only inactive duplicate skill rows may be retired. Preserve active rows
+-- and original skill IDs; soft-delete before moving sources to avoid UNIQUE
+-- collisions if the inactive duplicate already belongs to the target master.
+DECLARE @ExpectedInactiveSkillRetires int = (
+    SELECT COUNT(*) FROM #InactiveSkillRetire d
+    WHERE EXISTS (SELECT 1 FROM #Move m
+        WHERE m.salon_id = d.salon_id AND m.target_id = d.target_id)
+);
+UPDATE sk
+SET deleted_at_utc = @Now, updated_at_utc = @Now,
+    version_number = sk.version_number + 1
+FROM dbo.employee_skills sk
+JOIN #InactiveSkillRetire d ON d.salon_id = sk.salon_id AND d.skill_id = sk.id
+WHERE sk.is_active = 0 AND sk.deleted_at_utc IS NULL
+  AND EXISTS (SELECT 1 FROM #Move m
+      WHERE m.salon_id = d.salon_id AND m.target_id = d.target_id);
+IF @@ROWCOUNT <> @ExpectedInactiveSkillRetires
+    THROW 51011, 'Inactive employee skill duplicate count changed; rolling back.', 1;
+
 DECLARE @ExpectedSkillMoves int = (
     SELECT COUNT(*) FROM dbo.employee_skills sk
     JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
@@ -443,5 +488,6 @@ IF (SELECT COUNT(*) FROM #ActualSkillAccess) <>
 
 COMMIT;
 SELECT COUNT(DISTINCT target_id) AS consolidated_groups,
-       COUNT(*) AS moved_assignments, @ExpectedSkillMoves AS remapped_employee_skills
+       COUNT(*) AS moved_assignments, @ExpectedSkillMoves AS remapped_employee_skills,
+       @ExpectedInactiveSkillRetires AS soft_deleted_inactive_duplicate_skills
 FROM #Move;
