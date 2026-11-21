@@ -423,6 +423,7 @@ function ServicesSection({
                       key={item.id}
                       value={item.id}
                     >
+                      {localizedName({ nameEnglish: item.categoryNameEnglish, nameArabic: item.categoryNameArabic }, locale)} ·{' '}
                       {localizedName(item, locale)} · {item.durationMinutes} {t('min')} ·{' '}
                       {item.effectivePrice}
                     </option>
