@@ -1175,14 +1175,13 @@ export function ReportsPage() {
               const nextReportKey = item.reports[0]!.key as string;
               selectedReportKeyRef.current = nextReportKey;
               clearVisibleReportData();
-              setLoading(true);
               setPage(1);
               setViewMode('summary');
               setBranchFilterId(null);
               setReportFilters({});
               setReportFilterOptions(emptyReportFilterOptions());
               reportSnapshotUtc.current = new Date().toISOString();
-              if (nextReportKey === 'daily-sales-summary') {
+              if (singleDateReportKeys.has(nextReportKey)) {
                 const date = from || today();
                 setFrom(date);
                 setTo(date);
@@ -1210,7 +1209,6 @@ export function ReportsPage() {
               const nextReportKey = event.target.value as string;
               selectedReportKeyRef.current = nextReportKey;
               clearVisibleReportData();
-              setLoading(true);
               setPage(1);
               setViewMode('summary');
               setReportFilters({});
@@ -1222,7 +1220,7 @@ export function ReportsPage() {
                 setTo(dates.to);
                 setRange(dates);
                 setPageSize(50);
-              } else if (nextReportKey === 'daily-sales-summary') {
+              } else if (singleDateReportKeys.has(nextReportKey)) {
                 const date = from || today();
                 setFrom(date);
                 setTo(date);

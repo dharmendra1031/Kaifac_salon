@@ -485,33 +485,8 @@ public sealed class ServiceManagementService(
             throw new ServiceManagementConflictException(
                 $"A service with code '{code}' already exists.");
         }
-        if (await _dbContext.Services.AsNoTracking().AnyAsync(
-    item =>
-        item.SalonId == scope.SalonId &&
-        item.DeletedAtUtc == null &&
-        item.NameEnglish == nameEnglish &&
-        item.BranchAvailability.Any(availability =>
-            availability.IsActive && availability.DeletedAtUtc == null &&
-            branchIds.Contains(availability.BranchId)),
-    cancellationToken))
-        {
-            throw new ServiceManagementConflictException(
-                $"A service with English name '{nameEnglish}' already exists.");
-        }
-
-        if (await _dbContext.Services.AsNoTracking().AnyAsync(
-            item =>
-                item.SalonId == scope.SalonId &&
-                item.DeletedAtUtc == null &&
-                item.NameArabic == nameArabic &&
-                item.BranchAvailability.Any(availability =>
-                    availability.IsActive && availability.DeletedAtUtc == null &&
-                    branchIds.Contains(availability.BranchId)),
-            cancellationToken))
-        {
-            throw new ServiceManagementConflictException(
-                $"A service with Arabic name '{nameArabic}' already exists.");
-        }
+        await EnsureServiceNamesAvailableAsync(
+            scope.SalonId, null, branchIds, nameEnglish, nameArabic, cancellationToken);
 
         var service = new SalonService
         {
@@ -569,7 +544,8 @@ public sealed class ServiceManagementService(
         var access = await GetBranchAccessAsync(scope, cancellationToken);
         EnsureServiceMasterPermission(access);
         await ValidatePricePrecisionAsync(scope.SalonId, command.Price, cancellationToken);
-        var service = await GetServiceEntityAsync(scope.SalonId, command.Id, cancellationToken);
+        var service = await GetServiceEntityAsync(
+            scope.SalonId, command.Id, cancellationToken, includeInactiveBranches: true);
         EnsureManageableServiceBranches(access, service.BranchAvailability
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
             .Select(item => item.BranchId));
@@ -583,16 +559,16 @@ public sealed class ServiceManagementService(
             .OrderBy(id => id)
             .ToArray();
         await ValidateBranchPricesAsync(scope.SalonId, command.BranchPrices, cancellationToken);
-        // var code = NormalizeCode(command.Code);
-        var categoryChanged =
-     service.ServiceCategoryId != category.Id;
-
-        var code = categoryChanged
-            ? await GenerateNextServiceCodeAsync(
-                scope.SalonId,
-                category,
-                cancellationToken)
-            : NormalizeCode(command.Code);
+        // Historical report filters use these codes to match legacy service IDs.
+        var preservesLegacyCode = System.Text.RegularExpressions.Regex.IsMatch(
+            service.Code, @"\ABS[1-9][0-9]*-S[1-9][0-9]*\z");
+        var code = service.Code;
+        if (!preservesLegacyCode)
+        {
+            code = service.ServiceCategoryId != category.Id
+                ? await GenerateNextServiceCodeAsync(scope.SalonId, category, cancellationToken)
+                : NormalizeCode(command.Code);
+        }
         var nameEnglish = NormalizeRequired(command.NameEnglish);
         var nameArabic = NormalizeRequired(command.NameArabic);
 
@@ -606,35 +582,8 @@ public sealed class ServiceManagementService(
             throw new ServiceManagementConflictException(
                 $"A service with code '{code}' already exists.");
         }
-        if (await _dbContext.Services.AsNoTracking().AnyAsync(
-    item =>
-        item.SalonId == scope.SalonId &&
-        item.Id != service.Id &&
-        item.DeletedAtUtc == null &&
-        item.NameEnglish == nameEnglish &&
-        item.BranchAvailability.Any(availability =>
-            availability.IsActive && availability.DeletedAtUtc == null &&
-            branchIds.Contains(availability.BranchId)),
-    cancellationToken))
-        {
-            throw new ServiceManagementConflictException(
-                $"A service with English name '{nameEnglish}' already exists.");
-        }
-
-        if (await _dbContext.Services.AsNoTracking().AnyAsync(
-            item =>
-                item.SalonId == scope.SalonId &&
-                item.Id != service.Id &&
-                item.DeletedAtUtc == null &&
-                item.NameArabic == nameArabic &&
-                item.BranchAvailability.Any(availability =>
-                    availability.IsActive && availability.DeletedAtUtc == null &&
-                    branchIds.Contains(availability.BranchId)),
-            cancellationToken))
-        {
-            throw new ServiceManagementConflictException(
-                $"A service with Arabic name '{nameArabic}' already exists.");
-        }
+        await EnsureServiceNamesAvailableAsync(
+            scope.SalonId, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
 
         var beforeBranchIds = service.BranchAvailability
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
@@ -971,12 +920,13 @@ public sealed class ServiceManagementService(
     private async Task<SalonService> GetServiceEntityAsync(
         long salonId,
         long serviceId,
-        CancellationToken cancellationToken) =>
+        CancellationToken cancellationToken,
+        bool includeInactiveBranches = false) =>
         await _dbContext.Services
             .AsSplitQuery()
             .Include(item => item.Category)
             .Include(item => item.BranchAvailability.Where(availability =>
-                availability.IsActive && availability.DeletedAtUtc == null))
+                availability.DeletedAtUtc == null && (includeInactiveBranches || availability.IsActive)))
             .Include(item => item.BranchPriceOverrides.Where(price =>
                 price.DeletedAtUtc == null))
             .SingleOrDefaultAsync(item =>
@@ -1036,12 +986,23 @@ public sealed class ServiceManagementService(
     {
         var requested = branchIds.ToHashSet();
         var current = service.BranchAvailability
-            .Where(item => item.IsActive && item.DeletedAtUtc == null)
+            .Where(item => item.DeletedAtUtc == null)
             .ToArray();
 
-        foreach (var assignment in current.Where(item => !requested.Contains(item.BranchId)))
+        foreach (var assignment in current)
         {
-            _dbContext.Remove(assignment);
+            if (requested.Contains(assignment.BranchId))
+            {
+                if (!assignment.IsActive)
+                {
+                    assignment.IsActive = true;
+                    assignment.UpdatedByUserId = userId;
+                }
+            }
+            else if (assignment.IsActive)
+            {
+                _dbContext.Remove(assignment);
+            }
         }
 
         var existingIds = current.Select(item => item.BranchId).ToHashSet();
@@ -1208,6 +1169,41 @@ public sealed class ServiceManagementService(
             item.DeletedAtUtc == null &&
             (!excludedId.HasValue || item.Id != excludedId.Value),
             cancellationToken);
+
+    private async Task EnsureServiceNamesAvailableAsync(
+        long salonId,
+        long? excludedId,
+        IReadOnlyCollection<long> branchIds,
+        string nameEnglish,
+        string nameArabic,
+        CancellationToken cancellationToken)
+    {
+        var conflict = await _dbContext.Services.AsNoTracking()
+            .Where(service => service.SalonId == salonId && service.Id != excludedId &&
+                service.DeletedAtUtc == null &&
+                (service.NameEnglish == nameEnglish || service.NameArabic == nameArabic))
+            .SelectMany(service => service.BranchAvailability
+                .Where(assignment => assignment.SalonId == salonId &&
+                    assignment.IsActive && assignment.DeletedAtUtc == null &&
+                    branchIds.Contains(assignment.BranchId)),
+                (service, assignment) => new
+                {
+                    BranchName = assignment.Branch.Name,
+                    BranchCode = assignment.Branch.Code,
+                    ServiceCode = service.Code,
+                    ServiceName = service.NameEnglish
+                })
+            .OrderBy(item => item.BranchCode)
+            .ThenBy(item => item.ServiceCode)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (conflict is not null)
+        {
+            throw new ServiceManagementConflictException(
+                $"A matching English or Arabic service name is already assigned to {conflict.BranchName} " +
+                $"({conflict.BranchCode}): {conflict.ServiceName} ({conflict.ServiceCode}). Edit that service or choose another branch.");
+        }
+    }
 
     private Task<bool> ServiceCodeExistsAsync(
         long salonId,

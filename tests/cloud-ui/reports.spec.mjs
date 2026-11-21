@@ -54,7 +54,7 @@ test('Report rows remain visible when the separate operational summary fails', a
       body = {
         reportKey: 'sales-summary',
         viewMode: 'summary',
-        branchId: 1,
+        branchId: Number(url.searchParams.get('branchId') ?? 0),
         from: url.searchParams.get('from'),
         to: url.searchParams.get('to'),
         asOfUtc: url.searchParams.get('asOfUtc'),
@@ -100,7 +100,7 @@ test('Report rows remain visible when the separate operational summary fails', a
   expect(download.suggestedFilename()).toMatch(/^sales-summary-summary-.*\.csv$/);
   for (const field of ['from', 'to', 'asOfUtc', 'view', 'branchId']) {
     const expected =
-      field === 'view' ? 'summary' : field === 'branchId' ? '1' : detailUrl.searchParams.get(field);
+      field === 'view' ? 'summary' : detailUrl.searchParams.get(field);
     expect(exportUrl.searchParams.get(field)).toBe(expected);
   }
   await checkResponsive(page);
@@ -131,8 +131,9 @@ test('Day Closing keeps the supplied sections and switches between branch and ca
       invoices: [], services: [], employees: [], customers: [], products: [], paymentMethods: [],
     };
     else if (url.pathname === '/api/reports/operational') body = {};
-    else if (url.pathname === '/api/reports/detail/sales-summary') body = {
-      reportKey: 'sales-summary', viewMode: 'summary', branchId: 1, currencyCode: 'KWD',
+    else if (['/api/reports/detail/sales-summary', '/api/reports/detail/daily-closing-report'].includes(url.pathname)) body = {
+      reportKey: url.pathname.split('/').at(-1), viewMode: 'summary', branchId: 0, currencyCode: 'KWD',
+      from: url.searchParams.get('from'), to: url.searchParams.get('to'),
       currencyDecimalDigits: 3, page: 1, pageSize: 25, totalCount: 0, rows: [],
     };
     else if (url.pathname === '/api/reports/day-closing') {
@@ -163,6 +164,9 @@ test('Day Closing keeps the supplied sections and switches between branch and ca
 
   await page.goto(adminBase + '/reports');
   await page.locator('.reports-filter-control--report select').selectOption('daily-closing-report');
+  await expect(page.getByRole('button', { name: 'Apply filters' })).toBeEnabled();
+  await expect(page.getByText('Apply valid date filters')).toHaveCount(0);
+  await page.getByRole('combobox', { name: 'Viewing branch' }).selectOption('1');
   await expect(page.getByRole('heading', { name: 'SALON DAY CLOSING REPORT' })).toBeVisible();
   await expect(page.getByRole('heading', { name: '4. Employee-wise Service Summary' })).toBeVisible();
   for (const column of ['Employee / Service By', 'Service Name', 'No. of Services', 'Qty',

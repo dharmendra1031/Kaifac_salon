@@ -98,12 +98,23 @@ public sealed class ServiceBranchPricePersistenceTests
             Assert.Equal(branchB.Id, custom.BranchId);
             Assert.Equal(15m, custom.Price);
 
+            var existingAssignment = await db.Set<BranchServiceAvailability>().SingleAsync(
+                item => item.ServiceId == created.Id && item.BranchId == branchB.Id);
+            existingAssignment.IsActive = false;
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
             var updated = await serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
                 created.Id, category.Id, created.Code, "Haircut", "Haircut", null, null, null,
                 30, 13m, 0, [branchA.Id, branchB.Id], created.VersionNumber,
                 [new ServiceBranchPrice(branchB.Id, 15m)]));
             Assert.Equal(13m, updated.Price);
             Assert.Equal(15m, Assert.Single(updated.BranchPrices).Price);
+            Assert.Contains(branchB.Id, updated.BranchIds);
+            var reactivatedAssignment = await db.Set<BranchServiceAvailability>().AsNoTracking().SingleAsync(
+                item => item.ServiceId == created.Id && item.BranchId == branchB.Id);
+            Assert.Equal(existingAssignment.Id, reactivatedAssignment.Id);
+            Assert.True(reactivatedAssignment.IsActive);
 
             var inherited = await serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
                 created.Id, category.Id, created.Code, "Haircut", "Haircut", null, null, null,

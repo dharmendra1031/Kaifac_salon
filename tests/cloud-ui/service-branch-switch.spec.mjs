@@ -113,3 +113,51 @@ for (const locale of ['en', 'ar']) {
     expect(missing).toEqual([]);
   });
 }
+
+test('service editor shows branch price impact and preserves custom price when a branch is reselected', async ({ page }) => {
+  const missing = await mockApi(page, { grants });
+  const shared = { ...service(1), branchIds: [1, 2], branchPrices: [{ branchId: 2, price: 22 }] };
+  let saved;
+  await page.route('**/api/service-categories**', (route) => route.fulfill({
+    json: [{ id: 3, code: 'HAIR', nameEnglish: 'Hair', nameArabic: 'Hair', displayOrder: 0, isActive: true, versionNumber: 1 }],
+  }));
+  await page.route('**/api/services?**', (route) => route.fulfill({
+    json: {
+      currencyCode: 'KWD', currencySymbol: 'KD', currencyDecimalDigits: 3,
+      branches: branches.map((branch) => ({ id: branch.branchId, code: branch.code, name: branch.name, canManage: true })),
+      canViewAllBranches: true, canManageServiceMaster: true,
+      page: 1, pageSize: 20, totalCount: 1, items: [saved ?? shared],
+    },
+  }));
+  await page.route('**/api/services/11', (route) => {
+    saved = { ...shared, ...route.request().postDataJSON(), versionNumber: 2 };
+    return route.fulfill({ json: saved });
+  });
+  await page.addInitScript((state) => {
+    localStorage.setItem('SALON.admin.session', JSON.stringify(state));
+    localStorage.setItem('SALON.admin.locale', 'en');
+  }, { ...session(grants), user: { ...user(grants), branches } });
+
+  await page.goto(adminBase + '/services');
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  const editor = page.getByRole('dialog');
+  await editor.locator('#service-price').fill('13');
+  const impact = editor.locator('.service-branches__impact');
+  await expect(impact).toContainText('Branch One');
+  await expect(impact).toContainText('13.000 KWD');
+  await expect(impact).not.toContainText('Branch Two');
+
+  const branchTwo = editor.getByRole('switch', { name: /Branch Two/ });
+  await branchTwo.uncheck();
+  await expect(impact).toContainText('Service will no longer be available in this branch.');
+  await branchTwo.check();
+  await expect(editor.getByRole('spinbutton', { name: 'Branch Two Price (KWD)' })).toHaveValue('22');
+  await expect(impact).not.toContainText('Branch Two');
+  await checkResponsive(page);
+
+  await editor.getByRole('button', { name: 'Save service' }).click();
+  await expect(editor).toHaveCount(0);
+  expect(saved.price).toBe(13);
+  expect(saved.branchPrices).toEqual([{ branchId: 2, price: 22 }]);
+  expect(missing).toEqual([]);
+});

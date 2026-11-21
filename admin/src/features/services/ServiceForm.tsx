@@ -102,6 +102,29 @@ export function ServiceForm({
 
   const isEditing = Boolean(service);
   const pricesUnavailable = Boolean(service && !Array.isArray(service.branchPrices));
+  const hasLegacyCode = Boolean(service && /^BS[1-9][0-9]*-S[1-9][0-9]*$/.test(service.code));
+  const sharedDetailsChanged = draft.nameEnglish.trim() !== initialDraft.nameEnglish.trim() ||
+    draft.nameArabic.trim() !== initialDraft.nameArabic.trim() ||
+    draft.categoryId !== initialDraft.categoryId ||
+    Number(draft.durationMinutes) !== Number(initialDraft.durationMinutes) ||
+    draft.imageUrl !== initialDraft.imageUrl ||
+    draft.descriptionEnglish !== initialDraft.descriptionEnglish ||
+    draft.descriptionArabic !== initialDraft.descriptionArabic ||
+    Number(draft.displayOrder) !== Number(initialDraft.displayOrder);
+  const affectedBranches = isEditing ? branches.flatMap((branch) => {
+    const before = initialDraft.branchPrices.find((row) => row.branchId === branch.id);
+    const after = draft.branchIds.includes(branch.id)
+      ? draft.branchPrices.find((row) => row.branchId === branch.id)
+      : undefined;
+    const beforePrice = before && Number(before.mode === 'custom' ? before.price : initialDraft.price);
+    const nextPrice = after && (after.mode === 'custom' ? after.price : draft.price);
+    const afterPrice = nextPrice === undefined ? undefined : nextPrice.trim() ? Number(nextPrice) : NaN;
+    if ((!before && !after) ||
+      (beforePrice === afterPrice && before?.mode === after?.mode && !sharedDetailsChanged)) {
+      return [];
+    }
+    return [{ branch, beforePrice, afterPrice, mode: after?.mode }];
+  }) : [];
   const existingService = !service
     ? services.find((item) =>
         item.nameEnglish.trim().toLocaleLowerCase() === draft.nameEnglish.trim().toLocaleLowerCase() &&
@@ -164,8 +187,8 @@ export function ServiceForm({
         branchIds: active
           ? current.branchIds.filter((id) => id !== branchId)
           : [...current.branchIds, branchId],
-        branchPrices: active
-          ? current.branchPrices.filter((row) => row.branchId !== branchId)
+        branchPrices: current.branchPrices.some((row) => row.branchId === branchId)
+          ? current.branchPrices
           : [...current.branchPrices, { branchId, mode: 'base', price: current.price }],
       };
     });
@@ -227,7 +250,7 @@ export function ServiceForm({
       ];
     }
 
-    if (draft.branchPrices.some((row) => row.mode === 'custom' &&
+    if (draft.branchPrices.some((row) => draft.branchIds.includes(row.branchId) && row.mode === 'custom' &&
       (!Number.isFinite(Number(row.price)) || Number(row.price) < 0 || row.price.trim() === ''))) {
       fieldErrors.branchPrices = [t('Enter a valid price.')];
     }
@@ -466,11 +489,9 @@ export function ServiceForm({
                     return;
                   }
 
-                  // Agar edit me same category hi selected hai,
-                  // existing service code ko change nahi karna.
                   if (
                     service &&
-                    String(service.categoryId) === String(value)
+                    (hasLegacyCode || String(service.categoryId) === String(value))
                   ) {
                     setDraft((current) => ({
                       ...current,
@@ -865,6 +886,31 @@ export function ServiceForm({
               );
             })}
             {visibleBranches.length === 0 && <p>{t('No branches found')}</p>}
+            {affectedBranches.length > 0 && (
+              <div className="service-branches__impact">
+                <strong>{t('Branches affected by this edit')}</strong>
+                {sharedDetailsChanged && <p>{t('Service details apply to every assigned branch.')}</p>}
+                <ul>
+                  {affectedBranches.map(({ branch, beforePrice, afterPrice, mode }) => (
+                    <li key={branch.id}>
+                      <strong>{branch.name}</strong>{' · '}
+                      {afterPrice === undefined
+                        ? t('Service will no longer be available in this branch.')
+                        : !Number.isFinite(afterPrice)
+                          ? t('Enter a valid price.')
+                          : `${afterPrice.toFixed(currencyDecimalDigits)} ${currencyCode}`}
+                      {mode && <small>{' · '}{t(mode === 'custom' ? 'Custom price' : 'Base price')}</small>}
+                      {beforePrice !== undefined && afterPrice !== undefined &&
+                        Number.isFinite(afterPrice) && beforePrice !== afterPrice && (
+                          <small>{' · '}{t('Previous price')}{' '}
+                            {beforePrice.toFixed(currencyDecimalDigits)} {currencyCode}
+                          </small>
+                        )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           </section>
 

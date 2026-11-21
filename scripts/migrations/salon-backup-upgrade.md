@@ -1,5 +1,24 @@
 # Salon backup migration rehearsal
 
+## Service consolidation rehearsal
+
+The Service Save release and catalog consolidation are separate changes. The consolidation build requires EF migration `20261121120000_AddServiceReportAliases` on each database before the API serves service-filtered reports. This migration creates report mapping storage. The catalog rehearsal itself runs only against `KeifacSalonDB_Audit_Merge` and `saloonshams_Audit_Merge`.
+
+Run `consolidate-equivalent-services.sql` using `sqlcmd -b -v Apply=0` for the blocked-group reasons and the proposed branch moves. Use `Apply=1` on the isolated copies for a transactional rehearsal. The script preserves posted rows, verifies branch assignments and current prices before commit, and leaves ineligible groups in place. Compare candidate dates and branch filters against the baseline, then run both comparison scripts from `master` with the baseline and candidate database names.
+
+```powershell
+sqlcmd -S '(localdb)\MSSQLLocalDB' -d master -E -b -i scripts/migrations/compare-salon-history.sql -v "BeforeDatabase=$baseline" "AfterDatabase=$candidate"
+sqlcmd -S '(localdb)\MSSQLLocalDB' -d master -E -b -i scripts/migrations/compare-service-branch-behavior.sql -v "BeforeDatabase=$baseline" "AfterDatabase=$candidate"
+```
+
+The branch comparison checks all active service assignments, effective prices on the Kuwait business date, categories, durations, names, and active skill eligibility and attributes. In the November rehearsal it matched 204 branch-service rows and 494 branch-employee skill rows in Keifac, and 98 branch-service rows and 425 branch-employee skill rows in Shams.
+
+The November rehearsal merged 18 Keifac groups (154 moved branch assignments) and Shams Beard Trim 2 (92 into 58, branch 4). Shams Branch 4 gains the shared service image where the old branch service had no image. Both sets of ten historical tables matched their baselines. Daily Sales Detail returned the same historical rows with retired and shared IDs in the sampled branches (five rows in Keifac branch 5 and one in Shams branch 4). The report filter options query exposes the shared ID for those historical sales. A new sale for each sampled shared ID passed catalog and quote pricing, invoice and payment read-back, idempotent retry, Daily Sales and receipt PDF verification.
+
+The Keifac Branch 3 Safra draft was remapped from 172 to 170, retaining the employee and checkout payload on both the line and context rows. Two Branch 6 service lines still reference employees without an active assignment in that branch. Resolve those selections in POS before attempting their merge. The remaining 13 Shams groups retain their branch-specific service details and skills. A shared catalog identity for these variants would require branch-specific details throughout service editing and downstream consumers.
+
+## Service Save release baseline
+
 The November 21, 2026 backups of KeifacSalonDB and saloonshams both contain all 11 migrations through `20261007121850_AuditModelSync20261007`. The current EF model matches its migration snapshot. On isolated LocalDB candidates, EF reports that both databases are current. Keep both catalog storage patterns for this release.
 
 | Check | KeifacSalonDB | saloonshams |

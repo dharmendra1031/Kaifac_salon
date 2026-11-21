@@ -103,7 +103,7 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                 " · " + (item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer")))
             .ToArray();
 
-        var serviceRows = await _dbContext.InvoiceLines
+        var historicalServiceLines = _dbContext.InvoiceLines
             .AsNoTracking()
             .Where(item =>
                 item.SalonId == branch.SalonId &&
@@ -114,13 +114,25 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                 item.CreatedAtUtc <= asOfUtc &&
                 item.Invoice.CreatedAtUtc <= asOfUtc &&
                 item.Invoice.LocalBusinessDate >= from &&
-                item.Invoice.LocalBusinessDate <= to)
-            .Select(item => new
+                item.Invoice.LocalBusinessDate <= to);
+        var serviceRows = await (
+            from item in historicalServiceLines
+            join alias in ServiceReportAliases()
+                on new { item.SalonId, item.Invoice.BranchId, ServiceId = item.ServiceId!.Value }
+                equals new { alias.SalonId, alias.BranchId, ServiceId = alias.HistoricalServiceId }
+                into matchingAliases
+            from alias in matchingAliases.DefaultIfEmpty()
+            join target in _dbContext.Services.AsNoTracking()
+                on new { item.SalonId, ServiceId = (long?)alias.CurrentServiceId }
+                equals new { target.SalonId, ServiceId = (long?)target.Id }
+                into matchingTargets
+            from target in matchingTargets.DefaultIfEmpty()
+            select new
             {
-                Id = item.ServiceId!.Value,
-                item.ItemCodeSnapshot,
-                item.ItemNameEnglishSnapshot,
-                item.ItemNameArabicSnapshot
+                Id = target == null ? item.ServiceId!.Value : target.Id,
+                ItemCodeSnapshot = target == null ? item.ItemCodeSnapshot : target.Code,
+                ItemNameEnglishSnapshot = target == null ? item.ItemNameEnglishSnapshot : target.NameEnglish,
+                ItemNameArabicSnapshot = target == null ? item.ItemNameArabicSnapshot : target.NameArabic
             })
             .Distinct()
             .OrderBy(item => item.ItemNameEnglishSnapshot)
@@ -989,11 +1001,22 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                     .Where(name => !string.IsNullOrWhiteSpace(name))));
     }
 
-    // New branch service codes retain the old service ID for historical invoice filtering.
+    private sealed record ServiceReportAlias(
+        long SalonId, long BranchId, long HistoricalServiceId, long CurrentServiceId);
+
+    private IQueryable<ServiceReportAlias> ServiceReportAliases() =>
+        _dbContext.Database.SqlQueryRaw<ServiceReportAlias>(
+            "SELECT SalonId, BranchId, HistoricalServiceId, CurrentServiceId FROM dbo.service_report_aliases");
+
     private IQueryable<long> MatchingServiceLineIds(long serviceId)
     {
+        var aliases = ServiceReportAliases();
         return _dbContext.InvoiceLines.AsNoTracking()
             .Where(line => line.ServiceId == serviceId ||
+                aliases.Any(alias => alias.SalonId == line.SalonId &&
+                    alias.BranchId == line.Invoice.BranchId &&
+                    ((alias.CurrentServiceId == serviceId && alias.HistoricalServiceId == line.ServiceId) ||
+                     (alias.HistoricalServiceId == serviceId && alias.CurrentServiceId == line.ServiceId))) ||
                 (line.ServiceId.HasValue && _dbContext.Services.Any(service =>
                     service.SalonId == line.SalonId &&
                     ((service.Id == serviceId && service.Code ==

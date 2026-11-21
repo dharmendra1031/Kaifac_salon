@@ -282,6 +282,17 @@
   margin: 0;
 }
 
+.service-branches__impact {
+  border-block-start: 1px solid var(--ui-border);
+  padding-block-start: 0.75rem;
+  overflow-wrap: anywhere;
+}
+
+.service-branches__impact ul {
+  margin-block: 0.5rem 0;
+  padding-inline-start: 1.25rem;
+}
+
 .service-branches__scheduled {
   flex-basis: 100%;
   color: var(--ui-text-subdued);
