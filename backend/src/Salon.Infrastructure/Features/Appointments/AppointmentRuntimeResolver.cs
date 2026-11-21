@@ -327,6 +327,13 @@ public sealed class AppointmentRuntimeResolver(SalonDbContext dbContext)
         }
     }
 
+    // Catalog pricing needs the branch-local business date even when
+    // appointments are disabled. Resolving a date must not require enabling
+    // the appointment module or validating the full booking policy.
+    public static DateOnly GetBranchLocalDate(string timeZoneId) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(
+            DateTime.UtcNow, ResolveTimeZone(timeZoneId)));
+
     private static TimeZoneInfo ResolveTimeZone(string timeZoneId)
     {
         try
