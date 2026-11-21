@@ -545,33 +545,11 @@ export function ServiceForm({
                     return;
                   }
 
-                  const prefix = `${selectedCategory.code}-`;
-
-                  const highestServiceNumber = services
-                    .filter(
-                      (item) =>
-                        String(item.categoryId) === String(value) &&
-                        item.code.startsWith(prefix) &&
-                        (!service || item.id !== service.id),
-                    )
-                    .reduce((highest, item) => {
-                      const suffix = item.code.slice(prefix.length);
-                      const serviceNumber = Number.parseInt(
-                        suffix,
-                        10,
-                      );
-
-                      if (!Number.isFinite(serviceNumber)) {
-                        return highest;
-                      }
-
-                      return Math.max(highest, serviceNumber);
-                    }, 0);
-
+                  // Server generates codes; paginated UI rows cannot determine the next code.
                   setDraft((current) => ({
                     ...current,
                     categoryId: value,
-                    code: `${selectedCategory.code}-${highestServiceNumber + 1}`,
+                    code: service?.code ?? '',
                   }));
                 }}                options={categories.map(
                   (category) => ({
@@ -593,6 +571,9 @@ export function ServiceForm({
               />
             </Field>
 
+            {service && String(service.categoryId) !== draft.categoryId && (
+              <p className="service-form-note">{t('Service code will be regenerated on save.')}</p>
+            )}
             {service ? (
               <Field htmlFor="service-code" label={t('Service code')}>
                 <TextInput disabled id="service-code" value={draft.code} />
