@@ -67,6 +67,8 @@ const admin = new Map<string, string>([
   ['Edit price', 'कीमत बदलें'],
   ['Save price', 'कीमत सेव करें'],
   ['Discard unsaved changes?', 'बिना सेव किए बदलाव छोड़ना चाहते हैं?'],
+  ['Category and duration are shared master settings across all branches. Set different prices in branch settings.', 'कैटेगरी और अवधि सभी ब्रांचों में एक ही सर्विस मास्टर की सेटिंग हैं। अलग-अलग कीमतें ब्रांच सेटिंग में रखें।'],
+  ['Changing the category or duration affects all assigned branches and booking availability. Continue?', 'कैटेगरी या अवधि बदलने से सभी जुड़ी ब्रांचों और बुकिंग की उपलब्धता पर असर पड़ेगा। जारी रखें?'],
   ['Manage categories', 'कैटेगरी मैनेज करें'],
   ['Show more services', 'और सर्विस दिखाएँ'],
   ['View services', 'सर्विस देखें'],
