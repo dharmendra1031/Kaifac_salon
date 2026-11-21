@@ -68,7 +68,9 @@ export function CartLine({
         : [],
     [employees, line.id, line.type],
   );
-  const assignedEmployee = employees.find((employee) => employee.id === employeeId);
+  const assignedEmployee = eligibleEmployees.find((employee) => employee.id === employeeId);
+  const invalidEmployeeSelection = line.type === 'SERVICE' && employeeId !== null &&
+    !isLoadingEmployees && !assignedEmployee;
   const lineName = locale === 'ar' && line.nameArabic.trim() ? line.nameArabic : line.nameEnglish;
   const stockMaximum =
     line.type === 'PRODUCT' && line.trackStock
@@ -87,7 +89,7 @@ export function CartLine({
           </small>
           {line.type === 'SERVICE' && (
             <span className="enterprise-cart-line__employee">
-              {assignedEmployee
+              {invalidEmployeeSelection ? copy.invalidEmployeeSelection : assignedEmployee
                 ? locale === 'ar' && assignedEmployee.nameArabic.trim()
                   ? assignedEmployee.nameArabic
                   : assignedEmployee.nameEnglish
@@ -154,6 +156,7 @@ export function CartLine({
         discountReasons={discountReasons}
         eligibleEmployees={eligibleEmployees}
         employeeId={employeeId}
+        invalidEmployeeSelection={invalidEmployeeSelection}
         isLoadingEmployees={isLoadingEmployees}
         line={line}
         lineDiscount={lineDiscount}
