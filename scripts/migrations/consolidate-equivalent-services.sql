@@ -36,10 +36,10 @@ SELECT DISTINCT s.target_id, N'Service details differ'
 FROM #Services s JOIN #Services t ON t.id = s.target_id
 WHERE s.id <> t.id AND EXISTS (
     SELECT s.name_arabic, s.service_category_id, s.duration_minutes,
-        s.description_english, s.description_arabic
+        s.description_english, s.description_arabic, s.display_order
     EXCEPT
     SELECT t.name_arabic, t.service_category_id, t.duration_minutes,
-        t.description_english, t.description_arabic
+        t.description_english, t.description_arabic, t.display_order
 );
 INSERT #Blocked
 SELECT DISTINCT s.target_id, N'Source has a different service image'
