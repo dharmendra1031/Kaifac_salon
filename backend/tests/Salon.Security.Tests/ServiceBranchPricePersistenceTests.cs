@@ -112,6 +112,26 @@ public sealed class ServiceBranchPricePersistenceTests
             Assert.Equal("Massage", (await db.Services.AsNoTracking()
                 .SingleAsync(item => item.Id == distinct.Id)).NameEnglish);
 
+            // Retired duplicates remain as history anchors and must not reappear in POS.
+            var retired = new SalonService
+            {
+                SalonId = salon.Id, ServiceCategoryId = category.Id, Code = "RETIRED-HAIR",
+                NameEnglish = "Haircut", NameArabic = "Haircut", DurationMinutes = 30,
+                Price = 14m, IsActive = false,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchC.Id }
+                ]
+            };
+            db.Services.Add(retired);
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.ChangeServiceStatusAsync(new ChangeSalonServiceStatusCommand(
+                    retired.Id, true, retired.VersionNumber)));
+            Assert.False((await db.Services.AsNoTracking()
+                .SingleAsync(item => item.Id == retired.Id)).IsActive);
+
             db.ChangeTracker.Clear();
             var saved = await db.Services.AsNoTracking()
                 .Include(item => item.BranchAvailability)
