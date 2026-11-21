@@ -24,7 +24,30 @@ $api = $null
 
 function Pass([string]$What) { Write-Host "PASS: $What" -ForegroundColor Green }
 function GetApi([string]$Path, [hashtable]$Headers = @{}) {
-    Invoke-RestMethod -Uri ($url + $Path) -Method Get -Headers $Headers -TimeoutSec 30
+    try {
+        Invoke-RestMethod -Uri ($url + $Path) -Method Get -Headers $Headers -TimeoutSec 30 -ErrorAction Stop
+    }
+    catch {
+        Write-Host "FAILED API GET: $Path" -ForegroundColor Red
+        $response = $_.Exception.Response
+        if ($null -ne $response) {
+            Write-Host ("HTTP status: " + [int]$response.StatusCode)
+            try {
+                $stream = $response.GetResponseStream()
+                if ($null -ne $stream) {
+                    $reader = New-Object System.IO.StreamReader($stream)
+                    try {
+                        $body = $reader.ReadToEnd()
+                        if ($body.Length -gt 2500) { $body = $body.Substring(0, 2500) }
+                        if ($body) { Write-Host "Server response: $body" }
+                    }
+                    finally { $reader.Dispose() }
+                }
+            }
+            catch { Write-Warning "Could not read HTTP error body." }
+        }
+        throw
+    }
 }
 function RandomSecret {
     $bytes = New-Object byte[] 48
@@ -108,6 +131,9 @@ try {
     }
 
     if ($Login) {
+        if ($Login -eq 'YOUR_EXISTING_KEIFAC_LOGIN') {
+            throw 'Replace YOUR_EXISTING_KEIFAC_LOGIN with your actual user login, or omit -Login for public-only checks.'
+        }
         $secure = Read-Host 'Existing Keifac user password (entered locally)' -AsSecureString
         $cred = New-Object System.Management.Automation.PSCredential($Login, $secure)
         $body = @{ login=$Login; password=$cred.GetNetworkCredential().Password } | ConvertTo-Json -Compress
@@ -142,6 +168,19 @@ try {
         Write-Warning 'Authenticated checks SKIPPED. Supply -Login with an existing account to check Admin/POS/Appointments/Reports.'
     }
     Write-Host 'READ-ONLY API SMOKE COMPLETE. No POS sale or booking was created.' -ForegroundColor Green
+}
+catch {
+    # Logs are captured even when an early anonymous GET (e.g. customer catalog)
+    # fails; the original script only printed the generic HTTP 500 message.
+    Write-Host "Smoke failed: $($_.Exception.Message)" -ForegroundColor Red
+    foreach ($file in @('07_api_stderr.txt', '07_api_stdout.txt')) {
+        $log = Join-Path $reportDir $file
+        if (Test-Path -LiteralPath $log) {
+            Write-Host "Last 75 lines of $file"
+            Get-Content -LiteralPath $log -Tail 75 -ErrorAction SilentlyContinue
+        }
+    }
+    throw
 }
 finally {
     if ($null -ne $api) {
