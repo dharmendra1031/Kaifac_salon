@@ -99,6 +99,19 @@ public sealed class ServiceBranchPricePersistenceTests
                     category.Id, "AUTO", "Another Haircut", "Haircut", null, null, null,
                     30, 14m, 0, [branchC.Id], [])));
 
+            // Renaming an unrelated branch-C service to the salon's Haircut
+            // must also be blocked without corrupting the tracked entity.
+            var distinct = await serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                category.Id, "AUTO", "Massage", "Massage", null, null, null,
+                30, 14m, 0, [branchC.Id], []));
+            await Assert.ThrowsAsync<ServiceManagementConflictException>(() =>
+                serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                    distinct.Id, category.Id, distinct.Code, "Haircut", "Massage",
+                    null, null, null, 30, 14m, 0, [branchC.Id],
+                    distinct.VersionNumber, [])));
+            Assert.Equal("Massage", (await db.Services.AsNoTracking()
+                .SingleAsync(item => item.Id == distinct.Id)).NameEnglish);
+
             db.ChangeTracker.Clear();
             var saved = await db.Services.AsNoTracking()
                 .Include(item => item.BranchAvailability)
