@@ -39,6 +39,9 @@ public sealed class AppointmentSchedulingService(
                 item.NameEnglish,
                 item.NameArabic,
                 item.DurationMinutes,
+                item.Category.Id,
+                item.Category.NameEnglish,
+                item.Category.NameArabic,
                 item.Price,
                 item.BranchPriceOverrides.Where(overrideItem =>
                         overrideItem.BranchId == runtime.BranchId
@@ -64,7 +67,10 @@ public sealed class AppointmentSchedulingService(
                 item.NameEnglish,
                 item.NameArabic,
                 item.DurationMinutes,
-                item.OverridePrice ?? item.BasePrice
+                item.OverridePrice ?? item.BasePrice,
+                item.CategoryId,
+                item.CategoryNameEnglish,
+                item.CategoryNameArabic
             ))
             .ToArray();
     }
@@ -535,6 +541,9 @@ public sealed class AppointmentSchedulingService(
         string NameEnglish,
         string NameArabic,
         int DurationMinutes,
+        long CategoryId,
+        string CategoryNameEnglish,
+        string CategoryNameArabic,
         decimal BasePrice,
         decimal? OverridePrice
     );
