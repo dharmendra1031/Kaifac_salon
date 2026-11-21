@@ -15,6 +15,12 @@ Keifac already uses the previous branch-service cutover for 190 service IDs. The
 
 Shams already assigns its active services to individual branches and has no encoded branch-service codes. Four active assignment rows and four active employee skill rows point to inactive services. The POS catalog and checkout and the appointment staff lookup require an active service. Preserve the inactive service records for existing references. The older `keifac_branch_services_production.sql` script was written for the October Keifac dataset and is inapplicable to both November backups.
 
+## Report rehearsal results
+
+The current backend report service returned identical results between the baseline and candidate for each salon. The comparison used an authorized branch, a seven-day historical window, the same snapshot time, and every result page. It covered Daily Sales Summary, Daily Sales Detail with a service filter, Service Sales Summary with a service filter, and Staff-wise Service Sales Detail with a service filter. For the sampled Keifac service, its legacy ID and mapped ID returned the same Daily Sales Detail rows.
+
+This checked the report service against both restored copies. Comparing with the deployed application and exercising the Admin screens remain separate deployment checks.
+
 ## Rehearse a later release
 
 Keep the live backup files in approved private storage. On a Windows workstation with SQL Server LocalDB, `sqlcmd`, the .NET SDK and the EF CLI, run from the checkout you intend to deploy.
