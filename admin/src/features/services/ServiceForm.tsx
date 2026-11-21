@@ -132,7 +132,7 @@ export function ServiceForm({
     const namesChanged = !service ||
       lookupEnglish.toLocaleLowerCase() !== service.nameEnglish.trim().toLocaleLowerCase() ||
       lookupArabic.toLocaleLowerCase() !== service.nameArabic.trim().toLocaleLowerCase();
-    if (!namesChanged || (!lookupEnglish && !lookupArabic)) {
+    if (!draft.categoryId || !namesChanged || (!lookupEnglish && !lookupArabic)) {
       setExistingMatches([]);
       setIsCheckingMatches(false);
       return;
@@ -152,7 +152,7 @@ export function ServiceForm({
           let page = 1;
           while (!cancelled) {
             const result = await getServices(token, {
-              branchId: '', categoryId: '', includeInactive: false,
+              branchId: '', categoryId: draft.categoryId, includeInactive: false,
               search, page, pageSize: 100,
             });
             for (const item of result.items) {
@@ -160,7 +160,8 @@ export function ServiceForm({
                 item.nameEnglish.trim().toLocaleLowerCase() === lookupEnglish.toLocaleLowerCase();
               const sameArabic = lookupArabic.length > 0 &&
                 item.nameArabic.trim().toLocaleLowerCase() === lookupArabic.toLocaleLowerCase();
-              if ((sameEnglish || sameArabic) && item.id !== service?.id)
+              if (item.categoryId === Number(draft.categoryId) &&
+                  (sameEnglish || sameArabic) && item.id !== service?.id)
                 matches.set(item.id, item);
             }
             if (result.items.length === 0 || page * result.pageSize >= result.totalCount) break;
@@ -179,7 +180,7 @@ export function ServiceForm({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [service, token, lookupEnglish, lookupArabic]);
+  }, [service, token, lookupEnglish, lookupArabic, draft.categoryId]);
   const existingService = existingMatches[0];
 
   const visibleBranches = useMemo(() => {
@@ -259,7 +260,7 @@ export function ServiceForm({
     setError(null);
     if (existingService) {
       setError(new ApiError(409, t('Service already exists'),
-        t('This service already exists in the salon. Edit its master and assign branches instead of creating a duplicate.')));
+        t('This service already exists in this category. Edit its master and assign branches instead of creating a duplicate.')));
       return;
     }
 
@@ -463,7 +464,7 @@ export function ServiceForm({
         {existingService && (
           <InlineAlert
             title={t('Service already exists')}
-            message={t('This service already exists in the salon. Edit its master and assign branches instead of creating a duplicate.')}
+            message={t('This service already exists in this category. Edit its master and assign branches instead of creating a duplicate.')}
           />
         )}
         {pricesUnavailable && (
