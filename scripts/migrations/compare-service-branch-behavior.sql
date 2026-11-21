@@ -10,6 +10,7 @@ DECLARE @Date date = CONVERT(date, DATEADD(hour, 3, SYSUTCDATETIME()));
 SELECT s.salon_id, a.branch_id, s.id,
        COALESCE(m.CurrentServiceId, s.id) AS shared_id,
        s.service_category_id, s.name_english, s.name_arabic, s.duration_minutes,
+       s.description_english, s.description_arabic, s.image_url, s.display_order,
        COALESCE(p.price, s.price) AS effective_price
 INTO #BeforeCatalog
 FROM [$(BeforeDatabase)].dbo.services s
@@ -28,6 +29,7 @@ WHERE s.is_active = 1 AND s.deleted_at_utc IS NULL;
 
 SELECT s.salon_id, a.branch_id, s.id AS shared_id,
        s.service_category_id, s.name_english, s.name_arabic, s.duration_minutes,
+       s.description_english, s.description_arabic, s.image_url, s.display_order,
        COALESCE(p.price, s.price) AS effective_price
 INTO #AfterCatalog
 FROM [$(AfterDatabase)].dbo.services s
@@ -61,13 +63,14 @@ JOIN [$(AfterDatabase)].dbo.employee_branch_assignments a
 WHERE k.is_active = 1 AND k.deleted_at_utc IS NULL AND a.is_active = 1 AND a.deleted_at_utc IS NULL;
 
 SELECT salon_id, branch_id, shared_id, service_category_id,
-       name_english, name_arabic, duration_minutes, effective_price
+       name_english, name_arabic, duration_minutes,
+       description_english, description_arabic, image_url, display_order, effective_price
 INTO #ExpectedCatalog FROM #BeforeCatalog;
 
 IF (SELECT COUNT(*) FROM #ExpectedCatalog) <> (SELECT COUNT(*) FROM #AfterCatalog)
    OR EXISTS (SELECT * FROM #ExpectedCatalog EXCEPT SELECT * FROM #AfterCatalog)
    OR EXISTS (SELECT * FROM #AfterCatalog EXCEPT SELECT * FROM #ExpectedCatalog)
-    THROW 51001, 'Branch availability, service details or effective prices changed.', 1;
+    THROW 51001, 'Branch availability, service details, images, descriptions or effective prices changed.', 1;
 
 IF (SELECT COUNT(*) FROM #BeforeSkills) <> (SELECT COUNT(*) FROM #AfterSkills)
    OR EXISTS (SELECT * FROM #BeforeSkills EXCEPT SELECT * FROM #AfterSkills)
