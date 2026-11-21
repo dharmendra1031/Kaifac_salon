@@ -21,6 +21,8 @@ The current backend report service returned identical results between the baseli
 
 This checked the report service against both restored copies. Comparing with the deployed application and exercising the Admin screens remain separate deployment checks.
 
+In separate write-test copies, the current service management backend saved a new service with the requested price, duration and single branch assignment in both catalogs. The saved service was visible when filtering by its assigned branch and absent when filtering by a second branch. The ten historical tables still matched their baselines after each catalog write.
+
 ## Rehearse a later release
 
 Keep the live backup files in approved private storage. On a Windows workstation with SQL Server LocalDB, `sqlcmd`, the .NET SDK and the EF CLI, run from the checkout you intend to deploy.
