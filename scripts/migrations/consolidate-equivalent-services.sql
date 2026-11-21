@@ -247,6 +247,18 @@ JOIN #Services s ON s.id = i.target_id AND s.salon_id = i.salon_id
 ORDER BY i.salon_id, i.target_id;
 SELECT a.* INTO #Move FROM #Assignments a WHERE a.id <> a.target_id
     AND NOT EXISTS (SELECT 1 FROM #Blocked b WHERE b.target_id = a.target_id);
+-- Compact headline for the dry-run log; the preceding resultsets provide
+-- per-employee mapping details and exact reasons for unsafe groups.
+SELECT DB_NAME() AS database_name,
+    (SELECT COUNT(DISTINCT target_id) FROM #Services WHERE group_size > 1) AS duplicate_groups,
+    (SELECT COUNT(DISTINCT target_id) FROM #Blocked) AS blocked_groups,
+    (SELECT COUNT(*) FROM #Move) AS safe_candidate_branch_moves,
+    (SELECT COUNT(*) FROM #SkillAccessDeltas WHERE change_type = N'WOULD_GAIN') AS would_gain_skills,
+    (SELECT COUNT(*) FROM #SkillAccessDeltas WHERE change_type = N'WOULD_LOSE') AS would_lose_skills,
+    (SELECT COUNT(*) FROM dbo.employee_skills sk
+        JOIN (SELECT DISTINCT salon_id, id FROM #Move) m
+            ON m.salon_id = sk.salon_id AND m.id = sk.service_id
+        WHERE sk.deleted_at_utc IS NULL) AS safe_candidate_skill_moves;
 SELECT * FROM #Move ORDER BY target_id, branch_id;
 IF @Apply = 0
 BEGIN
