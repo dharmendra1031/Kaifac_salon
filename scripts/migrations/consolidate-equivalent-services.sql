@@ -13,8 +13,17 @@ SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 DECLARE @Apply int = $(Apply);
 IF @Apply IS NULL OR @Apply NOT IN (0, 1)
     THROW 51016, 'Apply must be exactly 0 or 1.', 1;
-IF DB_NAME() NOT IN (N'KeifacSalonDB_Audit_Merge', N'saloonshams_Audit_Merge')
-    THROW 51000, 'This rehearsal targets only the two isolated merge databases.', 1;
+-- Allow only the two original rehearsal databases or a *fresh, uniquely named*
+-- Keifac merge clone. Never allow the source KeifacSalonDB itself.
+DECLARE @ActualDatabase sysname = DB_NAME();
+DECLARE @KeifacClonePrefix nvarchar(64) = N'KeifacSalonDB_Merge_Audit_';
+IF @ActualDatabase NOT IN (N'KeifacSalonDB_Audit_Merge', N'saloonshams_Audit_Merge')
+   AND NOT (
+       LEFT(@ActualDatabase, LEN(@KeifacClonePrefix)) = @KeifacClonePrefix
+       AND LEN(@ActualDatabase) = LEN(@KeifacClonePrefix) + 8
+       AND RIGHT(@ActualDatabase, 8) NOT LIKE N'%[^0-9a-f]%'
+   )
+    THROW 51000, 'Rehearsal requires an isolated, explicitly named audit database; original KeifacSalonDB is not permitted.', 1;
 IF OBJECT_ID(N'dbo.service_report_aliases', N'U') IS NULL
     THROW 51001, 'Apply the service report alias EF migration first.', 1;
 
