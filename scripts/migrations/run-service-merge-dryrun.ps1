@@ -19,8 +19,12 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
 $mergeScript = Join-Path $PSScriptRoot 'consolidate-equivalent-services.sql'
+$diagnosticScript = Join-Path $PSScriptRoot 'diagnose-service-merge-blockers.sql'
 if (-not (Test-Path -LiteralPath $mergeScript -PathType Leaf)) {
-    throw "Migration source script not found: $mergeScript. Pull development first."
+    throw "Migration source script not found: $mergeScript. Fetch development first."
+}
+if (-not (Test-Path -LiteralPath $diagnosticScript -PathType Leaf)) {
+    throw "Missing read-only POS/service diagnostic: $diagnosticScript. Export all three scripts from development."
 }
 if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
     throw 'sqlcmd not found. Install SQL Server Command Line Utilities or add sqlcmd to PATH.'
@@ -96,6 +100,7 @@ foreach ($database in $databases) {
     $beforeFile = Join-Path $runDirectory "$database-counts-before.txt"
     $afterFile = Join-Path $runDirectory "$database-counts-after.txt"
     $outputFile = Join-Path $runDirectory "$database-employee-skills-dryrun.txt"
+    $blockersFile = Join-Path $runDirectory "$database-blocker-details.txt"
 
     & sqlcmd -S $Server -d $database -E -b -W -w 4096 -Q $preflight -o $checkFile
     if ($LASTEXITCODE -ne 0) {
@@ -112,11 +117,14 @@ foreach ($database in $databases) {
     & sqlcmd -S $Server -d $database -E -b -W -w 4096 -i $mergeScript -v 'Apply=0' -o $outputFile
     $dryRunExitCode = $LASTEXITCODE
 
+    & sqlcmd -S $Server -d $database -E -b -W -w 4096 -i $diagnosticScript -o $blockersFile
+    $diagnosticExitCode = $LASTEXITCODE
+
     & sqlcmd -S $Server -d $database -E -b -W -h -1 -Q $counts -o $afterFile
     $afterExitCode = $LASTEXITCODE
 
-    if ($dryRunExitCode -ne 0 -or $afterExitCode -ne 0) {
-        $failures += "$database : SQL error (dry-run=$dryRunExitCode, post-counts=$afterExitCode). Check output."
+    if ($dryRunExitCode -ne 0 -or $diagnosticExitCode -ne 0 -or $afterExitCode -ne 0) {
+        $failures += "$database : SQL error (dry-run=$dryRunExitCode, details=$diagnosticExitCode, post-counts=$afterExitCode). Check output."
         continue
     }
     $before = (Get-Content -LiteralPath $beforeFile -Raw).Trim()
@@ -128,8 +136,10 @@ foreach ($database in $databases) {
 
     $report += "$database : DRY RUN OK, six storage counts unchanged"
     $report += "  Employee skill mapping, WOULD_GAIN/WOULD_LOSE, blockers and image selection: $outputFile"
+    $report += "  Service attribute, branch, employee skill and POS blocker details: $blockersFile"
     Write-Host "  Completed without changing row counts." -ForegroundColor Green
     Write-Host "  Full report: $outputFile"
+    Write-Host "  Diagnostic details: $blockersFile"
 }
 
 $report += ''
