@@ -35,6 +35,17 @@ Review both proposed Arabic names. On a **disposable cloned, backed-up rehearsal
 
 All Shams service duration/category differences remain. Existing runtime uses one `services.duration_minutes` and one `services.service_category_id` for a shared master. Branch-4's 60-minute Regular Haircut is **not** interchangeable with its 30-minute master until the business explicitly approves aligning these service semantics or the application implements branch-specific attributes consistently across service Admin, POS, employee-skill booking, appointment slots, packages, reports and customer clients. **Do not force these merges by dropping the detail guard.**
 
+## Verified isolated Shams repair (user SQL transcript, 21 Nov 2026)
+
+The operator ran `scripts/migrations/repair-shams-numeric-arabic-service-names.sql` against **`saloonshams_Audit_Merge` only**, after a copy-only SQL Server backup and successful `RESTORE VERIFYONLY WITH CHECKSUM`.
+
+- `Apply=0`: preview displayed numeric Arabic placeholders `1.000` for service 66 (Scrub) and 75 (Hair Highlighting).
+- `Apply=1`: returned **`CLONE_REPAIR_APPLIED`, `repaired_service_names = 2`** after copying the already-existing same-service Arabic labels from IDs 98 (`سنفرة`) and 7 (`تحديد شعر`).
+- The prior `QUOTED_IDENTIFIER` session setting error was corrected in the SQL script and the subsequent attempt succeeded.
+- **No production write is evidenced.** This script is name-guarded to the isolated Shams clone, and the Keifac database was not targeted.
+- Need a **read-only post-write verification query** for IDs 66 and 75, followed by a fresh `Apply=0` consolidation dry run for both clones. This determines whether Shams Hair Highlighting becomes a safe candidate and whether the Scrub name-conflict blocker clears. **Do not claim either is unblocked until the fresh report exists.**
+- Shams category, duration, and other non-image attribute differences remain unapproved. Merge `Apply=1` remains prohibited pending separate review.
+
 ## Release gate
 
 1. Re-run `run-service-merge-dryrun.ps1` to inspect `WOULD_GAIN/WOULD_LOSE` and exact blocked groups on the *appropriate refreshed clones*.
