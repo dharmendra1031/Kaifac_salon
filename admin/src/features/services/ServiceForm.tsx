@@ -129,7 +129,10 @@ export function ServiceForm({
   const lookupEnglish = draft.nameEnglish.trim();
   const lookupArabic = draft.nameArabic.trim();
   useEffect(() => {
-    if (service || (!lookupEnglish && !lookupArabic)) {
+    const namesChanged = !service ||
+      lookupEnglish.toLocaleLowerCase() !== service.nameEnglish.trim().toLocaleLowerCase() ||
+      lookupArabic.toLocaleLowerCase() !== service.nameArabic.trim().toLocaleLowerCase();
+    if (!namesChanged || (!lookupEnglish && !lookupArabic)) {
       setExistingMatches([]);
       setIsCheckingMatches(false);
       return;
@@ -137,6 +140,7 @@ export function ServiceForm({
 
     let cancelled = false;
     setExistingMatches([]);
+    setIsCheckingMatches(false);
     const timer = window.setTimeout(async () => {
       const searches = Array.from(new Set([lookupEnglish, lookupArabic]
         .filter((value) => value.length >= 2)));
@@ -156,7 +160,8 @@ export function ServiceForm({
                 item.nameEnglish.trim().toLocaleLowerCase() === lookupEnglish.toLocaleLowerCase();
               const sameArabic = lookupArabic.length > 0 &&
                 item.nameArabic.trim().toLocaleLowerCase() === lookupArabic.toLocaleLowerCase();
-              if (sameEnglish || sameArabic) matches.set(item.id, item);
+              if ((sameEnglish || sameArabic) && item.id !== service?.id)
+                matches.set(item.id, item);
             }
             if (result.items.length === 0 || page * result.pageSize >= result.totalCount) break;
             page += 1;
@@ -252,7 +257,7 @@ export function ServiceForm({
     if (pricesUnavailable) return;
 
     setError(null);
-    if (!service && existingService) {
+    if (existingService) {
       setError(new ApiError(409, t('Service already exists'),
         t('This service already exists in the salon. Edit its master and assign branches instead of creating a duplicate.')));
       return;
