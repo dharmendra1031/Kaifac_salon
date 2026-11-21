@@ -19,6 +19,7 @@ OUTER APPLY (
     SELECT TOP (1) member.image_url
     FROM [$(BeforeDatabase)].dbo.services member
     WHERE member.salon_id = target.salon_id
+      AND member.service_category_id = target.service_category_id
       AND member.name_english = target.name_english
       AND member.id <> target.id
       AND member.is_active = 1 AND member.deleted_at_utc IS NULL
@@ -30,6 +31,7 @@ WHERE target.is_active = 1 AND target.deleted_at_utc IS NULL
       SELECT MIN(candidate.id)
       FROM [$(BeforeDatabase)].dbo.services candidate
       WHERE candidate.salon_id = target.salon_id
+        AND candidate.service_category_id = target.service_category_id
         AND candidate.name_english = target.name_english
         AND candidate.is_active = 1 AND candidate.deleted_at_utc IS NULL
   )
@@ -39,6 +41,7 @@ WHERE target.is_active = 1 AND target.deleted_at_utc IS NULL
       JOIN [$(BeforeDatabase)].dbo.services source
         ON source.salon_id = alias.SalonId AND source.id = alias.HistoricalServiceId
       WHERE alias.SalonId = target.salon_id AND alias.CurrentServiceId = target.id
+        AND source.service_category_id = target.service_category_id
         AND source.is_active = 1 AND source.deleted_at_utc IS NULL
         AND source.name_english = target.name_english AND source.id <> target.id
   );
