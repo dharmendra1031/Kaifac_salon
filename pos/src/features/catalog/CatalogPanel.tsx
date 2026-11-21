@@ -288,6 +288,13 @@ export function CatalogPanel({
                   </div>
                   <div className="modern-catalog-card__body">
                     <small>{itemTypeLabel(item.type, copy)}</small>
+                    {item.type === 'SERVICE' && item.categoryNameEnglish && (
+                      <small className="pos-service-category">
+                        {locale === 'ar' && item.categoryNameArabic?.trim()
+                          ? item.categoryNameArabic
+                          : item.categoryNameEnglish}
+                      </small>
+                    )}
                     <h3 title={itemName}>{itemName}</h3>
                     <p>{item.code}</p>
                     {item.type === 'PRODUCT' && item.trackStock && (
