@@ -2,6 +2,17 @@
 
 **Target branch:** `development`. **Status:** NOT APPROVED FOR PRODUCTION. Both sites have independent live SQL databases; do not cross-copy IDs or run a single unscoped data migration.
 
+## Revised master identity rule (approved 21 Nov 2026)
+
+- A service category is a salon-level master. A service master is unique **within its category in that salon**, not globally by English or Arabic name.
+- Example: `Men > Haircut` and `Kids > Haircut` are two valid distinct master service identities, even in the same branch.
+- The *same* `Men > Haircut` should be reused across branches with `branch_service_availability`, with independent branch prices in `branch_service_price_overrides`.
+- Admin lookup, backend duplicate-name checks, and the consolidation/diagnostic/verification SQL are now category-scoped. Changing a service's category checks the destination category for an existing master. Activation is category-scoped as well.
+- The old November 21 V3 audit counted same-name services across different categories together. **Its reported 13 duplicate groups and 12 blocked groups are historical outputs under the previous policy**, not valid release totals under this changed code. Re-run current dry-run scripts before drawing any numeric conclusion.
+- Shams `Hair Conditioning` (15/86), `Hair Mask` (23/101) and `Scrub` (66/98) have different `service_category_id` values; under the new rule these are **separate masters**, not automatic consolidation candidates. Their category names and business definitions must still be verified if an operator believes the master categories themselves were accidentally duplicated.
+- Differences in duration, Arabic label, descriptions or display order **inside the same category** are still real blockers. This rule does not authorize rewriting appointments, POS drafts, employee skills, invoices or prices.
+- Neither production migration's Apply=1 gate is enabled, and no live data has been changed.
+
 ## Verified data and reference boundaries
 
 This is a migration review based on November 21 supplied read-only SQL outputs, original schema exports, and local rehearsal notes, **not** a direct production SQL execution.
