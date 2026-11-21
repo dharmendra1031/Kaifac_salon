@@ -129,93 +129,6 @@ public sealed class ScopedServicePackageManagementService(
             .ChangePackageStatusAsync(command, cancellationToken);
     }
 
-    public async Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        long? branchId,
-        long? serviceId,
-        bool includeInactive,
-        CancellationToken cancellationToken = default)
-    {
-        var scope = GetScope();
-        var access = await GetBranchAccessAsync(scope, cancellationToken);
-        ValidateReadableBranch(access, branchId);
-
-        var result = await CreateInner(scope, branchId: null)
-            .GetBranchPriceOverridesAsync(
-                branchId,
-                serviceId,
-                includeInactive,
-                cancellationToken);
-
-        return result with
-        {
-            Items = result.Items
-                .Where(item => access.ReadableBranchIds.Contains(item.BranchId))
-                .ToArray()
-        };
-    }
-
-    public Task<BranchServicePriceOverrideResult> CreateBranchPriceOverrideAsync(
-        CreateBranchServicePriceOverrideCommand command,
-        CancellationToken cancellationToken = default) =>
-        ExecuteSerializableAsync(
-            async transactionToken =>
-            {
-                var scope = GetScope();
-                var access = await GetBranchAccessAsync(scope, transactionToken);
-                ValidateManageableBranch(access, command.BranchId);
-
-                return await CreateInner(scope, command.BranchId)
-                    .CreateBranchPriceOverrideAsync(command, transactionToken);
-            },
-            cancellationToken);
-
-    public Task<BranchServicePriceOverrideResult> UpdateBranchPriceOverrideAsync(
-        UpdateBranchServicePriceOverrideCommand command,
-        CancellationToken cancellationToken = default) =>
-        ExecuteSerializableAsync(
-            async transactionToken =>
-            {
-                var scope = GetScope();
-                var access = await GetBranchAccessAsync(scope, transactionToken);
-                var existing = await GetPriceIdentityAsync(
-                    scope.SalonId,
-                    command.Id,
-                    transactionToken);
-
-                ValidateManageableBranch(access, existing.BranchId);
-                ValidateManageableBranch(access, command.BranchId);
-
-                if (existing.BranchId != command.BranchId ||
-                    existing.ServiceId != command.ServiceId)
-                {
-                    throw new ServicePackageConflictException(
-                        "The branch and service of an existing price rule cannot be changed. Deactivate it and create a new rule instead.");
-                }
-
-                return await CreateInner(scope, existing.BranchId)
-                    .UpdateBranchPriceOverrideAsync(command, transactionToken);
-            },
-            cancellationToken);
-
-    public Task<BranchServicePriceOverrideResult> ChangeBranchPriceOverrideStatusAsync(
-        ChangeBranchServicePriceOverrideStatusCommand command,
-        CancellationToken cancellationToken = default) =>
-        ExecuteSerializableAsync(
-            async transactionToken =>
-            {
-                var scope = GetScope();
-                var access = await GetBranchAccessAsync(scope, transactionToken);
-                var existing = await GetPriceIdentityAsync(
-                    scope.SalonId,
-                    command.Id,
-                    transactionToken);
-                ValidateManageableBranch(access, existing.BranchId);
-
-                return await CreateInner(scope, existing.BranchId)
-                    .ChangeBranchPriceOverrideStatusAsync(command, transactionToken);
-            },
-            cancellationToken);
-
     private ServicePackageManagementService CreateInner(
         CurrentScope scope,
         long? branchId) =>
@@ -257,21 +170,6 @@ public sealed class ScopedServicePackageManagementService(
             }
         });
     }
-
-    private async Task<PriceIdentity> GetPriceIdentityAsync(
-        long salonId,
-        long id,
-        CancellationToken cancellationToken) =>
-        await _dbContext.BranchServicePriceOverrides
-            .AsNoTracking()
-            .Where(item =>
-                item.Id == id &&
-                item.SalonId == salonId &&
-                item.DeletedAtUtc == null)
-            .Select(item => new PriceIdentity(item.BranchId, item.ServiceId))
-            .SingleOrDefaultAsync(cancellationToken)
-        ?? throw new ServicePackageNotFoundException(
-            "Branch service price was not found.");
 
     private async Task<BranchAccess> GetBranchAccessAsync(
         CurrentScope scope,
@@ -396,17 +294,6 @@ public sealed class ScopedServicePackageManagementService(
         }
     }
 
-    private static void ValidateManageableBranch(
-        BranchAccess access,
-        long branchId)
-    {
-        if (!access.ManageableBranchIds.Contains(branchId))
-        {
-            throw new ServicePackageNotFoundException(
-                "Branch was not found or cannot be managed.");
-        }
-    }
-
     private static void ValidateAllCommandBranches(
         IReadOnlySet<long> readableBranchIds,
         IEnumerable<long> branchIds)
@@ -477,8 +364,6 @@ public sealed class ScopedServicePackageManagementService(
     }
 
     private sealed record CurrentScope(long UserId, long SalonId);
-
-    private sealed record PriceIdentity(long BranchId, long ServiceId);
 
     private sealed record ScopedPermission(
         string ScopeType,

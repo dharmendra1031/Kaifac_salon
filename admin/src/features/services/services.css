@@ -12,9 +12,76 @@
   min-width: 0;
 }
 
-.services-page .admin-split-grid--narrow {
-  grid-template-columns: minmax(380px, 0.78fr) minmax(0, 1.65fr);
+.services-page .services-category-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.services-page .services-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 4px;
+  font-size: 13px;
+}
+
+.services-page .services-pagination label,
+.services-page .services-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.services-page .services-pagination select {
+  min-width: 76px;
+}
+
+.service-form-section {
+  display: grid;
+  gap: 12px;
+  padding-block: 8px 18px;
+  border-bottom: 1px solid var(--ui-border-strong);
+}
+
+.service-form-section h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.service-form-section > .form-grid {
+  margin: 0;
+}
+
+.service-form-advanced {
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.service-form-advanced summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.service-form-advanced[open] {
+  display: grid;
   gap: 14px;
+}
+
+.service-form-note {
+  align-self: center;
+  margin: 0;
+  font-size: 13px;
+  color: var(--ui-text-subdued);
+}
+
+
+.services-page .service-category-table :is(.admin-index__header, .admin-index__row) {
+  min-width: max(100%, 540px);
 }
 
 .services-page .admin-index {
@@ -110,12 +177,6 @@
   align-content: center;
 }
 
-@media (max-width: 1180px) {
-  .services-page .admin-split-grid--narrow {
-    grid-template-columns: 1fr;
-  }
-}
-
 @media (max-width: 680px) {
   .services-page .admin-filter-bar__controls {
     grid-template-columns: 1fr;
@@ -123,5 +184,119 @@
 
   .services-page .admin-index {
     overflow-x: auto;
+  }
+}
+.service-branches {
+  display: grid;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.service-branches__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.service-branches__heading p {
+  margin: 0.2rem 0 0;
+  color: var(--ui-text-subdued);
+}
+
+.service-branches__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--ui-border);
+  border-radius: 0.75rem;
+}
+
+.service-branches__toggle,
+.service-branches__pricing {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.service-branches__toggle input {
+  appearance: none;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 1.4rem;
+  margin: 0;
+  border: 1px solid var(--ui-border-strong);
+  border-radius: 1rem;
+  background: var(--ui-border-strong);
+  cursor: pointer;
+}
+
+.service-branches__toggle input::before {
+  content: '';
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.13rem;
+  border-radius: 50%;
+  background: var(--ui-surface);
+  transition: transform 120ms ease;
+}
+
+.service-branches__toggle input:checked {
+  background: var(--ui-accent, #176a76);
+}
+
+.service-branches__toggle input:checked::before {
+  transform: translateX(1.1rem);
+}
+
+.service-branches__toggle input:focus-visible {
+  outline: 2px solid var(--ui-accent, #176a76);
+  outline-offset: 2px;
+}
+
+.service-branches__toggle input:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.service-branches__toggle span {
+  display: grid;
+}
+
+.service-branches__toggle small {
+  color: var(--ui-text-subdued);
+}
+
+.service-branches__pricing select,
+.service-branches__pricing input {
+  min-width: 0;
+  width: 9rem;
+}
+
+.service-branches__error {
+  color: var(--premium-red);
+  margin: 0;
+}
+
+.service-branches__scheduled {
+  flex-basis: 100%;
+  color: var(--ui-text-subdued);
+}
+
+@media (max-width: 680px) {
+  .service-branches__row,
+  .service-branches__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .service-branches__pricing select,
+  .service-branches__pricing input {
+    flex: 1;
+    width: 100%;
   }
 }

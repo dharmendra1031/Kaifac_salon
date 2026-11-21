@@ -327,6 +327,14 @@ textarea {
     color: #fff !important;
   }
 
+.admin-search-feedback {
+  margin: 0;
+  padding: 8px var(--admin-content-gutter);
+  background: #fff;
+  color: var(--premium-ink-muted);
+  font-size: 13px;
+}
+
 .figma-admin-contextbar {
   min-height: 40px;
   padding: 0 var(--admin-content-gutter) !important;

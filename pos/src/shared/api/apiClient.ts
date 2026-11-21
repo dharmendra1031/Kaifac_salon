@@ -1,4 +1,4 @@
-import { apiBaseUrl } from './apiBaseUrl';
+import { apiBaseUrl } from './apiBaseUrl.ts';
 
 const defaultTimeoutMilliseconds = 30_000;
 
@@ -196,6 +196,13 @@ export async function apiRequest<T>(
   }
 
   if (response.status === 204) return undefined as T;
+
+  if (
+    response.ok &&
+    response.headers.get('content-type')?.toLowerCase().includes('application/pdf')
+  ) {
+    return (await response.blob()) as T;
+  }
 
   const responseText = await response.text().catch(() => '');
   const contentType = response.headers.get('content-type')?.toLowerCase() ?? '';

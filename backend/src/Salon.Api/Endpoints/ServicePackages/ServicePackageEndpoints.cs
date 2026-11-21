@@ -54,40 +54,6 @@ public static class ServicePackageEndpoints
                 policy.RequireClaim("permission", "packages.manage");
             });
 
-        var branchPrices = endpoints
-            .MapGroup("/api/branch-service-prices")
-            .WithTags("Branch Service Prices")
-            .RequireAuthorization();
-
-        branchPrices.MapGet("/", GetBranchPricesAsync)
-            .WithName("GetBranchServicePrices")
-            .RequireAuthorization(policy =>
-                policy.RequireClaim("permission", ServicePermissionCodes.View));
-
-        branchPrices.MapPost("/", CreateBranchPriceAsync)
-            .WithName("CreateBranchServicePrice")
-            .RequireAuthorization(policy =>
-            {
-                policy.RequireClaim("permission", ServicePermissionCodes.View);
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
-            });
-
-        branchPrices.MapPut("/{id:long}", UpdateBranchPriceAsync)
-            .WithName("UpdateBranchServicePrice")
-            .RequireAuthorization(policy =>
-            {
-                policy.RequireClaim("permission", ServicePermissionCodes.View);
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
-            });
-
-        branchPrices.MapPatch("/{id:long}/status", ChangeBranchPriceStatusAsync)
-            .WithName("ChangeBranchServicePriceStatus")
-            .RequireAuthorization(policy =>
-            {
-                policy.RequireClaim("permission", ServicePermissionCodes.View);
-                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
-            });
-
         return endpoints;
     }
 
@@ -167,65 +133,6 @@ public static class ServicePackageEndpoints
                     request.VersionNumber),
                 cancellationToken);
             return Results.Ok(ServicePackageResponse.FromResult(result));
-        });
-
-    private static Task<IResult> GetBranchPricesAsync(
-        long? branchId,
-        long? serviceId,
-        bool? includeInactive,
-        IServicePackageManagementService service,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(async () =>
-        {
-            var result = await service.GetBranchPriceOverridesAsync(
-                branchId,
-                serviceId,
-                includeInactive ?? false,
-                cancellationToken);
-            return Results.Ok(BranchServicePriceListResponse.FromResult(result));
-        });
-
-    private static Task<IResult> CreateBranchPriceAsync(
-        CreateBranchServicePriceRequest request,
-        IServicePackageManagementService service,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(async () =>
-        {
-            var result = await service.CreateBranchPriceOverrideAsync(
-                request.ToCommand(),
-                cancellationToken);
-            return Results.Created(
-                $"/api/branch-service-prices/{result.Id}",
-                BranchServicePriceResponse.FromResult(result));
-        });
-
-    private static Task<IResult> UpdateBranchPriceAsync(
-        long id,
-        UpdateBranchServicePriceRequest request,
-        IServicePackageManagementService service,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(async () =>
-        {
-            var result = await service.UpdateBranchPriceOverrideAsync(
-                request.ToCommand(id),
-                cancellationToken);
-            return Results.Ok(BranchServicePriceResponse.FromResult(result));
-        });
-
-    private static Task<IResult> ChangeBranchPriceStatusAsync(
-        long id,
-        ChangeBranchServicePriceStatusRequest request,
-        IServicePackageManagementService service,
-        CancellationToken cancellationToken) =>
-        ExecuteAsync(async () =>
-        {
-            var result = await service.ChangeBranchPriceOverrideStatusAsync(
-                new ChangeBranchServicePriceOverrideStatusCommand(
-                    id,
-                    request.IsActive,
-                    request.VersionNumber),
-                cancellationToken);
-            return Results.Ok(BranchServicePriceResponse.FromResult(result));
         });
 
     private static async Task<IResult> ExecuteAsync(Func<Task<IResult>> operation)

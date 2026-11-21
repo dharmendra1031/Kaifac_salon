@@ -23,10 +23,10 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
   }
 
   @override
-  Future<OwnerSession> switchBranch(String branchId) async {
+  Future<OwnerSession> switchBranch(int branchId) async {
     final json = await _apiClient.postJson(
       '/api/auth/switch-branch',
-      <String, dynamic>{'branchId': int.parse(branchId)},
+      <String, dynamic>{'branchId': branchId},
     );
     return _saveLoginResponse(json);
   }
@@ -65,10 +65,17 @@ class OwnerSessionRepositoryImpl implements OwnerSessionRepository {
       expiresAtUtc: expiresAt.toUtc(),
       user: user,
     );
-    await _storage.saveSession(
-      accessToken: session.accessToken,
-      expiresAtUtc: session.expiresAtUtc,
-    );
+    try {
+      await _storage.saveSession(
+        accessToken: session.accessToken,
+        expiresAtUtc: session.expiresAtUtc,
+      );
+    } catch (_) {
+      throw const ApiFailure(
+        statusCode: 0,
+        message: 'secure_storage_unavailable',
+      );
+    }
     return session;
   }
 

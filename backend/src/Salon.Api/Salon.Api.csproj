@@ -84,6 +84,12 @@
     <EmbeddedResource Include="Reports/DayClosing.rdlc">
       <LogicalName>Salon.Api.Reports.DayClosing.rdlc</LogicalName>
     </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DayClosing80mm.rdlc">
+      <LogicalName>Salon.Api.Reports.DayClosing80mm.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/DayClosingPos80mm.rdlc">
+      <LogicalName>Salon.Api.Reports.DayClosingPos80mm.rdlc</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Reports/SalesTabularReport.rdlc">
       <LogicalName>Salon.Api.Reports.SalesTabularReport.rdlc</LogicalName>
     </EmbeddedResource>
@@ -158,6 +164,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Reports/EmployeeSales.rdlc">
       <LogicalName>Salon.Api.Reports.EmployeeSales.rdlc</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Reports/PosEmployeeWork.rdlc">
+      <LogicalName>Salon.Api.Reports.PosEmployeeWork.rdlc</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Reports/CommissionPerformance.rdlc">
       <LogicalName>Salon.Api.Reports.CommissionPerformance.rdlc</LogicalName>

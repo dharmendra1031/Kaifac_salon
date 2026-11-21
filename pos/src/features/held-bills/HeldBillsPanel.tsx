@@ -3,16 +3,19 @@ import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { HeldBill } from './useHeldBills';
 import { servicePreviewText } from './heldBillPreview';
+import type { InvalidLegacyHeldBill } from './legacyHeldBills';
 
 export function HeldBillsPanel({
   activeDraft,
   copy,
   heldBills,
+  invalidLegacyBills,
   holdLabel,
   isLoading,
   isSaving,
   locale,
   onDelete,
+  onDiscardInvalidLegacy,
   onHold,
   onHoldLabelChange,
   onRestore,
@@ -20,11 +23,13 @@ export function HeldBillsPanel({
   activeDraft: PosSaleDraft | null;
   copy: PosOperationsCopy;
   heldBills: HeldBill[];
+  invalidLegacyBills: InvalidLegacyHeldBill[];
   holdLabel: string;
   isLoading: boolean;
   isSaving: boolean;
   locale: PosLocale;
   onDelete: (bill: HeldBill) => Promise<void>;
+  onDiscardInvalidLegacy: (bill: InvalidLegacyHeldBill) => void;
   onHold: () => Promise<boolean>;
   onHoldLabelChange: (value: string) => void;
   onRestore: (bill: HeldBill) => Promise<boolean>;
@@ -112,6 +117,26 @@ export function HeldBillsPanel({
           ))
         )}
       </div>
+      {invalidLegacyBills.length > 0 && (
+        <div className="held-bill-list" aria-label="Older bills needing attention">
+          {invalidLegacyBills.map((bill) => (
+            <article className="held-bill-card" key={bill.id}>
+              <div>
+                <strong>{bill.label}</strong>
+                <small>{bill.reason}</small>
+              </div>
+              <button
+                className="button-secondary"
+                disabled={isSaving}
+                type="button"
+                onClick={() => onDiscardInvalidLegacy(bill)}
+              >
+                Discard from this browser
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

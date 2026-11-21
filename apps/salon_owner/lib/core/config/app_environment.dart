@@ -7,7 +7,18 @@ abstract final class AppEnvironment {
 
   static String get apiBaseUrl {
     final configured = _configuredApiBaseUrl.trim();
-    if (configured.isNotEmpty) return configured;
+    if (configured.isNotEmpty) {
+      final url = Uri.tryParse(configured);
+      if (url == null ||
+          !url.hasAuthority ||
+          (url.scheme != 'http' && url.scheme != 'https')) {
+        throw StateError('API_BASE_URL must be a valid HTTP(S) URL.');
+      }
+      if ((kReleaseMode || kProfileMode) && url.scheme != 'https') {
+        throw StateError('Release builds require an HTTPS API_BASE_URL.');
+      }
+      return configured;
+    }
 
     if (kReleaseMode || kProfileMode) {
       throw StateError(
@@ -25,6 +36,4 @@ abstract final class AppEnvironment {
     'ENABLE_NETWORK_LOGS',
     defaultValue: false,
   );
-
-  static const String salonCode = String.fromEnvironment('SALON_CODE');
 }

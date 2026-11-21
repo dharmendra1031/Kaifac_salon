@@ -88,6 +88,7 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   const [reservationCycle, setReservationCycle] = useState(0);
   const [isQuoting, setIsQuoting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
+  const completionLockRef = useRef(false);
   const [isCompletionUncertain, setIsCompletionUncertain] = useState(Boolean(restoredCompletion));
   const [isSaleKeyRejected, setIsSaleKeyRejected] = useState(false);
   const [completedInvoice, setCompletedInvoice] = useState<PosInvoice | null>(null);
@@ -269,10 +270,19 @@ export function useCheckoutPaymentFlow(options: CheckoutPaymentFlowOptions) {
   }
 
   async function completeSale() {
-    if (isCompleting || isSaleKeyRejected) return;
+    if (completionLockRef.current || isCompleting || isSaleKeyRejected) return;
 
     const attempt = pendingCompletionRef.current ?? buildPendingCompletion();
     if (!attempt) return;
+    completionLockRef.current = true;
+    try {
+      await completeSaleAttempt(attempt);
+    } finally {
+      completionLockRef.current = false;
+    }
+  }
+
+  async function completeSaleAttempt(attempt: PendingSaleCompletion) {
     if (attempt.operationOwner !== options.sessionIdentity) {
       pendingCompletionRef.current = null;
       setIsCompletionUncertain(false);

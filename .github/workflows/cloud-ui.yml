@@ -2,7 +2,7 @@ name: Cloud UI Screen Tests
 
 on:
   push:
-    branches: [development]
+    branches: [development, audit/enterprise-ux-deep-20261101]
   pull_request:
   workflow_dispatch:
 
@@ -16,11 +16,11 @@ concurrency:
 jobs:
   ui-screens:
     name: Admin & POS screen interactions (desktop + mobile)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
 
     steps:
-      - name: Checkout development code
+      - name: Checkout branch code
         uses: actions/checkout@v4
 
       - name: Set up Node.js

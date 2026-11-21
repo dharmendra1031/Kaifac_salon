@@ -27,6 +27,10 @@ public sealed record ChangeServiceStatusRequest(
     bool IsActive,
     long VersionNumber);
 
+public sealed record UpdateCurrentBranchServicePriceRequest(
+    decimal? Price,
+    long VersionNumber);
+
 public sealed record CreateSalonServiceRequest(
     long CategoryId,
     string Code,
@@ -38,7 +42,8 @@ public sealed record CreateSalonServiceRequest(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
-    IReadOnlyCollection<long> BranchIds)
+    IReadOnlyCollection<long> BranchIds,
+    IReadOnlyCollection<ServiceBranchPrice>? BranchPrices = null)
 {
     public CreateSalonServiceCommand ToCommand() =>
         new(
@@ -52,7 +57,8 @@ public sealed record CreateSalonServiceRequest(
             DurationMinutes,
             Price,
             DisplayOrder,
-            BranchIds);
+            BranchIds,
+            BranchPrices);
 }
 
 public sealed record UpdateSalonServiceRequest(
@@ -67,7 +73,8 @@ public sealed record UpdateSalonServiceRequest(
     decimal Price,
     int DisplayOrder,
     IReadOnlyCollection<long> BranchIds,
-    long VersionNumber)
+    long VersionNumber,
+    IReadOnlyCollection<ServiceBranchPrice>? BranchPrices = null)
 {
     public UpdateSalonServiceCommand ToCommand(long id) =>
         new(
@@ -83,7 +90,8 @@ public sealed record UpdateSalonServiceRequest(
             Price,
             DisplayOrder,
             BranchIds,
-            VersionNumber);
+            VersionNumber,
+            BranchPrices);
 }
 
 public sealed record ServiceCategoryResponse(
@@ -109,10 +117,11 @@ public sealed record ServiceCategoryResponse(
 public sealed record ServiceBranchOptionResponse(
     long Id,
     string Code,
-    string Name)
+    string Name,
+    bool CanManage)
 {
     public static ServiceBranchOptionResponse FromResult(ServiceBranchOptionResult result) =>
-        new(result.Id, result.Code, result.Name);
+        new(result.Id, result.Code, result.Name, result.CanManage);
 }
 
 public sealed record SalonServiceResponse(
@@ -131,7 +140,9 @@ public sealed record SalonServiceResponse(
     int DisplayOrder,
     IReadOnlyCollection<long> BranchIds,
     bool IsActive,
-    long VersionNumber)
+    long VersionNumber,
+    IReadOnlyCollection<ServiceBranchPrice> BranchPrices,
+    IReadOnlyCollection<long> ScheduledPriceBranchIds)
 {
     public static SalonServiceResponse FromResult(SalonServiceResult result) =>
         new(
@@ -150,7 +161,9 @@ public sealed record SalonServiceResponse(
             result.DisplayOrder,
             result.BranchIds,
             result.IsActive,
-            result.VersionNumber);
+            result.VersionNumber,
+            result.BranchPrices,
+            result.ScheduledPriceBranchIds);
 }
 
 public sealed record ServiceListResponse(
@@ -159,7 +172,11 @@ public sealed record ServiceListResponse(
     int CurrencyDecimalDigits,
     IReadOnlyCollection<ServiceBranchOptionResponse> Branches,
      bool CanViewAllBranches,
-    IReadOnlyCollection<SalonServiceResponse> Items)
+    bool CanManageServiceMaster,
+    IReadOnlyCollection<SalonServiceResponse> Items,
+    int Page,
+    int PageSize,
+    int TotalCount)
 {
     public static ServiceListResponse FromResult(ServiceListResult result) =>
         new(
@@ -168,5 +185,9 @@ public sealed record ServiceListResponse(
             result.CurrencyDecimalDigits,
             result.Branches.Select(ServiceBranchOptionResponse.FromResult).ToArray(),
               result.CanViewAllBranches,
-            result.Items.Select(SalonServiceResponse.FromResult).ToArray());
+            result.CanManageServiceMaster,
+            result.Items.Select(SalonServiceResponse.FromResult).ToArray(),
+            result.Page,
+            result.PageSize,
+            result.TotalCount);
 }

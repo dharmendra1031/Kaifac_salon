@@ -42,31 +42,6 @@ public static class ServicePackageValidators
         ThrowIfInvalid(errors);
     }
 
-    public static void ValidateAndThrow(CreateBranchServicePriceOverrideCommand command) =>
-        ThrowIfInvalid(ValidateBranchPriceOverride(
-            command.BranchId,
-            command.ServiceId,
-            command.Price,
-            command.EffectiveFrom,
-            command.EffectiveTo,
-            versionNumber: null));
-
-    public static void ValidateAndThrow(UpdateBranchServicePriceOverrideCommand command) =>
-        ThrowIfInvalid(ValidateBranchPriceOverride(
-            command.BranchId,
-            command.ServiceId,
-            command.Price,
-            command.EffectiveFrom,
-            command.EffectiveTo,
-            command.VersionNumber));
-
-    public static void ValidateAndThrow(ChangeBranchServicePriceOverrideStatusCommand command)
-    {
-        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-        ValidateVersion(command.VersionNumber, errors);
-        ThrowIfInvalid(errors);
-    }
-
     public static void ValidateSearchAndThrow(string? search)
     {
         if (string.IsNullOrWhiteSpace(search) ||
@@ -217,46 +192,6 @@ public static class ServicePackageValidators
         {
             errors["branches"] = ["Branch availability end date cannot be before the start date."];
         }
-    }
-
-    private static Dictionary<string, string[]> ValidateBranchPriceOverride(
-        long branchId,
-        long serviceId,
-        decimal price,
-        DateOnly effectiveFrom,
-        DateOnly? effectiveTo,
-        long? versionNumber)
-    {
-        var errors = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
-
-        if (branchId == 0)
-        {
-            errors["branchId"] = ["Select a branch."];
-        }
-
-        if (serviceId == 0)
-        {
-            errors["serviceId"] = ["Select a service."];
-        }
-
-        ValidateAmount(price, "price", "Branch service price", errors);
-
-        if (effectiveFrom == default)
-        {
-            errors["effectiveFrom"] = ["Effective start date is required."];
-        }
-
-        if (effectiveTo.HasValue && effectiveTo < effectiveFrom)
-        {
-            errors["effectiveTo"] = ["Effective end date cannot be before the start date."];
-        }
-
-        if (versionNumber is long version)
-        {
-            ValidateVersion(version, errors);
-        }
-
-        return errors;
     }
 
     private static void ValidateAmount(

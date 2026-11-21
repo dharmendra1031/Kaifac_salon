@@ -26,22 +26,29 @@ class OwnerDashboardController extends GetxController {
     load();
   }
 
+  int _requestVersion = 0;
+
   Future<void> load() async {
     if (isLoading.value) return;
+    final requestVersion = ++_requestVersion;
     isLoading.value = true;
     errorMessage.value = null;
     try {
-      report.value = await _repository.load(from.value, to.value);
+      final nextReport = await _repository.load(from.value, to.value);
+      if (requestVersion == _requestVersion) report.value = nextReport;
     } on ApiFailure catch (failure) {
+      if (requestVersion != _requestVersion) return;
       if (failure.statusCode == 401) {
         await _session.logout();
         return;
       }
       errorMessage.value = failure.message.tr;
     } catch (_) {
-      errorMessage.value = 'request_failed'.tr;
+      if (requestVersion == _requestVersion) {
+        errorMessage.value = 'request_failed'.tr;
+      }
     } finally {
-      isLoading.value = false;
+      if (requestVersion == _requestVersion) isLoading.value = false;
     }
   }
 
@@ -52,7 +59,11 @@ class OwnerDashboardController extends GetxController {
     await load();
   }
 
-  Future<void> switchBranch(String branchId) async {
-    if (await _session.switchBranch(branchId)) await load();
+  Future<void> switchBranch(int branchId) async {
+    if (!await _session.switchBranch(branchId)) return;
+    _requestVersion++;
+    report.value = null;
+    isLoading.value = false;
+    await load();
   }
 }

@@ -27,6 +27,10 @@ public sealed class AppointmentSchedulingService(
                 && item.DeletedAtUtc == null
                 && item.Category.IsActive
                 && item.Category.DeletedAtUtc == null
+                && item.BranchAvailability.Any(availability =>
+                    availability.BranchId == runtime.BranchId
+                    && availability.IsActive
+                    && availability.DeletedAtUtc == null)
             )
             .OrderBy(item => item.NameEnglish)
             .Select(item => new ServiceProjection(
@@ -98,6 +102,10 @@ public sealed class AppointmentSchedulingService(
                         && skill.Service.DeletedAtUtc == null
                         && skill.Service.Category.IsActive
                         && skill.Service.Category.DeletedAtUtc == null
+                        && skill.Service.BranchAvailability.Any(availability =>
+                            availability.BranchId == branchId
+                            && availability.IsActive
+                            && availability.DeletedAtUtc == null)
                     )
                     .Select(skill => skill.ServiceId)
                     .ToArray()
@@ -175,6 +183,10 @@ public sealed class AppointmentSchedulingService(
                 && item.DeletedAtUtc == null
                 && item.Category.IsActive
                 && item.Category.DeletedAtUtc == null
+                && item.BranchAvailability.Any(availability =>
+                    availability.BranchId == runtime.BranchId
+                    && availability.IsActive
+                    && availability.DeletedAtUtc == null)
             )
             .ToDictionaryAsync(item => item.Id, cancellationToken);
         if (services.Count != serviceIds.Length)

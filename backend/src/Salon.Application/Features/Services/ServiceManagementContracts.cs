@@ -18,7 +18,8 @@ public sealed record ServiceCategoryResult(
 public sealed record ServiceBranchOptionResult(
     long Id,
     string Code,
-    string Name);
+    string Name,
+    bool CanManage);
 
 public sealed record SalonServiceResult(
     long Id,
@@ -36,6 +37,15 @@ public sealed record SalonServiceResult(
     int DisplayOrder,
     IReadOnlyCollection<long> BranchIds,
     bool IsActive,
+    long VersionNumber,
+    IReadOnlyCollection<ServiceBranchPrice> BranchPrices,
+    IReadOnlyCollection<long> ScheduledPriceBranchIds);
+
+public sealed record ServiceBranchPrice(long BranchId, decimal Price);
+
+public sealed record UpdateCurrentBranchServicePriceCommand(
+    long ServiceId,
+    decimal? Price,
     long VersionNumber);
 
 public sealed record ServiceListResult(
@@ -44,7 +54,11 @@ public sealed record ServiceListResult(
     int CurrencyDecimalDigits,
     IReadOnlyCollection<ServiceBranchOptionResult> Branches,
      bool CanViewAllBranches,
-    IReadOnlyCollection<SalonServiceResult> Items);
+    bool CanManageServiceMaster,
+    IReadOnlyCollection<SalonServiceResult> Items,
+    int Page,
+    int PageSize,
+    int TotalCount);
 
 public sealed record CreateServiceCategoryCommand(
     string Code,
@@ -76,7 +90,8 @@ public sealed record CreateSalonServiceCommand(
     int DurationMinutes,
     decimal Price,
     int DisplayOrder,
-    IReadOnlyCollection<long> BranchIds);
+    IReadOnlyCollection<long> BranchIds,
+    IReadOnlyCollection<ServiceBranchPrice>? BranchPrices = null);
 
 public sealed record UpdateSalonServiceCommand(
     long Id,
@@ -91,7 +106,8 @@ public sealed record UpdateSalonServiceCommand(
     decimal Price,
     int DisplayOrder,
     IReadOnlyCollection<long> BranchIds,
-    long VersionNumber);
+    long VersionNumber,
+    IReadOnlyCollection<ServiceBranchPrice>? BranchPrices = null);
 
 public sealed record ChangeSalonServiceStatusCommand(
     long Id,
@@ -121,6 +137,8 @@ public interface IServiceManagementService
         long? categoryId,
         bool includeInactive,
         string? search,
+        int page = 1,
+        int pageSize = 20,
         CancellationToken cancellationToken = default);
 
     Task<SalonServiceResult> GetServiceAsync(
@@ -133,6 +151,10 @@ public interface IServiceManagementService
 
     Task<SalonServiceResult> UpdateServiceAsync(
         UpdateSalonServiceCommand command,
+        CancellationToken cancellationToken = default);
+
+    Task<SalonServiceResult> UpdateCurrentBranchPriceAsync(
+        UpdateCurrentBranchServicePriceCommand command,
         CancellationToken cancellationToken = default);
 
     Task<SalonServiceResult> ChangeServiceStatusAsync(

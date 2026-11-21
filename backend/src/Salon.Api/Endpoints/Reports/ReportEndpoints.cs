@@ -86,27 +86,34 @@ public static class ReportEndpoints
             }
             catch (KeyNotFoundException) { return Results.NotFound(); }
         }).WithTags("Reports")
-            .RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.View))
+            .RequireAuthorization(policy => policy.RequireAuthenticatedUser()
+                .RequireAssertion(context =>
+                    context.User.HasClaim("permission", ReportPermissionCodes.View) ||
+                    context.User.HasClaim("permission", PosPermissionCodes.DayClosingReport)))
             .RequireAvailableReportModule("daily-closing-report");
 
         endpoints.MapGet("/api/reports/day-closing/pdf", async (
-            DateOnly? date, long? branchId, long? registerSessionId, string? language,
+            DateOnly? date, long? branchId, long? registerSessionId, string? language, string? format, string? view,
             IReportService service, IWebHostEnvironment environment, CancellationToken token) =>
         {
-            if (date is null || branchId is null)
+            if (date is null || branchId is null || format is not (null or "a4" or "80mm") ||
+                view is not (null or "summary" or "details"))
                 return Results.ValidationProblem(new Dictionary<string, string[]> {
-                    ["dateAndBranch"] = ["Select a business date and branch."] });
+                    ["request"] = ["Select a business date, branch and A4 or 80mm format."] });
             try
             {
                 var report = await service.GetDayClosingReportAsync(
                     date.Value, branchId.Value, registerSessionId, token);
                 var brandingInfo = await service.GetReportBrandingAsync(token);
+                var logoUrl = brandingInfo.LogoUrl;
+                if (logoUrl?.StartsWith("uploads/", StringComparison.OrdinalIgnoreCase) == true)
+                    logoUrl = "/" + logoUrl;
                 var logo = await ReportLogoLoader.LoadAsync(
-                    brandingInfo.LogoUrl, brandingInfo.SalonId, environment, token);
+                    logoUrl, brandingInfo.SalonId, environment, token);
                 var branding = ReportBrandingData.Create(
                     brandingInfo.SalonName, logo.Bytes, logo.Mime);
-                return Results.File(DayClosingReportPdf.Render(report, branding, language), "application/pdf",
-                    $"day-closing-{date:yyyy-MM-dd}-{branchId}.pdf");
+                return Results.File(DayClosingReportPdf.Render(report, branding, language, format ?? "a4", view ?? "all"), "application/pdf",
+                    $"day-closing-{date.Value.ToString(view is null ? "yyyy-MM-dd" : "dd-MM-yyyy")}-{branchId}.pdf");
             }
             catch (ArgumentException exception)
             {
@@ -115,7 +122,10 @@ public static class ReportEndpoints
             }
             catch (KeyNotFoundException) { return Results.NotFound(); }
         }).WithTags("Reports")
-            .RequireAuthorization(policy => policy.RequireClaim("permission", ReportPermissionCodes.Export))
+            .RequireAuthorization(policy => policy.RequireAuthenticatedUser()
+                .RequireAssertion(context =>
+                    context.User.HasClaim("permission", ReportPermissionCodes.Export) ||
+                    context.User.HasClaim("permission", PosPermissionCodes.DayClosingReport)))
             .RequireAvailableReportModule("daily-closing-report");
 
         endpoints.MapGet("/api/reports/catalog", async (
@@ -802,3 +812,4 @@ public static class ReportEndpoints
         return $"\"{text.Replace("\"", "\"\"")}\"";
     }
 }
+

@@ -10,6 +10,16 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "KeifacCiSql!2026"
+        ports:
+          - 1433:1433
+    env:
+      SALON_TEST_SQL_CONNECTION: "Server=127.0.0.1,1433;User ID=sa;Password=KeifacCiSql!2026;Encrypt=True;TrustServerCertificate=True;Connection Timeout=30"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -19,7 +29,7 @@ jobs:
         working-directory: backend
       - run: dotnet build src/Salon.Api/Salon.Api.csproj --no-restore --configuration Release
         working-directory: backend
-      - name: Run backend report authorization regression tests
+      - name: Run backend security and SQL regression tests
         run: dotnet test tests/Salon.Security.Tests/Salon.Security.Tests.csproj --configuration Release --logger "trx;LogFileName=backend-security.trx" --results-directory ../test-results/backend
         working-directory: backend
       - name: Upload backend security test results
@@ -45,6 +55,30 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
 
+  owner:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/salon_owner
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Check owner Dart formatting
+        run: |
+          if ! dart format --output=none --set-exit-if-changed lib test; then
+            dart format --output=show \
+              lib/app/owner_translations.dart \
+              lib/features/dashboard/presentation/owner_dashboard_page.dart \
+              lib/features/dashboard/presentation/owner_dashboard_sections.dart
+            exit 1
+          fi
+      - run: flutter analyze
+      - run: flutter test
+
   admin:
     runs-on: ubuntu-latest
     defaults:
@@ -59,6 +93,7 @@ jobs:
           cache-dependency-path: admin/package-lock.json
       - run: npm ci
       - run: npm run check
+      - run: npm run test:unit
       - run: npm audit --omit=dev
 
   pos:
@@ -75,4 +110,5 @@ jobs:
           cache-dependency-path: pos/package-lock.json
       - run: npm ci
       - run: npm run check
+      - run: npm run test:unit
       - run: npm audit --omit=dev

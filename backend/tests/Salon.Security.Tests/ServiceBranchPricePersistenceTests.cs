@@ -1,0 +1,315 @@
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Salon.Application.Abstractions;
+using Salon.Application.Features.Services;
+using Salon.Domain.Entities;
+using Salon.Infrastructure.Features.Services;
+using Salon.Infrastructure.Persistence;
+using Xunit;
+
+namespace Salon.Security.Tests;
+
+public sealed class ServiceBranchPricePersistenceTests
+{
+    [Fact]
+    public async Task ServiceSavePersistsBaseAndCustomPricesAcrossBranches()
+    {
+        var database = $"Keifac_ServicePrice_Test_{DateTime.UtcNow:yyyyMMddHHmmssfff}_{Environment.ProcessId}";
+        var serverConnection = Environment.GetEnvironmentVariable("SALON_TEST_SQL_CONNECTION");
+        if (string.IsNullOrWhiteSpace(serverConnection))
+        {
+            if (!OperatingSystem.IsWindows())
+                throw new InvalidOperationException("Set SALON_TEST_SQL_CONNECTION for SQL integration tests.");
+
+            serverConnection = @"Server=(localdb)\MSSQLLocalDB;Trusted_Connection=True;TrustServerCertificate=True";
+        }
+
+        var builder = new SqlConnectionStringBuilder(serverConnection) { InitialCatalog = database };
+        var options = new DbContextOptionsBuilder<SalonDbContext>()
+            .UseSqlServer(builder.ConnectionString).Options;
+
+        await WaitForSqlServerAsync(serverConnection);
+        await using var db = new SalonDbContext(options);
+        var databaseCreated = false;
+        try
+        {
+            await db.Database.EnsureCreatedAsync();
+            databaseCreated = true;
+            var country = new CountryProfile
+            {
+                CountryCode = "KW", CountryName = "Kuwait", DefaultCurrencyCode = "KWD",
+                DefaultCurrencySymbol = "KD", DefaultCurrencyDecimalDigits = 3,
+                DefaultTimeZoneId = "Asia/Kuwait", DefaultLanguageCode = "en",
+                PhoneCountryCode = "+965", DateFormat = "dd/MM/yyyy", TimeFormat = "HH:mm"
+            };
+            var salon = new Salon.Domain.Entities.Salon
+            {
+                CountryProfile = country, Code = "TEST", Name = "Test Salon"
+            };
+            salon.Settings = new SalonSettings
+            {
+                Salon = salon, CountryCode = "KW", CurrencyCode = "KWD", CurrencySymbol = "KD",
+                CurrencyDecimalDigits = 3, TimeZoneId = "Asia/Kuwait", DefaultLanguageCode = "en",
+                DateFormat = "dd/MM/yyyy", TimeFormat = "HH:mm", InvoiceRoundingMode = "HALF_UP"
+            };
+            var branchA = Branch(salon, "A");
+            var branchB = Branch(salon, "B");
+            var category = new ServiceCategory
+            {
+                Salon = salon, Code = "1", NameEnglish = "Hair", NameArabic = "Hair"
+            };
+            var user = new AppUser
+            {
+                Salon = salon, FullName = "Test Manager", PasswordHash = "test-only",
+                UserType = "ADMIN"
+            };
+            var role = new Role { Salon = salon, Code = "MANAGER", Name = "Manager" };
+            role.Permissions.Add(new RolePermission
+            {
+                Role = role, Permission = new Permission { Code = ServicePermissionCodes.View, Name = "View services" }
+            });
+            role.Permissions.Add(new RolePermission
+            {
+                Role = role, Permission = new Permission { Code = ServicePermissionCodes.Manage, Name = "Manage services" }
+            });
+            db.AddRange(salon, branchA, branchB, category, user, role);
+            await db.SaveChangesAsync();
+            db.UserRoleAssignments.Add(new UserRoleAssignment
+            {
+                UserId = user.Id, RoleId = role.Id, SalonId = salon.Id,
+                ScopeType = "SALON", ScopeId = salon.Id
+            });
+            await db.SaveChangesAsync();
+
+            var context = new TestCurrentUser(user.Id, salon.Id, branchA.Id);
+            var serviceManager = new ServiceManagementService(db, context);
+            var created = await serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                category.Id, "1", "Haircut", "Haircut", null, null, null, 30, 12m, 0,
+                [branchA.Id, branchB.Id], [new ServiceBranchPrice(branchB.Id, 15m)]));
+
+            db.ChangeTracker.Clear();
+            var saved = await db.Services.AsNoTracking()
+                .Include(item => item.BranchAvailability)
+                .Include(item => item.BranchPriceOverrides)
+                .SingleAsync(item => item.Id == created.Id);
+            Assert.Equal(12m, saved.Price);
+            Assert.Equal(2, saved.BranchAvailability.Count);
+            var custom = Assert.Single(saved.BranchPriceOverrides);
+            Assert.Equal(branchB.Id, custom.BranchId);
+            Assert.Equal(15m, custom.Price);
+
+            var updated = await serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                created.Id, category.Id, created.Code, "Haircut", "Haircut", null, null, null,
+                30, 13m, 0, [branchA.Id, branchB.Id], created.VersionNumber,
+                [new ServiceBranchPrice(branchB.Id, 15m)]));
+            Assert.Equal(13m, updated.Price);
+            Assert.Equal(15m, Assert.Single(updated.BranchPrices).Price);
+
+            var inherited = await serviceManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                created.Id, category.Id, created.Code, "Haircut", "Haircut", null, null, null,
+                30, 13m, 0, [branchA.Id, branchB.Id], updated.VersionNumber, []));
+            Assert.Empty(inherited.BranchPrices);
+            db.ChangeTracker.Clear();
+            var overrideAfterReset = await db.BranchServicePriceOverrides.AsNoTracking()
+                .SingleAsync(item => item.ServiceId == created.Id);
+            Assert.False(overrideAfterReset.IsActive);
+
+            var manager = new AppUser
+            {
+                SalonId = salon.Id, FullName = "Branch Manager", PasswordHash = "test-only",
+                UserType = "ADMIN"
+            };
+            var branchRole = new Role { SalonId = salon.Id, Code = "BRANCH_MANAGER", Name = "Branch Manager" };
+            var permissions = await db.Permissions
+                .Where(item => item.Code == ServicePermissionCodes.View || item.Code == ServicePermissionCodes.Manage)
+                .ToDictionaryAsync(item => item.Code);
+            branchRole.Permissions.Add(new RolePermission { Role = branchRole, Permission = permissions[ServicePermissionCodes.View] });
+            branchRole.Permissions.Add(new RolePermission { Role = branchRole, Permission = permissions[ServicePermissionCodes.Manage] });
+            db.AddRange(manager, branchRole);
+            await db.SaveChangesAsync();
+
+            db.UserBranchAccess.Add(new UserBranchAccess { UserId = manager.Id, BranchId = branchA.Id, IsDefault = true });
+            db.UserRoleAssignments.Add(new UserRoleAssignment
+            {
+                UserId = manager.Id, RoleId = branchRole.Id, SalonId = salon.Id,
+                BranchId = branchA.Id, ScopeType = "BRANCH", ScopeId = branchA.Id
+            });
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var branchManager = new ServiceManagementService(
+                db, new TestCurrentUser(manager.Id, salon.Id, branchA.Id));
+            var visible = await branchManager.GetServicesAsync(null, null, false, null);
+            Assert.False(visible.CanViewAllBranches);
+            Assert.False(visible.CanManageServiceMaster);
+            Assert.Equal(new[] { branchA.Id }, Assert.Single(visible.Items).BranchIds);
+            Assert.Equal(1, visible.TotalCount);
+            Assert.Equal(1, visible.Page);
+            Assert.Equal(20, visible.PageSize);
+
+            var secondPage = await branchManager.GetServicesAsync(null, null, false, null, 2, 10);
+            Assert.Equal(1, secondPage.TotalCount);
+            Assert.Equal(2, secondPage.Page);
+            Assert.Equal(10, secondPage.PageSize);
+            Assert.Empty(secondPage.Items);
+
+            var searched = await branchManager.GetServicesAsync(
+                branchA.Id, category.Id, false, "Haircut", 1, 10);
+            Assert.Equal(1, searched.TotalCount);
+            Assert.Single(searched.Items);
+            await Assert.ThrowsAsync<ServiceManagementNotFoundException>(() =>
+                branchManager.GetServicesAsync(branchB.Id, null, false, null, 1, 10));
+
+
+            await Assert.ThrowsAsync<ServiceManagementNotFoundException>(() =>
+                branchManager.UpdateServiceAsync(new UpdateSalonServiceCommand(
+                    created.Id, category.Id, created.Code, "Haircut", "Haircut", null, null, null,
+                    30, 99m, 0, [branchA.Id, branchB.Id], inherited.VersionNumber, [])));
+
+            var changed = await branchManager.UpdateCurrentBranchPriceAsync(
+                new UpdateCurrentBranchServicePriceCommand(created.Id, 19m, inherited.VersionNumber));
+            Assert.Equal(branchA.Id, Assert.Single(changed.BranchPrices).BranchId);
+            Assert.Equal(19m, Assert.Single(changed.BranchPrices).Price);
+
+            db.ChangeTracker.Clear();
+            var savedPrices = await db.BranchServicePriceOverrides.AsNoTracking()
+                .Where(item => item.ServiceId == created.Id && item.IsActive)
+                .ToArrayAsync();
+            Assert.Contains(savedPrices, item => item.BranchId == branchA.Id && item.Price == 19m);
+            Assert.DoesNotContain(savedPrices, item => item.BranchId == branchB.Id && item.IsActive);
+
+            for (var index = 1; index <= 11; index++)
+            {
+                await serviceManager.CreateServiceAsync(new CreateSalonServiceCommand(
+                    category.Id, "AUTO", $"Service {index}", $"Service {index}",
+                    null, null, null, 30, 12m, index, [branchA.Id], []));
+            }
+
+            db.ChangeTracker.Clear();
+            var firstTen = await branchManager.GetServicesAsync(null, null, false, null, 1, 10);
+            var remaining = await branchManager.GetServicesAsync(null, null, false, null, 2, 10);
+            Assert.Equal(12, firstTen.TotalCount);
+            Assert.Equal(12, remaining.TotalCount);
+            Assert.Equal(10, firstTen.Items.Count);
+            Assert.Equal(2, remaining.Items.Count);
+            Assert.Empty(firstTen.Items.Select(item => item.Id)
+                .Intersect(remaining.Items.Select(item => item.Id)));
+            Assert.All(remaining.Items, item => Assert.Equal(new[] { branchA.Id }, item.BranchIds));
+
+            // Seed a realistic catalog in one batch so paging runs against SQL, not an in-memory list.
+            var additionalServices = Enumerable.Range(12, 488).Select(index => new SalonService
+            {
+                SalonId = salon.Id,
+                ServiceCategoryId = category.Id,
+                Code = $"PAGE-{index:000}",
+                NameEnglish = $"Catalog Service {index:000}",
+                NameArabic = $"Catalog Service {index:000}",
+                DurationMinutes = 30,
+                Price = 12m,
+                DisplayOrder = index,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchA.Id }
+                ]
+            }).ToArray();
+
+            var otherBranchServices = Enumerable.Range(1, 7).Select(index => new SalonService
+            {
+                SalonId = salon.Id,
+                ServiceCategoryId = category.Id,
+                Code = $"BRANCH-B-{index:000}",
+                NameEnglish = $"Other Branch Service {index:000}",
+                NameArabic = $"Other Branch Service {index:000}",
+                DurationMinutes = 30,
+                Price = 20m,
+                DisplayOrder = index,
+                BranchAvailability =
+                [
+                    new BranchServiceAvailability { SalonId = salon.Id, BranchId = branchB.Id }
+                ]
+            }).ToArray();
+
+            db.Services.AddRange(additionalServices.Concat(otherBranchServices));
+            await db.SaveChangesAsync();
+            db.ChangeTracker.Clear();
+
+            var pageIds = new HashSet<long>();
+            for (var page = 1; page <= 5; page++)
+            {
+                var result = await branchManager.GetServicesAsync(null, null, false, null, page, 100);
+                Assert.Equal(500, result.TotalCount);
+                Assert.Equal(100, result.Items.Count);
+                Assert.All(result.Items, item => Assert.Equal(new[] { branchA.Id }, item.BranchIds));
+                foreach (var item in result.Items)
+                    Assert.True(pageIds.Add(item.Id), $"Service {item.Id} appeared on more than one page.");
+            }
+
+            Assert.Equal(500, pageIds.Count);
+            var emptyPage = await branchManager.GetServicesAsync(null, null, false, null, 6, 100);
+            Assert.Equal(500, emptyPage.TotalCount);
+            Assert.Empty(emptyPage.Items);
+
+            var lastTwenty = await branchManager.GetServicesAsync(null, null, false, null, 25, 20);
+            Assert.Equal(500, lastTwenty.TotalCount);
+            Assert.Equal(20, lastTwenty.Items.Count);
+
+            var lastFifty = await branchManager.GetServicesAsync(null, null, false, null, 10, 50);
+            Assert.Equal(500, lastFifty.TotalCount);
+            Assert.Equal(50, lastFifty.Items.Count);
+
+            var filtered = await branchManager.GetServicesAsync(
+                branchA.Id, category.Id, false, "Catalog Service 250", 1, 10);
+            Assert.Equal(1, filtered.TotalCount);
+            Assert.Equal("Catalog Service 250", Assert.Single(filtered.Items).NameEnglish);
+
+            var hiddenBranchSearch = await branchManager.GetServicesAsync(
+                null, null, false, "Other Branch Service", 1, 10);
+            Assert.Equal(0, hiddenBranchSearch.TotalCount);
+            Assert.Empty(hiddenBranchSearch.Items);
+        }
+        finally
+        {
+            Assert.StartsWith("Keifac_ServicePrice_Test_", database);
+            if (databaseCreated)
+                await db.Database.EnsureDeletedAsync();
+        }
+    }
+
+    private static async Task WaitForSqlServerAsync(string connectionString)
+    {
+        var builder = new SqlConnectionStringBuilder(connectionString) { InitialCatalog = "master" };
+        for (var attempt = 0; attempt < 30; attempt++)
+        {
+            try
+            {
+                await using var connection = new SqlConnection(builder.ConnectionString);
+                await connection.OpenAsync();
+                return;
+            }
+            catch (SqlException) when (attempt < 29)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(2));
+            }
+        }
+
+        throw new InvalidOperationException("Test SQL Server was not available.");
+    }
+
+    private static Branch Branch(Salon.Domain.Entities.Salon salon, string code)
+    {
+        var branch = new Branch
+        {
+            Salon = salon, Code = code, Name = $"Branch {code}", TimeZoneId = "Asia/Kuwait"
+        };
+        branch.Settings = new BranchSettings { Branch = branch };
+        return branch;
+    }
+
+    private sealed record TestCurrentUser(long Id, long CurrentSalonId, long CurrentBranchId) : ICurrentUserContext
+    {
+        public long? UserId => Id;
+        public long? SalonId => CurrentSalonId;
+        public long? BranchId => CurrentBranchId;
+        public bool IsAuthenticated => true;
+    }
+}

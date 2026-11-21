@@ -86,33 +86,6 @@ public sealed record ChangeServicePackageStatusRequest(
     bool IsActive,
     long VersionNumber);
 
-public sealed record CreateBranchServicePriceRequest(
-    long BranchId,
-    long ServiceId,
-    decimal Price,
-    DateOnly EffectiveFrom,
-    DateOnly? EffectiveTo)
-{
-    public CreateBranchServicePriceOverrideCommand ToCommand() =>
-        new(BranchId, ServiceId, Price, EffectiveFrom, EffectiveTo);
-}
-
-public sealed record UpdateBranchServicePriceRequest(
-    long BranchId,
-    long ServiceId,
-    decimal Price,
-    DateOnly EffectiveFrom,
-    DateOnly? EffectiveTo,
-    long VersionNumber)
-{
-    public UpdateBranchServicePriceOverrideCommand ToCommand(long id) =>
-        new(id, BranchId, ServiceId, Price, EffectiveFrom, EffectiveTo, VersionNumber);
-}
-
-public sealed record ChangeBranchServicePriceStatusRequest(
-    bool IsActive,
-    long VersionNumber);
-
 public sealed record PackageServiceOptionResponse(
     long Id,
     string Code,
@@ -148,7 +121,6 @@ public sealed record ServicePackageOptionsResponse(
     string CurrencyCode,
     string CurrencySymbol,
     int CurrencyDecimalDigits,
-    DateOnly TodayLocalDate,
     bool CanManagePackageMaster,
     IReadOnlyCollection<PackageServiceOptionResponse> Services,
     IReadOnlyCollection<PackageBranchOptionResponse> Branches)
@@ -158,7 +130,6 @@ public sealed record ServicePackageOptionsResponse(
             result.CurrencyCode,
             result.CurrencySymbol,
             result.CurrencyDecimalDigits,
-            result.TodayLocalDate,
             result.CanManagePackageMaster,
             result.Services.Select(PackageServiceOptionResponse.FromResult).ToArray(),
             result.Branches.Select(PackageBranchOptionResponse.FromResult).ToArray());
@@ -268,53 +239,4 @@ public sealed record ServicePackageListResponse(
             result.CurrencySymbol,
             result.CurrencyDecimalDigits,
             result.Items.Select(ServicePackageResponse.FromResult).ToArray());
-}
-
-public sealed record BranchServicePriceResponse(
-    long Id,
-    long BranchId,
-    string BranchCode,
-    string BranchName,
-    long ServiceId,
-    string ServiceCode,
-    string ServiceNameEnglish,
-    string ServiceNameArabic,
-    decimal DefaultPrice,
-    decimal Price,
-    DateOnly EffectiveFrom,
-    DateOnly? EffectiveTo,
-    bool IsActive,
-    long VersionNumber)
-{
-    public static BranchServicePriceResponse FromResult(BranchServicePriceOverrideResult result) =>
-        new(
-            result.Id,
-            result.BranchId,
-            result.BranchCode,
-            result.BranchName,
-            result.ServiceId,
-            result.ServiceCode,
-            result.ServiceNameEnglish,
-            result.ServiceNameArabic,
-            result.DefaultPrice,
-            result.Price,
-            result.EffectiveFrom,
-            result.EffectiveTo,
-            result.IsActive,
-            result.VersionNumber);
-}
-
-public sealed record BranchServicePriceListResponse(
-    string CurrencyCode,
-    string CurrencySymbol,
-    int CurrencyDecimalDigits,
-    IReadOnlyCollection<BranchServicePriceResponse> Items)
-{
-    public static BranchServicePriceListResponse FromResult(
-        BranchServicePriceOverrideListResult result) =>
-        new(
-            result.CurrencyCode,
-            result.CurrencySymbol,
-            result.CurrencyDecimalDigits,
-            result.Items.Select(BranchServicePriceResponse.FromResult).ToArray());
 }

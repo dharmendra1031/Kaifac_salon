@@ -20,6 +20,7 @@ export interface PaymentDialogProps {
   error: string | null;
   isCompleting: boolean;
   isLocked: boolean;
+  isCompletionUncertain: boolean;
   billReference: string | null;
   onAddPayment: (payment: Omit<PaymentDraft, 'key'>) => void;
   onClose: () => void;
@@ -46,6 +47,7 @@ export function PaymentDialog(props: PaymentDialogProps) {
     error,
     isCompleting,
     isLocked,
+    isCompletionUncertain,
     billReference,
     onAddPayment,
     onClose,
@@ -348,14 +350,26 @@ export function PaymentDialog(props: PaymentDialogProps) {
           <button disabled={isLocked} onClick={onClose} type="button">
             {copy.cancel}
           </button>
-          <button
-            className="modern-confirm-payment"
-            disabled={isLocked || !allPaymentsValid || !canCreateSale}
-            onClick={onConfirm}
-            type="button"
-          >
-            {isCompleting ? 'Completing…' : copy.confirmPayment}
-          </button>
+          {isCompletionUncertain && (
+            <button
+              className="modern-confirm-payment"
+              disabled={isCompleting}
+              onClick={onConfirm}
+              type="button"
+            >
+              {isCompleting ? t('completingSale') : t('retry')}
+            </button>
+          )}
+          {!isCompletionUncertain && (
+            <button
+              className="modern-confirm-payment"
+              disabled={isLocked || !allPaymentsValid || !canCreateSale}
+              onClick={onConfirm}
+              type="button"
+            >
+              {isCompleting ? 'Completing…' : copy.confirmPayment}
+            </button>
+          )}
         </footer>
       </section>
     </div>

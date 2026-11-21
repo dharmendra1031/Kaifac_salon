@@ -60,32 +60,6 @@ public sealed class TransactionalServicePackageManagementService(
                 transactionToken),
             cancellationToken);
 
-    public Task<BranchServicePriceOverrideListResult> GetBranchPriceOverridesAsync(
-        long? branchId,
-        long? serviceId,
-        bool includeInactive,
-        CancellationToken cancellationToken = default) =>
-        _scopedService.GetBranchPriceOverridesAsync(
-            branchId,
-            serviceId,
-            includeInactive,
-            cancellationToken);
-
-    public Task<BranchServicePriceOverrideResult> CreateBranchPriceOverrideAsync(
-        CreateBranchServicePriceOverrideCommand command,
-        CancellationToken cancellationToken = default) =>
-        _scopedService.CreateBranchPriceOverrideAsync(command, cancellationToken);
-
-    public Task<BranchServicePriceOverrideResult> UpdateBranchPriceOverrideAsync(
-        UpdateBranchServicePriceOverrideCommand command,
-        CancellationToken cancellationToken = default) =>
-        _scopedService.UpdateBranchPriceOverrideAsync(command, cancellationToken);
-
-    public Task<BranchServicePriceOverrideResult> ChangeBranchPriceOverrideStatusAsync(
-        ChangeBranchServicePriceOverrideStatusCommand command,
-        CancellationToken cancellationToken = default) =>
-        _scopedService.ChangeBranchPriceOverrideStatusAsync(command, cancellationToken);
-
     private async Task<T> ExecuteSerializableAsync<T>(
         Func<CancellationToken, Task<T>> operation,
         CancellationToken cancellationToken)

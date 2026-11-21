@@ -7,7 +7,7 @@ class OwnerBranch {
     required this.isDefault,
   });
 
-  final String branchId;
+  final int branchId;
   final String code;
   final String name;
   final String timeZoneId;
@@ -37,10 +37,10 @@ class OwnerUser {
     this.phone,
   });
 
-  final String userId;
-  final String salonId;
-  final String defaultBranchId;
-  final String currentBranchId;
+  final int userId;
+  final int salonId;
+  final int defaultBranchId;
+  final int currentBranchId;
   final String fullName;
   final String userType;
   final String? email;
@@ -78,12 +78,13 @@ class OwnerUser {
     );
   }
 
-  static String _requiredIdentifier(dynamic value, String field) {
-    final parsed = value is int ? value : int.tryParse(value?.toString() ?? '');
-    if (parsed == null || parsed <= 0) {
-      throw FormatException('The owner session field $field is invalid.');
+  static int _requiredIdentifier(dynamic value, String field) {
+    if (value is! int || value <= 0) {
+      throw FormatException(
+        'The owner session field $field must be a positive numeric ID.',
+      );
     }
-    return parsed.toString();
+    return value;
   }
 
   static String _requiredText(dynamic value, String field) {
@@ -134,7 +135,7 @@ class OwnerUser {
     );
   }
 
-  static String requiredIdentifier(dynamic value, String field) =>
+  static int requiredIdentifier(dynamic value, String field) =>
       _requiredIdentifier(value, field);
   static String requiredText(dynamic value, String field) =>
       _requiredText(value, field);

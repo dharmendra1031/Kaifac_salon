@@ -85,23 +85,6 @@ public sealed partial class ServicePackageManagementService
         return hasAvailableBranch ? null : "Package is not currently available in an active branch.";
     }
 
-    private static BranchServicePriceOverrideResult MapBranchPriceOverride(BranchServicePriceOverride item) =>
-        new(
-            item.Id,
-            item.BranchId,
-            item.Branch.Code,
-            item.Branch.Name,
-            item.ServiceId,
-            item.Service.Code,
-            item.Service.NameEnglish,
-            item.Service.NameArabic,
-            item.Service.Price,
-            item.Price,
-            item.EffectiveFrom,
-            item.EffectiveTo,
-            item.IsActive,
-            item.VersionNumber);
-
     private static string NormalizeCode(string value) => value.Trim().ToUpperInvariant();
 
     private static string NormalizeRequired(string value) => value.Trim();

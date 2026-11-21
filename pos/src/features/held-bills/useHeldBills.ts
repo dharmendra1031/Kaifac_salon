@@ -18,8 +18,10 @@ import {
 } from './heldBillsApi';
 import {
   legacyHeldBillIdempotencyKey,
+  readInvalidLegacyHeldBills,
   readLegacyHeldBills,
   removeLegacyHeldBill,
+  type InvalidLegacyHeldBill,
 } from './legacyHeldBills';
 
 export type HeldBill = HeldBillSummary;
@@ -34,6 +36,7 @@ export function useHeldBills(
 ) {
   const sale = usePosSale();
   const [heldBills, setHeldBills] = useState<HeldBill[]>([]);
+  const [invalidLegacyBills, setInvalidLegacyBills] = useState<InvalidLegacyHeldBill[]>([]);
   const [holdLabel, setHoldLabel] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -41,6 +44,7 @@ export function useHeldBills(
   const [isSaving, setIsSaving] = useState(false);
   const loadSequenceRef = useRef(0);
   const initializedRef = useRef(false);
+  const initializationKeyRef = useRef<string | null>(null);
   const createIdempotencyKeyRef = useRef<string | null>(null);
 
   function activeHasData() {
@@ -58,8 +62,12 @@ export function useHeldBills(
   }
 
   useEffect(() => {
+    const key = `${session.user.salonId}:${branchId}:${session.accessToken}`;
+    if (initializationKeyRef.current === key) return;
+    initializationKeyRef.current = key;
     initializedRef.current = false;
     setHeldBills([]);
+    setInvalidLegacyBills([]);
     setHoldLabel('');
     setError(null);
     setNotice(null);
@@ -85,6 +93,7 @@ export function useHeldBills(
       const result = await loadHeldBills(session.accessToken, branchId);
       if (sequence !== loadSequenceRef.current) return;
       setHeldBills(result);
+      setInvalidLegacyBills(readInvalidLegacyHeldBills(session.user.salonId, branchId));
       setError(migrationError);
     } catch (caught: unknown) {
       if (sequence !== loadSequenceRef.current) return;
@@ -101,6 +110,7 @@ export function useHeldBills(
     const legacyBills = readLegacyHeldBills(session.user.salonId, branchId);
     if (legacyBills.length === 0) return null;
 
+    const failures: string[] = [];
     for (const legacyBill of legacyBills) {
       const payload: HeldBillPayload = {
         branchId,
@@ -117,11 +127,13 @@ export function useHeldBills(
         );
         removeLegacyHeldBill(session.user.salonId, branchId, legacyBill.id);
       } catch (caught: unknown) {
-        return errorMessage(caught, 'Some older held bills could not be moved to the server.');
+        failures.push(
+          `${legacyBill.label}: ${errorMessage(caught, 'Could not move this older bill to the server.')}`,
+        );
       }
     }
 
-    return null;
+    return failures.length > 0 ? failures.join(' ') : null;
   }
 
   async function refreshHeldBills(showLoading: boolean, preserveError = false) {
@@ -264,11 +276,26 @@ export function useHeldBills(
     }
   }
 
+  function discardInvalidLegacyBill(bill: InvalidLegacyHeldBill) {
+    if (!window.confirm(`Discard the unrecoverable older bill "${bill.label}" from this browser?`))
+      return;
+    if (!removeLegacyHeldBill(session.user.salonId, branchId, bill.id)) {
+      setError(
+        'The older bill could not be removed from this browser. Check browser storage and retry.',
+      );
+      return;
+    }
+    setInvalidLegacyBills(readInvalidLegacyHeldBills(session.user.salonId, branchId));
+    setError(null);
+  }
+
   return {
     activeDraft: sale.draft,
     deleteHeldBill,
+    discardInvalidLegacyBill,
     error,
     heldBills,
+    invalidLegacyBills,
     holdCurrentBill,
     holdLabel,
     isLoading,

@@ -7,5 +7,5 @@ abstract interface class OwnerSessionRepository {
 
   Future<void> logout();
 
-  Future<OwnerSession> switchBranch(String branchId);
+  Future<OwnerSession> switchBranch(int branchId);
 }

@@ -94,7 +94,7 @@ public sealed class InitialSetupService(
                 var permissionsByCode = permissions.ToDictionary(
                     item => item.Code,
                     StringComparer.OrdinalIgnoreCase);
-                var cashierPermissionCodes = new[] { "pos.view", "pos.create_sale" };
+                var cashierPermissionCodes = new[] { "pos.view", "pos.create_sale", "pos.day_closing_report" };
                 var missingCashierPermissions = cashierPermissionCodes
                     .Where(code => !permissionsByCode.ContainsKey(code))
                     .ToArray();

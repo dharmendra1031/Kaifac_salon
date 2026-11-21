@@ -5,6 +5,7 @@ import type { PosSession, PosWorkspace } from '../../core/types';
 import { CalendarIcon, ChevronIcon, CustomerIcon } from '../../shared/components/PosIcons';
 import type { PosCheckoutCopy as CheckoutCopy } from '../../shared/types/posCopy';
 import type { PosToolTab } from '../../shared/types/posOperations';
+import { formatPosBusinessDate } from '../../shared/utils/formatters';
 
 export interface PosHeaderProps {
   appointmentsEnabled: boolean;
@@ -104,7 +105,7 @@ export function PosHeader({
         </span>
         <span>
           <small>{t('date')}</small>
-          <strong>{workspace.branch.todayLocalDate}</strong>
+          <strong>{formatPosBusinessDate(workspace.branch.todayLocalDate)}</strong>
         </span>
       </div>
 
@@ -186,7 +187,7 @@ export function PosHeader({
                 >
                   <span aria-hidden="true" />
                   <strong>{isOnline ? copy.online : copy.offline}</strong>
-                  <small>{workspace.branch.todayLocalDate}</small>
+                  <small>{formatPosBusinessDate(workspace.branch.todayLocalDate)}</small>
                 </div>
 
                 <label>

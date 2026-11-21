@@ -1,3 +1,5 @@
+import { branchPriceRowsForService, type ServiceBranchPriceRow } from './serviceBranchPrices';
+
 export interface ServiceCategory {
   id: number;
   code: string;
@@ -7,11 +9,11 @@ export interface ServiceCategory {
   isActive: boolean;
   versionNumber: number;
 }
-
 export interface ServiceBranchOption {
   id: number;
   code: string;
   name: string;
+  canManage: boolean;
 }
 
 export interface SalonService {
@@ -29,6 +31,8 @@ export interface SalonService {
   price: number;
   displayOrder: number;
   branchIds: number[];
+  branchPrices: { branchId: number; price: number }[];
+  scheduledPriceBranchIds: number[];
   isActive: boolean;
   versionNumber: number;
 }
@@ -39,7 +43,11 @@ export interface ServiceListResponse {
   currencyDecimalDigits: number;
   branches: ServiceBranchOption[];
   canViewAllBranches: boolean;
+  canManageServiceMaster: boolean;
   items: SalonService[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
 }
 
 // Form/select values remain strings at the DOM boundary. Convert them explicitly
@@ -63,6 +71,7 @@ export interface SalonServiceDraft {
   price: string;
   displayOrder: string;
   branchIds: number[];
+  branchPrices: ServiceBranchPriceRow[];
 }
 
 export interface ServiceFilters {
@@ -70,6 +79,8 @@ export interface ServiceFilters {
   categoryId: string;
   includeInactive: boolean;
   search: string;
+  page: number;
+  pageSize: number;
 }
 
 export const emptyCategoryDraft: ServiceCategoryDraft = {
@@ -91,6 +102,7 @@ export const emptyServiceDraft: SalonServiceDraft = {
   price: '0.000',
   displayOrder: '0',
   branchIds: [],
+  branchPrices: [],
 };
 
 export function categoryToDraft(category: ServiceCategory): ServiceCategoryDraft {
@@ -115,5 +127,6 @@ export function serviceToDraft(service: SalonService): SalonServiceDraft {
     price: String(service.price),
     displayOrder: String(service.displayOrder),
     branchIds: [...service.branchIds],
+    branchPrices: branchPriceRowsForService(service.branchIds, service.price, service.branchPrices ?? []),
   };
 }

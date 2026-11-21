@@ -20,7 +20,6 @@ export interface ServicePackageOptions {
   currencyCode: string;
   currencySymbol: string;
   currencyDecimalDigits: number;
-  todayLocalDate: string;
   canManagePackageMaster: boolean;
   services: PackageServiceOption[];
   branches: PackageBranchOption[];
@@ -116,38 +115,6 @@ export interface ServicePackageDraft {
   branches: PackageBranchDraft[];
 }
 
-export interface BranchServicePrice {
-  id: number;
-  branchId: number;
-  branchCode: string;
-  branchName: string;
-  serviceId: number;
-  serviceCode: string;
-  serviceNameEnglish: string;
-  serviceNameArabic: string;
-  defaultPrice: number;
-  price: number;
-  effectiveFrom: string;
-  effectiveTo: string | null;
-  isActive: boolean;
-  versionNumber: number;
-}
-
-export interface BranchServicePriceListResponse {
-  currencyCode: string;
-  currencySymbol: string;
-  currencyDecimalDigits: number;
-  items: BranchServicePrice[];
-}
-
-export interface BranchServicePriceDraft {
-  branchId: string;
-  serviceId: string;
-  price: string;
-  effectiveFrom: string;
-  effectiveTo: string;
-}
-
 export function emptyPackageDraft(options: ServicePackageOptions): ServicePackageDraft {
   const firstActiveBranchId = options.branches.find((branch) => branch.isActive)?.id;
   return {
@@ -207,29 +174,5 @@ export function newPackageItem(index: number): PackageItemDraft {
     allowedQuantity: '1',
     validityDaysOverride: '',
     displayOrder: String(index),
-  };
-}
-
-export function emptyBranchPriceDraft(options: ServicePackageOptions): BranchServicePriceDraft {
-  return {
-    branchId:
-      options.branches.find((branch) => branch.isActive && branch.canManage)?.id.toString() ?? '',
-    serviceId:
-      options.services
-        .find((service) => service.isActive && service.isCategoryActive)
-        ?.id.toString() ?? '',
-    price: '',
-    effectiveFrom: options.todayLocalDate,
-    effectiveTo: '',
-  };
-}
-
-export function branchPriceToDraft(value: BranchServicePrice): BranchServicePriceDraft {
-  return {
-    branchId: String(value.branchId),
-    serviceId: String(value.serviceId),
-    price: String(value.price),
-    effectiveFrom: value.effectiveFrom,
-    effectiveTo: value.effectiveTo ?? '',
   };
 }

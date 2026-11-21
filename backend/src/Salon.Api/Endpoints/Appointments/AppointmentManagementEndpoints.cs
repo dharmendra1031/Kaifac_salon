@@ -133,7 +133,11 @@ public static class AppointmentManagementEndpoints
                     item.IsActive &&
                     item.DeletedAtUtc == null &&
                     item.Category.IsActive &&
-                    item.Category.DeletedAtUtc == null)
+                    item.Category.DeletedAtUtc == null &&
+                    item.BranchAvailability.Any(availability =>
+                        availability.BranchId == branchId &&
+                        availability.IsActive &&
+                        availability.DeletedAtUtc == null))
                 .OrderBy(item => item.NameEnglish)
                 .Select(item => new
                 {

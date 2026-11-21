@@ -125,7 +125,7 @@ export function App() {
             <Route
               path="/service-packages"
               element={
-                <PermissionRoute anyOf={['packages.view', 'services.view']}>
+                <PermissionRoute required={['packages.view']}>
                   <ServicePackagesPage />
                 </PermissionRoute>
               }

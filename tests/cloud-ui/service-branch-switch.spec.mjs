@@ -1,0 +1,115 @@
+import { expect, test } from '@playwright/test';
+import { adminBase, checkResponsive, mockApi, screenshot, session, user } from './fixtures.mjs';
+
+const grants = ['services.view', 'services.manage'];
+const branches = [
+  { branchId: 1, code: 'ONE', name: 'Branch One', posNo: 1, timeZoneId: 'Asia/Kuwait', isDefault: true },
+  { branchId: 2, code: 'TWO', name: 'Branch Two', posNo: 1, timeZoneId: 'Asia/Kuwait', isDefault: false },
+];
+
+function managerSession(branchId) {
+  return {
+    ...session(grants),
+    user: {
+      ...user(grants),
+      userType: 'ADMIN',
+      roles: ['BRANCH_MANAGER'],
+      branches,
+      currentBranchId: branchId,
+    },
+  };
+}
+
+function service(branchId) {
+  return {
+    id: branchId === 1 ? 11 : 22,
+    categoryId: 3,
+    categoryNameEnglish: 'Hair',
+    categoryNameArabic: 'شعر',
+    code: 'HAIR-' + branchId,
+    nameEnglish: branchId === 1 ? 'Branch One Haircut' : 'Branch Two Haircut',
+    nameArabic: 'قص شعر',
+    descriptionEnglish: null,
+    descriptionArabic: null,
+    imageUrl: null,
+    durationMinutes: 30,
+    price: 12,
+    displayOrder: 0,
+    branchIds: [branchId],
+    branchPrices: branchId === 2 ? [{ branchId: 2, price: 22 }] : [],
+    scheduledPriceBranchIds: [],
+    versionNumber: 1,
+    isActive: true,
+  };
+}
+
+for (const locale of ['en', 'ar']) {
+  test(`branch switch refreshes prices and limits manager to current branch (${locale})`, async ({ page }, info) => {
+    let currentBranchId = 1;
+    const requestedBranches = [];
+    const missing = await mockApi(page, { grants });
+
+    await page.route('**/api/auth/me', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(managerSession(currentBranchId).user) }),
+    );
+    await page.route('**/api/auth/switch-branch', async (route) => {
+      const body = route.request().postDataJSON();
+      expect(typeof body.branchId).toBe('number');
+      expect(body.branchId).toBe(2);
+      currentBranchId = body.branchId;
+      await route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify(managerSession(currentBranchId)),
+      });
+    });
+    await page.route('**/api/service-categories**', (route) =>
+      route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify([{ id: 3, code: 'HAIR', nameEnglish: 'Hair', nameArabic: 'شعر', displayOrder: 0, isActive: true, versionNumber: 1 }]),
+      }),
+    );
+    await page.route('**/api/services?**', (route) => {
+      const url = new URL(route.request().url());
+      requestedBranches.push({ token: route.request().headers().authorization, viewing: url.searchParams.get('branchId'), currentBranchId });
+      const branch = branches.find((item) => item.branchId === currentBranchId);
+      return route.fulfill({
+        status: 200, contentType: 'application/json',
+        body: JSON.stringify({
+          currencyCode: 'KWD', currencySymbol: 'KD', currencyDecimalDigits: 3,
+          branches: [{ id: branch.branchId, code: branch.code, name: branch.name, canManage: true }],
+          canViewAllBranches: false, canManageServiceMaster: false,
+          page: 1, pageSize: 20, totalCount: 1, items: [service(currentBranchId)],
+        }),
+      });
+    });
+
+    await page.addInitScript(({ state, language }) => {
+      localStorage.setItem('SALON.admin.session', JSON.stringify(state));
+      localStorage.setItem('SALON.admin.locale', language);
+    }, { state: managerSession(1), language: locale });
+
+    await page.goto(adminBase + '/services');
+    await expect(page.getByText('Branch One Haircut')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Edit price|سعر/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add service' })).toHaveCount(0);
+    await checkResponsive(page);
+
+    if (info.project.name === 'mobile') {
+      await page.getByRole('button', { name: locale === 'ar' ? /navigation|القائمة|التنقل/ : 'Open navigation' }).click();
+    }
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.locator('.sidebar__branch-selector select').selectOption('2');
+    await expect(page.getByText('Branch Two Haircut')).toBeVisible();
+    await expect(page.getByText('Branch One Haircut')).toHaveCount(0);
+    await expect(page.locator('.sidebar__branch-selector select')).toHaveValue('2');
+    await expect(page.getByRole('button', { name: 'Add service' })).toHaveCount(0);
+    await expect.poll(() => requestedBranches.at(-1)?.currentBranchId).toBe(2);
+    expect(requestedBranches.every((request) => request.viewing == null)).toBe(true);
+
+    if (locale === 'ar') await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await screenshot(page, info, `services-branch-switch-${locale}`);
+    await checkResponsive(page);
+    expect(missing).toEqual([]);
+  });
+}

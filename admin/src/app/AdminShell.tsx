@@ -116,12 +116,6 @@ const navigationSections: NavigationSection[] = [
         path: '/service-packages',
         requiredPermission: 'packages.view',
       },
-      {
-        label: 'Branch Service Prices',
-        icon: 'services',
-        path: '/service-packages',
-        requiredPermission: 'services.view',
-      },
     ],
   },
 ];
@@ -134,6 +128,7 @@ export function AdminShell() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSwitchingBranch, setIsSwitchingBranch] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [searchMessage, setSearchMessage] = useState('');
   const user = session?.user;
   const accessibleBranches = user?.branches ?? [];
   const currentBranchId = user?.currentBranchId ?? user?.defaultBranchId ?? 0;
@@ -243,7 +238,11 @@ export function AdminShell() {
         t(item.label).toLocaleLowerCase().includes(normalized) ||
         item.label.toLocaleLowerCase().includes(normalized),
     );
-    if (!match) return;
+    if (!match) {
+      setSearchMessage(t('No matching page found. Try another page name.'));
+      return;
+    }
+    setSearchMessage('');
     setSearchQuery('');
     navigate(match.path);
   }
@@ -362,9 +361,12 @@ export function AdminShell() {
             <span className="figma-admin-section-title">{t(activeNavigationLabel)}</span>
           </>
         }
-        onSearchChange={setSearchQuery}
+        onSearchChange={(value) => {
+          setSearchQuery(value);
+          setSearchMessage('');
+        }}
         onSearchSubmit={submitAdminSearch}
-        searchPlaceholder={t('Search admin')}
+        searchPlaceholder={t('Go to page')}
         searchValue={searchQuery}
         trailing={
           <>
@@ -391,6 +393,12 @@ export function AdminShell() {
         }
       />
 
+      {searchMessage && (
+        <p className="admin-search-feedback" role="status">
+          {searchMessage}
+        </p>
+      )}
+
       <div className="figma-admin-contextbar">
         <span>{t('Home')}</span>
         <b aria-hidden="true">›</b>
@@ -399,7 +407,7 @@ export function AdminShell() {
           {isSwitchingBranch
             ? t('Switching branch')
             : currentBranch
-              ? `${currentBranch.code} · ${t('Active branch')}`
+              ? `${t('Working in')}: ${currentBranch.name} · ${currentBranch.code}`
               : t('Branch context')}
         </small>
       </div>

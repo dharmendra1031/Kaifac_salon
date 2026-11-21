@@ -2,7 +2,7 @@ name: Cloud SQL API Smoke
 
 on:
   push:
-    branches: [development]
+    branches: [development, audit/enterprise-ux-deep-20261101]
     paths:
       - 'backend/**'
       - 'tests/cloud-api/**'
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: cloud-sql-api
+  group: cloud-sql-api-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:

@@ -72,6 +72,14 @@ public static class ServiceManagementEndpoints
                 policy.RequireClaim("permission", ServicePermissionCodes.Manage);
             });
 
+        services.MapPatch("/{id:long}/branch-price", UpdateCurrentBranchPriceAsync)
+            .WithName("UpdateCurrentBranchServicePrice")
+            .RequireAuthorization(policy =>
+            {
+                policy.RequireClaim("permission", ServicePermissionCodes.View);
+                policy.RequireClaim("permission", ServicePermissionCodes.Manage);
+            });
+
         services.MapPatch("/{id:long}/status", ChangeServiceStatusAsync)
             .WithName("ChangeServiceStatus")
             .RequireAuthorization(policy =>
@@ -147,6 +155,8 @@ public static class ServiceManagementEndpoints
         long? categoryId,
         bool? includeInactive,
         string? search,
+        int? page,
+        int? pageSize,
         IServiceManagementService serviceManagementService,
         CancellationToken cancellationToken) =>
         ExecuteAsync(async () =>
@@ -156,6 +166,8 @@ public static class ServiceManagementEndpoints
                 categoryId,
                 includeInactive ?? false,
                 search,
+                page ?? 1,
+                pageSize ?? 20,
                 cancellationToken);
 
             return Results.Ok(ServiceListResponse.FromResult(result));
@@ -198,6 +210,20 @@ public static class ServiceManagementEndpoints
         {
             var result = await serviceManagementService.UpdateServiceAsync(
                 request.ToCommand(id),
+                cancellationToken);
+
+            return Results.Ok(SalonServiceResponse.FromResult(result));
+        });
+
+    private static Task<IResult> UpdateCurrentBranchPriceAsync(
+        long id,
+        UpdateCurrentBranchServicePriceRequest request,
+        IServiceManagementService serviceManagementService,
+        CancellationToken cancellationToken) =>
+        ExecuteAsync(async () =>
+        {
+            var result = await serviceManagementService.UpdateCurrentBranchPriceAsync(
+                new UpdateCurrentBranchServicePriceCommand(id, request.Price, request.VersionNumber),
                 cancellationToken);
 
             return Results.Ok(SalonServiceResponse.FromResult(result));

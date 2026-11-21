@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
-import '../../../app/owner_branding_controller.dart';
+import '../../../core/config/app_environment.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/secure_owner_storage.dart';
 import '../domain/owner_session.dart';
@@ -44,9 +44,6 @@ class OwnerSessionController extends GetxController {
       }
 
       session.value = await _repository.restoreSession();
-      if (session.value != null) {
-        await Get.find<OwnerBrandingController>().load();
-      }
     } on ApiFailure catch (failure) {
       errorMessage.value = failure.message.tr;
     } catch (_) {
@@ -70,9 +67,14 @@ class OwnerSessionController extends GetxController {
     errorMessage.value = null;
     try {
       session.value = await _repository.login(login: login, password: password);
-      await Get.find<OwnerBrandingController>().load();
     } on ApiFailure catch (failure) {
-      errorMessage.value = failure.message.tr;
+      if (failure.statusCode == null) {
+        final server = Uri.parse(AppEnvironment.apiBaseUrl).origin;
+        errorMessage.value =
+            '${failure.message.tr}\n${'api_connection_hint'.tr} $server';
+      } else {
+        errorMessage.value = failure.message.tr;
+      }
     } catch (_) {
       errorMessage.value = 'unexpected_error'.tr;
     } finally {
@@ -89,7 +91,6 @@ class OwnerSessionController extends GetxController {
       errorMessage.value = 'logout_failed'.tr;
     } finally {
       session.value = null;
-      Get.find<OwnerBrandingController>().clear();
       passwordController.clear();
     }
   }
@@ -104,9 +105,11 @@ class OwnerSessionController extends GetxController {
     }
   }
 
-  Future<bool> switchBranch(String branchId) async {
+  Future<bool> switchBranch(int branchId) async {
     final current = session.value;
     if (current == null ||
+        branchId <= 0 ||
+        !current.user.branches.any((branch) => branch.branchId == branchId) ||
         current.user.currentBranchId == branchId ||
         isSwitchingBranch.value) {
       return false;
