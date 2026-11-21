@@ -123,11 +123,16 @@ try {
 
     $public = GetApi '/api/customer-app/catalog'
     if (-not $public.selectedBranchId) { throw 'Customer catalog has no branch.' }
+    $customerBookableBranchIds = @{}
     foreach ($branch in @($public.branches)) {
         $catalog = GetApi ("/api/customer-app/catalog?branchId=$($branch.id)")
-        $count = @($catalog.categories | ForEach-Object { $_.services }).Count
-        if ($catalog.selectedBranchId -ne $branch.id -or $count -eq 0) { throw "Customer catalog invalid for branch $($branch.id)." }
-        Pass "Customer app branch $($branch.id): $count services"
+        $services = @($catalog.categories | ForEach-Object { $_.services })
+        if ($catalog.selectedBranchId -ne $branch.id -or $services.Count -eq 0) {
+            throw "Customer catalog invalid for branch $($branch.id)."
+        }
+        $hasBookableService = @($services | Where-Object { $_.isBookable -eq $true }).Count -gt 0
+        $customerBookableBranchIds[[long]$branch.id] = $hasBookableService
+        Pass "Customer app branch $($branch.id): $($services.Count) services, bookable=$hasBookableService"
     }
 
     if ($Login) {
@@ -154,10 +159,19 @@ try {
             [void](GetApi "/api/pos/workspace?branchId=$id" $headers)
             $pos = GetApi "/api/pos/catalog?branchId=$id&limit=100" $headers
             if (@($pos).Count -lt 1) { throw "POS catalog empty in branch $id." }
-            [void](GetApi "/api/appointments/options?branchId=$id" $headers)
+            # Appointment options intentionally reject branches with the
+            # APPOINTMENTS module disabled. Public service catalog must still work.
+            # No bookable public services also means no booking smoke is required.
+            if ($customerBookableBranchIds.ContainsKey([long]$id) -and $customerBookableBranchIds[[long]$id]) {
+                [void](GetApi "/api/appointments/options?branchId=$id" $headers)
+                Pass "Appointment options for bookable branch $id"
+            }
+            else {
+                Write-Host "SKIP appointment options for branch $id (no bookable public services)."
+            }
             $held = GetApi "/api/pos/held-bills?branchId=$id" $headers
             if (@($held).Count -gt 0) { throw "Held bills still active in branch $id." }
-            Pass "POS/catalog/appointment options/held bills branch $id"
+            Pass "POS/catalog/held bills branch $id"
         }
 
         [void](GetApi '/api/reports/catalog' $headers)
