@@ -486,7 +486,7 @@ public sealed class ServiceManagementService(
                 $"A service with code '{code}' already exists.");
         }
         await EnsureServiceNamesAvailableAsync(
-            scope.SalonId, null, branchIds, nameEnglish, nameArabic, cancellationToken);
+            scope.SalonId, category.Id, null, branchIds, nameEnglish, nameArabic, cancellationToken);
 
         var service = new SalonService
         {
@@ -532,7 +532,7 @@ public sealed class ServiceManagementService(
                 }),
             cancellationToken,
             () => EnsureSalonServiceNameAvailableAsync(
-                scope.SalonId, null, nameEnglish, nameArabic, cancellationToken));
+                scope.SalonId, category.Id, null, nameEnglish, nameArabic, cancellationToken));
         var createdDates = await GetBranchDatesAsync(scope.SalonId, branchIds, cancellationToken);
         return MapService(service, null, createdDates);
     }
@@ -585,9 +585,10 @@ public sealed class ServiceManagementService(
                 $"A service with code '{code}' already exists.");
         }
         await EnsureServiceNamesAvailableAsync(
-            scope.SalonId, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
-        // Grandfather unchanged legacy names, but a renamed master must be salon-unique.
-        var namesChanged =
+            scope.SalonId, category.Id, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
+        // Grandfather unchanged legacy names only when the category is unchanged.
+        // Different categories may have the same service name.
+        var namesChanged = service.ServiceCategoryId != category.Id ||
             !string.Equals(nameEnglish, service.NameEnglish, StringComparison.OrdinalIgnoreCase) ||
             !string.Equals(nameArabic, service.NameArabic, StringComparison.OrdinalIgnoreCase);
 
@@ -666,10 +667,10 @@ public sealed class ServiceManagementService(
                 await using var transaction = await _dbContext.Database.BeginTransactionAsync(
                     IsolationLevel.Serializable, cancellationToken);
                 await EnsureServiceNamesAvailableAsync(
-                    scope.SalonId, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
+                    scope.SalonId, category.Id, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
                 if (namesChanged)
                     await EnsureSalonServiceNameAvailableAsync(
-                        scope.SalonId, service.Id, nameEnglish, nameArabic, cancellationToken);
+                        scope.SalonId, category.Id, service.Id, nameEnglish, nameArabic, cancellationToken);
                 await SaveWithWriteHandlingAsync(
                     $"A service with code '{code}' already exists.", cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
@@ -811,7 +812,7 @@ public sealed class ServiceManagementService(
                     await using var transaction = await _dbContext.Database.BeginTransactionAsync(
                         IsolationLevel.Serializable, cancellationToken);
                     await EnsureSalonServiceNameAvailableAsync(
-                        scope.SalonId, service.Id, service.NameEnglish, service.NameArabic,
+                        scope.SalonId, service.ServiceCategoryId, service.Id, service.NameEnglish, service.NameArabic,
                         cancellationToken);
                     await SaveWithConcurrencyHandlingAsync(cancellationToken);
                     await transaction.CommitAsync(cancellationToken);
@@ -1227,6 +1228,7 @@ public sealed class ServiceManagementService(
 
     private async Task EnsureServiceNamesAvailableAsync(
         long salonId,
+        long categoryId,
         long? excludedId,
         IReadOnlyCollection<long> branchIds,
         string nameEnglish,
@@ -1234,7 +1236,7 @@ public sealed class ServiceManagementService(
         CancellationToken cancellationToken)
     {
         var conflict = await _dbContext.Services.AsNoTracking()
-            .Where(service => service.SalonId == salonId && service.Id != excludedId &&
+            .Where(service => service.SalonId == salonId && service.ServiceCategoryId == categoryId && service.Id != excludedId &&
                 service.IsActive && service.DeletedAtUtc == null &&
                 (service.NameEnglish == nameEnglish || service.NameArabic == nameArabic))
             .SelectMany(service => service.BranchAvailability
@@ -1262,6 +1264,7 @@ public sealed class ServiceManagementService(
 
     private async Task EnsureSalonServiceNameAvailableAsync(
         long salonId,
+        long categoryId,
         long? excludedId,
         string nameEnglish,
         string nameArabic,
@@ -1269,6 +1272,7 @@ public sealed class ServiceManagementService(
     {
         var existing = await _dbContext.Services.AsNoTracking()
             .Where(service => service.SalonId == salonId &&
+                service.ServiceCategoryId == categoryId &&
                 (!excludedId.HasValue || service.Id != excludedId.Value) &&
                 service.IsActive && service.DeletedAtUtc == null &&
                 (service.NameEnglish == nameEnglish || service.NameArabic == nameArabic))
@@ -1280,7 +1284,7 @@ public sealed class ServiceManagementService(
         {
             throw new ServiceManagementConflictException(
                 $"Service '{existing.NameEnglish}' (ID {existing.Id}, code {existing.Code}) " +
-                "already exists in this salon. Edit the existing service and assign the required branches instead of creating a duplicate.");
+                "already exists in this category. Edit the existing service and assign the required branches instead of creating a duplicate.");
         }
     }
 
