@@ -81,6 +81,7 @@ test('Services category editor opens and closes with Escape', async ({ page }, i
   const state = { missing: await mockApi(page), errors: catchPageErrors(page) };
   await signedIn(page, adminBase);
   await page.goto(adminBase + '/services');
+  await page.getByRole('button', { name: 'Manage categories' }).click();
   await page.getByRole('button', { name: 'Add category' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.locator('#category-name-en')).toBeVisible();
