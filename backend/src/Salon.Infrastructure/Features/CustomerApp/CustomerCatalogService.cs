@@ -71,7 +71,12 @@ public sealed class CustomerCatalogService(
                 item.IsActive &&
                 item.DeletedAtUtc == null &&
                 item.Category.IsActive &&
-                item.Category.DeletedAtUtc == null)
+                item.Category.DeletedAtUtc == null &&
+                item.BranchAvailability.Any(assignment =>
+                    assignment.BranchId == selectedBranch.Id &&
+                    assignment.SalonId == selectedBranch.SalonId &&
+                    assignment.IsActive &&
+                    assignment.DeletedAtUtc == null))
             .OrderBy(item => item.Category.DisplayOrder)
             .ThenBy(item => item.Category.NameEnglish)
             .ThenBy(item => item.DisplayOrder)
