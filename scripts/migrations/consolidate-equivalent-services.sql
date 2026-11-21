@@ -10,7 +10,9 @@ SET QUOTED_IDENTIFIER ON;
 SET NUMERIC_ROUNDABORT OFF;
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
 
-DECLARE @Apply bit = $(Apply);
+DECLARE @Apply int = $(Apply);
+IF @Apply IS NULL OR @Apply NOT IN (0, 1)
+    THROW 51016, 'Apply must be exactly 0 or 1.', 1;
 IF DB_NAME() NOT IN (N'KeifacSalonDB_Audit_Merge', N'saloonshams_Audit_Merge')
     THROW 51000, 'This rehearsal targets only the two isolated merge databases.', 1;
 IF OBJECT_ID(N'dbo.service_report_aliases', N'U') IS NULL
