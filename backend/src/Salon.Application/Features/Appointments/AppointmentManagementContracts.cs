@@ -21,7 +21,10 @@ public sealed record AppointmentServiceOptionResult(
     string NameEnglish,
     string NameArabic,
     int DurationMinutes,
-    decimal EffectivePrice);
+    decimal EffectivePrice,
+    long CategoryId,
+    string CategoryNameEnglish,
+    string CategoryNameArabic);
 
 public sealed record AppointmentEmployeeOptionResult(
     long Id,
