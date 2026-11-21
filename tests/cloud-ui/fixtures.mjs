@@ -142,7 +142,12 @@ export async function mockApi(page, {
     else if (method === 'GET' && path === '/api/service-categories')
       value = [];
     else if (method === 'GET' && path === '/api/services')
-      value = { items: [], page: 1, pageSize: 20, totalCount: 0, totalPages: 0 };
+      value = {
+        items: [], page: 1, pageSize: 20, totalCount: 0,
+        currencyCode: 'KWD', currencySymbol: 'KD', currencyDecimalDigits: 3,
+        branches: [{ id: 1, code: 'MAIN', name: 'Cloud Test Branch', canManage: true }],
+        canViewAllBranches: true, canManageServiceMaster: true,
+      };
     else if (method === 'GET' && path === '/api/service-packages/options')
       value = {
         currencyCode: 'KWD', currencySymbol: 'KWD', currencyDecimalDigits: 3,
