@@ -23,6 +23,9 @@ export interface AppointmentServiceOption {
   nameArabic: string;
   durationMinutes: number;
   effectivePrice: number;
+  categoryId: number;
+  categoryNameEnglish: string;
+  categoryNameArabic: string;
 }
 
 export interface AppointmentEmployeeOption {
