@@ -23,9 +23,9 @@ SELECT target.salon_id, target.id AS service_id,
     target.version_number
 INTO #Repairs
 FROM (VALUES (CONVERT(bigint, 66), CONVERT(bigint, 98)),
-             (CONVERT(bigint, 75), CONVERT(bigint, 7))) plan(target_id, donor_id)
-JOIN dbo.services target ON target.id = plan.target_id
-JOIN dbo.services donor ON donor.id = plan.donor_id AND donor.salon_id = target.salon_id
+             (CONVERT(bigint, 75), CONVERT(bigint, 7))) AS service_pair(target_id, donor_id)
+JOIN dbo.services target ON target.id = service_pair.target_id
+JOIN dbo.services donor ON donor.id = service_pair.donor_id AND donor.salon_id = target.salon_id
 WHERE target.salon_id = 1 AND target.is_active = 1 AND target.deleted_at_utc IS NULL
   AND donor.is_active = 1 AND donor.deleted_at_utc IS NULL
   AND LOWER(LTRIM(RTRIM(target.name_english))) = LOWER(LTRIM(RTRIM(donor.name_english)))
