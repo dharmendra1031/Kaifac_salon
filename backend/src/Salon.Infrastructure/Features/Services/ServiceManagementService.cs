@@ -586,14 +586,10 @@ public sealed class ServiceManagementService(
         }
         await EnsureServiceNamesAvailableAsync(
             scope.SalonId, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
-        // Existing disjoint legacy duplicates can still have their prices/details edited.
-        // A rename must not introduce a new salon-wide identity collision.
-        if (!string.Equals(nameEnglish, service.NameEnglish, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(nameArabic, service.NameArabic, StringComparison.OrdinalIgnoreCase))
-        {
-            await EnsureSalonServiceNameAvailableAsync(
-                scope.SalonId, service.Id, nameEnglish, nameArabic, cancellationToken);
-        }
+        // Grandfather unchanged legacy names, but a renamed master must be salon-unique.
+        var namesChanged =
+            !string.Equals(nameEnglish, service.NameEnglish, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(nameArabic, service.NameArabic, StringComparison.OrdinalIgnoreCase);
 
         var beforeBranchIds = service.BranchAvailability
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
@@ -660,9 +656,22 @@ public sealed class ServiceManagementService(
                 }
             });
 
-        await SaveWithWriteHandlingAsync(
-            $"A service with code '{code}' already exists.",
-            cancellationToken);
+        // Repeat name and branch-collision checks in the write transaction.
+        // This closes the cross-branch race between two concurrent master edits.
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(
+                IsolationLevel.Serializable, cancellationToken);
+            await EnsureServiceNamesAvailableAsync(
+                scope.SalonId, service.Id, branchIds, nameEnglish, nameArabic, cancellationToken);
+            if (namesChanged)
+                await EnsureSalonServiceNameAvailableAsync(
+                    scope.SalonId, service.Id, nameEnglish, nameArabic, cancellationToken);
+            await SaveWithWriteHandlingAsync(
+                $"A service with code '{code}' already exists.", cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        });
         var updatedDates = await GetBranchDatesAsync(scope.SalonId, branchIds, cancellationToken);
         return MapService(service, null, updatedDates);
     }
