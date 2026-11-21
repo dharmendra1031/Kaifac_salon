@@ -43,7 +43,6 @@ export function ServicesPage() {
   const { t } = useLocale();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [catalog, setCatalog] = useState<ServiceListResponse | null>(null);
-  const [allServices, setAllServices] = useState<SalonService[]>([]);
   const [filters, setFilters] = useState<ServiceFilters>(initialFilters);
   const [searchInput, setSearchInput] = useState('');
   const [showCategories, setShowCategories] = useState(false);
@@ -134,13 +133,11 @@ export function ServicesPage() {
         if (!isMounted || requestSequence.current !== requestId) return;
         setCategories(categoryResult);
         setCatalog(serviceResult);
-        setAllServices(serviceResult.items);
       })
       .catch((requestError: unknown) => {
         if (!isMounted || requestSequence.current !== requestId) return;
         setCategories([]);
         setCatalog(null);
-        setAllServices([]);
         setError(
           requestError instanceof ApiError
             ? requestError
@@ -638,7 +635,6 @@ export function ServicesPage() {
               refresh();
             }}
             service={serviceEditor}
-            services={allServices}
             token={token}
           />
         )}
