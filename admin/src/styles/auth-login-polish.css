@@ -341,3 +341,125 @@ body:has(.auth-layout) > #root > .keifac-attribution {
     font-size: 26px;
   }
 }
+
+
+/* Screen 01: readable sign-in details, compact laptop fit and RTL-safe pairing. */
+.auth-layout:has(.form-container--compact) .login-form__meta {
+  padding: 12px 14px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: var(--ui-surface-subdued);
+}
+
+.auth-layout:has(.form-container--compact) .login-form__meta span {
+  align-items: flex-start;
+}
+
+.auth-layout:has(.form-container--compact) .support-note {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.auth-layout:has(.form-container--compact) .login-setup-retry {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.auth-layout:has(.form-container--compact) .login-setup-retry .button {
+  min-height: 40px;
+}
+
+[dir='rtl'] .auth-layout:has(.form-container--compact) > .auth-layout__brand-panel {
+  border-radius: 0 24px 24px 0;
+}
+
+[dir='rtl'] .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
+  border-inline-start: 0;
+  border-inline-end: 1px solid var(--ui-border);
+  border-radius: 24px 0 0 24px;
+}
+
+@media (min-width: 901px) and (max-height: 780px) {
+  .auth-layout:has(.form-container--compact) {
+    --login-panel-min-height: 0px;
+    padding: 18px;
+  }
+
+  .auth-layout:has(.form-container--compact) .brand-panel__content {
+    padding: 26px;
+    gap: 17px;
+  }
+
+  .auth-layout:has(.form-container--compact) .auth-brand-token {
+    width: 76px;
+    height: 78px;
+    border-radius: 18px;
+  }
+
+  .auth-layout:has(.form-container--compact) .brand-point {
+    padding: 11px;
+  }
+
+  .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
+    padding: 24px 34px;
+  }
+
+  .auth-layout:has(.form-container--compact) .form-container--compact {
+    gap: 13px;
+  }
+}
+
+@media (max-width: 900px) {
+  [dir='rtl'] .auth-layout:has(.form-container--compact) > .auth-layout__brand-panel {
+    border-radius: 20px 20px 0 0;
+  }
+
+  [dir='rtl'] .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
+    border: 1px solid var(--ui-border);
+    border-top: 0;
+    border-radius: 0 0 20px 20px;
+  }
+}
+
+@media (max-width: 620px) {
+  /* Put the actual login form above decorative selling points on narrow screens. */
+  .auth-layout:has(.form-container--compact) .brand-panel__content {
+    padding: 16px 20px;
+    gap: 10px;
+  }
+
+  .auth-layout:has(.form-container--compact) .auth-brand-token {
+    width: 56px;
+    height: 56px;
+    border-radius: 14px;
+    font-size: 2rem;
+  }
+
+  .auth-layout:has(.form-container--compact) .brand-panel__headline {
+    gap: 4px;
+  }
+
+  .auth-layout:has(.form-container--compact) .brand-panel__headline h1 {
+    font-size: 25px;
+  }
+
+  .auth-layout:has(.form-container--compact) .brand-panel__headline p,
+  .auth-layout:has(.form-container--compact) .brand-panel__points,
+  .auth-layout:has(.form-container--compact) .brand-panel__footer {
+    display: none;
+  }
+
+  .auth-layout:has(.form-container--compact) .brand-panel__powered-by {
+    min-height: 28px;
+    margin-inline: 0;
+  }
+
+  .auth-layout:has(.form-container--compact) > .auth-layout__form-panel {
+    padding: 22px 20px;
+  }
+
+  .auth-layout:has(.form-container--compact) .form-container--compact {
+    gap: 14px;
+  }
+}
