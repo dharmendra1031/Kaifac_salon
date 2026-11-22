@@ -46,6 +46,5 @@ public sealed record InitializeSalonRequest(
             OwnerEmail,
             OwnerPhone,
             Password,
-            EnabledLanguageCodes,
-            CreateStarterRoles);
+            EnabledLanguageCodes);
 }
