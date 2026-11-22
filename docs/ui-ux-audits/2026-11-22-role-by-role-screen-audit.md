@@ -204,3 +204,22 @@ Source: `admin/src/features/auth/LoginPage.tsx` and `admin/src/app/App.tsx`.
 - No rewrites of posted invoices, branch prices or historical aliases.
 - Reuse existing components and CSS semantics. Do not over-engineer or duplicate dead code.
 - Confirm functional change and browser appearance before marking a screen accepted.
+
+
+## 6. Implementation log — Screen 01 / Admin Login
+
+**Branch:** `development`. **Scope:** Admin Login only (all Admin web users). This is a code review and implementation checkpoint, not authenticated screenshot sign-off.
+
+| Improvement | Source | State |
+|---|---|---|
+| Native keyboard Enter submits through the browser form path; no blanket key interception | `admin/src/features/auth/LoginPage.tsx` | Implemented |
+| Server-side Login field errors focus Login; other sign-in errors focus Password instead of overriding every case | same | Implemented |
+| Initial setup-status connection errors show Retry and prevent unavailable sign-in form submissions | same | Implemented |
+| Invalid fields expose `aria-invalid`; form exposes `aria-busy` | same | Implemented |
+| Clean role/branch access note and support guidance replace technical/owner-only copy | same, `translations/arabic.ts`, `translations/hindi.ts` | Implemented |
+| Tighter laptop-height layout and form spacing, clear mobile-first entry, RTL panel ordering | `admin/src/styles/auth-login-polish.css` | Implemented |
+| Component/source and translation presence assertions | GitHub source read-back | Passed |
+| Local lint, TypeScript build, rendered signed-in and mobile pixel QA | Developer machine / CI | **Not verified** |
+| User-specific first destination rather than generic `/dashboard` | `admin/src/app/App.tsx`, role routes | **Pending — Screen 02/03** |
+
+**Release gate:** Do not deploy from this checkpoint until `npm --prefix admin run check` passes locally and physical/mobile browser checks are accepted. No change to existing production Burhan or Shams.
