@@ -1,6 +1,11 @@
 // Hindi UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Email address or phone number', 'ईमेल पता या फ़ोन नंबर'],
+  ['Access is limited to your assigned roles and branches.', 'आपका एक्सेस केवल आपकी निर्धारित भूमिकाओं और ब्रांचों तक सीमित है।'],
+  ['Use your assigned account. If access is denied, contact your salon administrator.', 'अपने निर्धारित अकाउंट से साइन इन करें। एक्सेस न मिलने पर सैलून एडमिन से संपर्क करें।'],
+  ['Connection required', 'कनेक्शन आवश्यक है'],
+  ['Try again', 'दोबारा कोशिश करें'],
   ['Standard staff roles are created automatically.', 'सभी मानक स्टाफ रोल अपने आप बनाए जाएँगे।'],
   ['Staff user accounts can be added after the salon setup.', 'सैलून सेटअप पूरा होने के बाद स्टाफ के यूज़र अकाउंट जोड़ सकते हैं।'],
   ['Duration must be between 5 and 720 minutes.', 'अवधि 5 से 720 मिनट के बीच होनी चाहिए।'],
