@@ -22,7 +22,9 @@ public sealed record InitializeSalonRequest(
     string? OwnerPhone,
     string Password,
     IReadOnlyCollection<string>? EnabledLanguageCodes,
-    bool CreateStarterRoles = false)
+    // Deprecated request field retained for compatibility with older setup clients.
+    // Initial setup now creates every standard role regardless of this value.
+    bool CreateStarterRoles = true)
 {
     public InitializeSalonCommand ToCommand() =>
         new(
