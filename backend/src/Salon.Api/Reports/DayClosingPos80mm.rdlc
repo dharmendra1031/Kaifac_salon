@@ -200,7 +200,7 @@
                   <TablixCells><TablixCell><CellContents><Textbox Name="PosTwoLabel">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
-                    <Value>=Fields!C1.Value</Value>
+                    <Value>=IIF(Fields!RowKind.Value = "Data" AND (Fields!C1.Value = "Service Name" OR Fields!C1.Value = "اسم الخدمة"), Previous(Fields!C4.Value), Fields!C1.Value)</Value>
                     <Style><FontSize>7pt</FontSize></Style>
                   </TextRun></TextRuns><Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style></Paragraph></Paragraphs>
                   <Style>
@@ -362,7 +362,7 @@
                 <TablixMember>
                   <Group Name="ThermalDetail" />
                   <TablixMembers>
-                    <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Two"</Hidden></Visibility></TablixMember>
+                    <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Two" OR (Fields!RowKind.Value = "Header" AND (Fields!C1.Value = "Employee" OR Fields!C1.Value = "الموظف")) OR (Fields!RowKind.Value = "Data" AND (Fields!C1.Value = "No. of Services" OR Fields!C1.Value = "عدد الخدمات" OR Fields!C1.Value = "Qty" OR Fields!C1.Value = "الكمية" OR Fields!C1.Value = "Gross Amount" OR Fields!C1.Value = "المبلغ الإجمالي" OR Fields!C1.Value = "Discount" OR Fields!C1.Value = "الخصم"))</Hidden></Visibility></TablixMember>
                     <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Three"</Hidden></Visibility></TablixMember>
                     <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Four"</Hidden></Visibility></TablixMember>
                     <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Amounts"</Hidden></Visibility></TablixMember>
