@@ -30,7 +30,6 @@ export interface InitializeSalonRequest {
   ownerPhone: string | null;
   password: string;
   enabledLanguageCodes: string[];
-  createStarterRoles: boolean;
 }
 
 export interface InitializeSalonResponse {
