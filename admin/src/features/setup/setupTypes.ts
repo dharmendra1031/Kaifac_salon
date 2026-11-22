@@ -24,5 +24,4 @@ export interface SetupFormState {
   password: string;
   setupKey: string;
   enabledLanguageCodes: string[];
-  createStarterRoles: boolean;
 }
