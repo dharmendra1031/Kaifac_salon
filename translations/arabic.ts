@@ -1,6 +1,8 @@
 // Arabic UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Standard staff roles are created automatically.', 'يتم إنشاء أدوار الموظفين القياسية تلقائيًا.'],
+  ['Staff user accounts can be added after the salon setup.', 'يمكن إضافة حسابات الموظفين بعد إكمال إعداد الصالون.'],
   // Admin dashboard and mobile header: don't leak English UI text in Arabic mode.
   ['Search admin', 'بحث في الإدارة'],
   ['Service availability unavailable', 'بيانات توفر الخدمة غير متاحة'],
