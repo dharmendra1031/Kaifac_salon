@@ -190,17 +190,18 @@
           <Tablix Name="DayClosingThermalTable">
             <TablixBody>
               <TablixColumns>
-                <TablixColumn><Width>2.1cm</Width></TablixColumn>
-                <TablixColumn><Width>2.25cm</Width></TablixColumn>
-                <TablixColumn><Width>1.05cm</Width></TablixColumn>
-                <TablixColumn><Width>1.9cm</Width></TablixColumn>
+                <TablixColumn><Width>2.4cm</Width></TablixColumn>
+                <TablixColumn><Width>0.75cm</Width></TablixColumn>
+                <TablixColumn><Width>1.35cm</Width></TablixColumn>
+                <TablixColumn><Width>1.3cm</Width></TablixColumn>
+                <TablixColumn><Width>1.5cm</Width></TablixColumn>
               </TablixColumns>
               <TablixRows>
-                <TablixRow><Height>0.44cm</Height>
+<TablixRow><Height>0.44cm</Height>
                   <TablixCells><TablixCell><CellContents><Textbox Name="PosTwoLabel">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
-                    <Value>=IIF(Fields!RowKind.Value = "Data" AND (Fields!C1.Value = "Service Name" OR Fields!C1.Value = "اسم الخدمة"), Previous(Fields!C4.Value), Fields!C1.Value)</Value>
+                    <Value>=Fields!C1.Value</Value>
                     <Style><FontSize>7pt</FontSize></Style>
                   </TextRun></TextRuns><Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style></Paragraph></Paragraphs>
                   <Style>
@@ -209,7 +210,7 @@
                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                     <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
                   </Style>
-                </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /><TablixCell><CellContents><Textbox Name="PosTwoAmount">
+                </Textbox><ColSpan>3</ColSpan></CellContents></TablixCell><TablixCell /><TablixCell /><TablixCell><CellContents><Textbox Name="PosTwoAmount">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
                     <Value>=Fields!C4.Value</Value>
@@ -223,7 +224,7 @@
                   </Style>
                 </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /></TablixCells>
                 </TablixRow>
-                <TablixRow><Height>0.44cm</Height>
+<TablixRow><Height>0.44cm</Height>
                   <TablixCells><TablixCell><CellContents><Textbox Name="PosThreeLabel">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
@@ -260,9 +261,9 @@
                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                     <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
                   </Style>
-                </Textbox></CellContents></TablixCell></TablixCells>
+                </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /></TablixCells>
                 </TablixRow>
-                <TablixRow><Height>0.62cm</Height>
+<TablixRow><Height>0.62cm</Height>
                   <TablixCells><TablixCell><CellContents><Textbox Name="PosFourCol1">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
@@ -275,7 +276,7 @@
                     <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
                     <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
                   </Style>
-                </Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="PosFourCol2">
+                </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /><TablixCell><CellContents><Textbox Name="PosFourCol2">
                   <CanGrow>true</CanGrow>
                   <Paragraphs><Paragraph><TextRuns><TextRun>
                     <Value>=Fields!C2.Value</Value>
@@ -313,59 +314,84 @@
                   </Style>
                 </Textbox></CellContents></TablixCell></TablixCells>
                 </TablixRow>
-                <TablixRow><Height>0.47cm</Height>
-                  <TablixCells><TablixCell><CellContents><Textbox Name="PosAmountsGross">
-                  <CanGrow>true</CanGrow>
-                  <Paragraphs><Paragraph><TextRuns><TextRun>
-                    <Value>=Fields!C1.Value</Value>
-                    <Style><FontSize>6pt</FontSize></Style>
-                  </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
-                  <Style>
-                    <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
-                    <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
-                    <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
-                    <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
-                  </Style>
-                </Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="PosAmountsDiscount">
-                  <CanGrow>true</CanGrow>
-                  <Paragraphs><Paragraph><TextRuns><TextRun>
-                    <Value>=Fields!C2.Value</Value>
-                    <Style><FontSize>6pt</FontSize></Style>
-                  </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
-                  <Style>
-                    <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
-                    <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
-                    <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
-                    <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
-                  </Style>
-                </Textbox></CellContents></TablixCell><TablixCell><CellContents><Textbox Name="PosAmountsNet">
-                  <CanGrow>true</CanGrow>
-                  <Paragraphs><Paragraph><TextRuns><TextRun>
-                    <Value>=Fields!C3.Value</Value>
-                    <Style><FontSize>6pt</FontSize></Style>
-                  </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
-                  <Style>
-                    <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
-                    <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
-                    <FontWeight>=IIF(Fields!RowKind.Value = "Section" OR Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
-                    <BottomBorder><Style>=IIF(Fields!RowKind.Value = "Section", "Solid", "None")</Style><Width>0.3pt</Width></BottomBorder>
-                  </Style>
-                </Textbox><ColSpan>2</ColSpan></CellContents></TablixCell><TablixCell /></TablixCells>
+<TablixRow><Height>0.47cm</Height>
+                <TablixCells>
+                  <TablixCell><CellContents><Textbox Name="PosFiveEmployee">
+                    <CanGrow>true</CanGrow>
+                    <Paragraphs><Paragraph><TextRuns><TextRun>
+                      <Value>=Fields!C1.Value</Value>
+                      <Style><FontSize>6pt</FontSize></Style>
+                    </TextRun></TextRuns><Style><TextAlign>=IIF(Parameters!ReportLanguage.Value = "ar", "Right", "Left")</TextAlign></Style></Paragraph></Paragraphs>
+                    <Style>
+                      <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
+                      <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+                      <FontWeight>=IIF(Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
+                    </Style>
+                  </Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="PosFiveQty">
+                    <CanGrow>true</CanGrow>
+                    <Paragraphs><Paragraph><TextRuns><TextRun>
+                      <Value>=Fields!C2.Value</Value>
+                      <Style><FontSize>6pt</FontSize></Style>
+                    </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+                    <Style>
+                      <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
+                      <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+                      <FontWeight>=IIF(Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
+                    </Style>
+                  </Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="PosFiveGross">
+                    <CanGrow>true</CanGrow>
+                    <Paragraphs><Paragraph><TextRuns><TextRun>
+                      <Value>=Fields!C3.Value</Value>
+                      <Style><FontSize>6pt</FontSize></Style>
+                    </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+                    <Style>
+                      <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
+                      <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+                      <FontWeight>=IIF(Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
+                    </Style>
+                  </Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="PosFiveDiscount">
+                    <CanGrow>true</CanGrow>
+                    <Paragraphs><Paragraph><TextRuns><TextRun>
+                      <Value>=Fields!C4.Value</Value>
+                      <Style><FontSize>6pt</FontSize></Style>
+                    </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+                    <Style>
+                      <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
+                      <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+                      <FontWeight>=IIF(Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
+                    </Style>
+                  </Textbox></CellContents></TablixCell>
+                  <TablixCell><CellContents><Textbox Name="PosFiveNet">
+                    <CanGrow>true</CanGrow>
+                    <Paragraphs><Paragraph><TextRuns><TextRun>
+                      <Value>=Fields!C5.Value</Value>
+                      <Style><FontSize>6pt</FontSize></Style>
+                    </TextRun></TextRuns><Style><TextAlign>Right</TextAlign></Style></Paragraph></Paragraphs>
+                    <Style>
+                      <PaddingLeft>1pt</PaddingLeft><PaddingRight>1pt</PaddingRight>
+                      <PaddingTop>1pt</PaddingTop><PaddingBottom>1pt</PaddingBottom>
+                      <FontWeight>=IIF(Fields!RowKind.Value = "Header" OR Fields!RowKind.Value = "Total", "Bold", "Normal")</FontWeight>
+                    </Style>
+                  </Textbox></CellContents></TablixCell>
+                </TablixCells>
                 </TablixRow>
               </TablixRows>
             </TablixBody>
             <TablixColumnHierarchy>
-              <TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers>
+              <TablixMembers><TablixMember /><TablixMember /><TablixMember /><TablixMember /><TablixMember /></TablixMembers>
             </TablixColumnHierarchy>
             <TablixRowHierarchy>
               <TablixMembers>
                 <TablixMember>
                   <Group Name="ThermalDetail" />
                   <TablixMembers>
-                    <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Two" OR (Fields!RowKind.Value = "Header" AND (Fields!C1.Value = "Employee" OR Fields!C1.Value = "الموظف")) OR (Fields!RowKind.Value = "Data" AND (Fields!C1.Value = "No. of Services" OR Fields!C1.Value = "عدد الخدمات" OR Fields!C1.Value = "Qty" OR Fields!C1.Value = "الكمية" OR Fields!C1.Value = "Gross Amount" OR Fields!C1.Value = "المبلغ الإجمالي" OR Fields!C1.Value = "Discount" OR Fields!C1.Value = "الخصم"))</Hidden></Visibility></TablixMember>
+                    <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Two"</Hidden></Visibility></TablixMember>
                     <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Three"</Hidden></Visibility></TablixMember>
                     <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Four"</Hidden></Visibility></TablixMember>
-                    <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Amounts"</Hidden></Visibility></TablixMember>
+                    <TablixMember><Visibility><Hidden>=Fields!Layout.Value &lt;&gt; "Five"</Hidden></Visibility></TablixMember>
                   </TablixMembers>
                 </TablixMember>
               </TablixMembers>

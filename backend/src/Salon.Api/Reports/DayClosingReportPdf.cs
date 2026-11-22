@@ -203,19 +203,25 @@ public static class DayClosingReportPdf
             report.CashReconciliation.Where(row => row.Label != "Other Cash Received"),
             pendingCash: true, registerCash: posThermal);
 
-        Add("Section", Translate("4. Employee-wise Service Summary", isArabic));
+        Add("Section", Translate("4. Employee-wise Service Summary", isArabic)
+            + (posThermal ? $" ({report.CurrencyCode})" : ""));
         if (posThermal)
         {
-            foreach (var item in report.EmployeeServiceSummary)
+            // POS receipt: one row per employee, never one block per employee/service.
+            // The API report retains its service-level detail for other screens and exports.
+            Add("Header", Translate("Employee", isArabic), Translate("Qty", isArabic),
+                Translate("Gross", isArabic), Translate("Disc", isArabic),
+                Translate("Net", isArabic), layout: "Five");
+            foreach (var group in report.EmployeeServiceSummary
+                         .GroupBy(item => item.Employee, StringComparer.OrdinalIgnoreCase)
+                         .OrderBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
             {
-                Add("Header", Translate("Employee", isArabic), c4: item.Employee);
-                Add("Data", Translate("Service Name", isArabic), c4: item.ServiceName);
-                Add("Data", Translate("No. of Services", isArabic),
-                    c4: item.NumberOfServices.ToString(CultureInfo.InvariantCulture));
-                Add("Data", Translate("Qty", isArabic), c4: Quantity(item.Quantity, isArabic));
-                Add("Data", Translate("Gross Amount", isArabic), c4: Money(item.GrossAmount, report, isArabic));
-                Add("Data", Translate("Discount", isArabic), c4: Money(item.Discount, report, isArabic));
-                Add("Total", Translate("Net Amount", isArabic), c4: Money(item.NetAmount, report, isArabic));
+                Add("Data", group.Key,
+                    Quantity(group.Sum(item => item.Quantity), isArabic),
+                    AmountOnly(group.Sum(item => item.GrossAmount), report, isArabic),
+                    AmountOnly(group.Sum(item => item.Discount), report, isArabic),
+                    AmountOnly(group.Sum(item => item.NetAmount), report, isArabic),
+                    layout: "Five");
             }
         }
         else
