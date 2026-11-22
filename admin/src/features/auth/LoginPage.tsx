@@ -4,7 +4,7 @@ import { useAuth } from '../../app/AuthProvider';
 import { LanguageSelect, useLocale } from '../../app/LocaleProvider';
 import { ApiError, apiRequest, getFieldError } from '../../core/apiClient';
 import type { InitialSetupStatus, LoginResponse } from '../../core/types';
-import { focusField, focusFirstErrorField } from '../../shared/formFocus';
+import { focusField } from '../../shared/formFocus';
 import {
   AuthLayout,
   Field,
@@ -44,6 +44,8 @@ export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
 
   const [isChecking, setIsChecking] = useState(true);
+  const [setupError, setSetupError] = useState<ApiError | null>(null);
+  const [setupRetryKey, setSetupRetryKey] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [error, setError] = useState<ApiError | null>(null);
@@ -64,6 +66,8 @@ export function LoginPage() {
     }
 
     let isMounted = true;
+    setIsChecking(true);
+    setSetupError(null);
 
     apiRequest<InitialSetupStatus>('/api/setup/status')
       .then((status) => {
@@ -87,13 +91,10 @@ export function LoginPage() {
       .catch((requestError: unknown) => {
         if (!isMounted) return;
 
-        setError(
+        setSetupError(
           requestError instanceof ApiError
             ? requestError
-            : new ApiError(
-              0,
-              t('Unable to check salon status'),
-            ),
+            : new ApiError(0, t('Unable to check salon status')),
         );
 
         setIsChecking(false);
@@ -102,7 +103,7 @@ export function LoginPage() {
     return () => {
       isMounted = false;
     };
-  }, [navigate, session, t]);
+  }, [navigate, session, setupRetryKey, t]);
 
   /*
    * Once the login screen is actually visible,
@@ -172,7 +173,7 @@ export function LoginPage() {
   ) {
     event.preventDefault();
 
-    if (submitLock.current || isSubmitting) {
+    if (submitLock.current || isSubmitting || setupError) {
       return;
     }
 
@@ -256,17 +257,10 @@ export function LoginPage() {
 
       setError(apiError);
 
-      /*
-       * If backend returns a specific Login / Password error,
-       * focus that exact field.
-       */
-      focusFirstErrorField(
-        apiError.fieldErrors,
-        loginFieldIds,
-      );
-
+      // Focus the field that failed validation; do not override it with Password.
+      const loginFieldHasError = Boolean(getFieldError(apiError.fieldErrors, 'Login'));
       window.requestAnimationFrame(() => {
-        focusField('password');
+        focusField(loginFieldHasError ? loginFieldIds.Login : loginFieldIds.Password);
       });
 
     } finally {
@@ -349,6 +343,19 @@ export function LoginPage() {
           />
         )}
 
+        {setupError && (
+          <div className="login-setup-retry" role="group" aria-label={t('Connection required')}>
+            <InlineAlert title={t(setupError.title)} message={t(setupError.message)} />
+            <ActionButton
+              type="button"
+              variant="secondary"
+              onClick={() => setSetupRetryKey((key) => key + 1)}
+            >
+              {t('Try again')}
+            </ActionButton>
+          </div>
+        )}
+
         {error && (
           <InlineAlert
             title={t(error.title)}
@@ -359,13 +366,8 @@ export function LoginPage() {
         <form
           className="login-form"
           noValidate
+          aria-busy={isSubmitting}
           onSubmit={handleSubmit}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              event.currentTarget.requestSubmit();
-            }
-          }}
         >
           <Field
             htmlFor="login"
@@ -377,9 +379,10 @@ export function LoginPage() {
               name="login"
               icon="user"
               autoComplete="username"
-              disabled={isSubmitting}
+              disabled={isSubmitting || Boolean(setupError)}
+              aria-invalid={Boolean(fieldError('Login'))}
               placeholder={t(
-                'owner@example.com or phone number',
+                'Email address or phone number',
               )}
               value={login}
               onChange={(event) => {
@@ -406,7 +409,8 @@ export function LoginPage() {
                   : 'password'
               }
               autoComplete="current-password"
-              disabled={isSubmitting}
+              disabled={isSubmitting || Boolean(setupError)}
+              aria-invalid={Boolean(fieldError('Password'))}
               placeholder={t(
                 'Enter your secure password',
               )}
@@ -453,19 +457,15 @@ export function LoginPage() {
                 size={16}
               />{' '}
               {t(
-                'Protected by signed JWT access',
+                'Access is limited to your assigned roles and branches.',
               )}
             </span>
 
-            <span>
-              {t(
-                'Your session stays active after closing this tab until it expires or you sign out',
-              )}
-            </span>
+
           </div>
 
           <ActionButton
-            disabled={isSubmitting}
+            disabled={isSubmitting || Boolean(setupError)}
             type="submit"
             isLoading={isSubmitting}
             trailingIcon="arrow"
@@ -485,7 +485,7 @@ export function LoginPage() {
               {t('Cannot sign in?')}
             </strong>{' '}
             {t(
-              'Confirm that the API is running and use the owner account created during setup.',
+              'Use your assigned account. If access is denied, contact your salon administrator.',
             )}
           </p>
         </div>
