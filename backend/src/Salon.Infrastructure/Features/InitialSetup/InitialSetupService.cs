@@ -216,9 +216,8 @@ public sealed class InitialSetupService(
                 _dbContext.Roles.AddRange(ownerRole, cashierRole);
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
-                var additionalRoles = command.CreateStarterRoles
-                    ? SetupRoleTemplates.Create(salon.Id, ownerUser.Id, permissionsByCode)
-                    : [];
+                // Every new salon gets the complete standard role catalog.
+                var additionalRoles = SetupRoleTemplates.Create(salon.Id, ownerUser.Id, permissionsByCode);
                 _dbContext.Roles.AddRange(additionalRoles);
 
                 _dbContext.SalonSettings.Add(salonSettings);
