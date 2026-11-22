@@ -1,6 +1,9 @@
 // Arabic UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Email address or phone number', 'البريد الإلكتروني أو رقم الهاتف'],
+  ['Access is limited to your assigned roles and branches.', 'يقتصر الوصول على الأدوار والفروع المعينة لحسابك.'],
+  ['Use your assigned account. If access is denied, contact your salon administrator.', 'استخدم حسابك المخصص. إذا رُفض الوصول، تواصل مع مسؤول الصالون.'],
   ['Standard staff roles are created automatically.', 'يتم إنشاء أدوار الموظفين القياسية تلقائيًا.'],
   ['Staff user accounts can be added after the salon setup.', 'يمكن إضافة حسابات الموظفين بعد إكمال إعداد الصالون.'],
   // Admin dashboard and mobile header: don't leak English UI text in Arabic mode.
