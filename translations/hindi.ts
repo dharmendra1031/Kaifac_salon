@@ -1,6 +1,8 @@
 // Hindi UI copy for Admin + POS. Translation text must stay in one of the three files in /translations.
 
 const admin = new Map<string, string>([
+  ['Standard staff roles are created automatically.', 'सभी मानक स्टाफ रोल अपने आप बनाए जाएँगे।'],
+  ['Staff user accounts can be added after the salon setup.', 'सैलून सेटअप पूरा होने के बाद स्टाफ के यूज़र अकाउंट जोड़ सकते हैं।'],
   ['Duration must be between 5 and 720 minutes.', 'अवधि 5 से 720 मिनट के बीच होनी चाहिए।'],
   ['Select an assigned branch with active services before adding skills.', 'कौशल जोड़ने से पहले उस ब्रांच को चुनें जहाँ सक्रिय सेवाएँ उपलब्ध हैं।'],
   ['Language', 'भाषा'],
