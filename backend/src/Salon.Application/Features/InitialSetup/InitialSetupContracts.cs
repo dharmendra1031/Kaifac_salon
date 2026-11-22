@@ -21,8 +21,7 @@ public sealed record InitializeSalonCommand(
     string? OwnerEmail,
     string? OwnerPhone,
     string Password,
-    IReadOnlyCollection<string>? EnabledLanguageCodes,
-    bool CreateStarterRoles = false);
+    IReadOnlyCollection<string>? EnabledLanguageCodes);
 
 public sealed record InitializeSalonResult(
     long SalonId,
