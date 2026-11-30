@@ -1,6 +1,7 @@
 using System.Data;
 using System.Text.Json;
 using Salon.Application.Features.Administration;
+using Salon.Application.Common.Security;
 using Salon.Domain.Entities;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
@@ -37,7 +38,7 @@ public sealed partial class AdministrationManagementService
             .Where(item => desired.Contains(item.Id) && item.IsActive && item.DeletedAtUtc == null)
             .Select(item => new { item.Id, item.Code })
             .ToListAsync(cancellationToken);
-        if (selected.Count != desired.Count)
+        if (selected.Count != desired.Count || selected.Any(item => DeveloperPermissionBoundary.IsReserved(item.Code)))
             throw Validation("permissionIds", "Select active permissions from the permission catalog.");
 
         var selectedCodes = selected

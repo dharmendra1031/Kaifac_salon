@@ -351,7 +351,7 @@ public sealed class AuthenticationService(
             Email: user.EmailNormalized,
             Phone: user.PhoneNormalized,
             Roles: roleGrants.Select(item => item.Code).ToArray(),
-            Permissions: permissions,
+            Permissions: permissions.Where(code => !DeveloperPermissionBoundary.IsReserved(code)).ToArray(),
             Branches: branches);
     }
 

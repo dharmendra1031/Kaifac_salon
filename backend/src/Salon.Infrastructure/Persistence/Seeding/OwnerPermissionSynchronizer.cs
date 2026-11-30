@@ -1,4 +1,5 @@
 using Salon.Domain.Entities;
+using Salon.Application.Common.Security;
 using Microsoft.EntityFrameworkCore;
 
 namespace Salon.Infrastructure.Persistence.Seeding;
@@ -23,13 +24,17 @@ public static class OwnerPermissionSynchronizer
             return 0;
         }
 
-        var permissionIds = await dbContext.Permissions
+        var permissionRows = await dbContext.Permissions
             .AsNoTracking()
             .Where(permission =>
                 permission.IsActive &&
                 permission.DeletedAtUtc == null)
-            .Select(permission => permission.Id)
+            .Select(permission => new { permission.Id, permission.Code })
             .ToArrayAsync(cancellationToken);
+        var permissionIds = permissionRows
+            .Where(permission => !DeveloperPermissionBoundary.IsReserved(permission.Code))
+            .Select(permission => permission.Id)
+            .ToArray();
 
         if (permissionIds.Length == 0)
         {

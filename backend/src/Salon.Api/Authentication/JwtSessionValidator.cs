@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using Salon.Application.Common.Security;
 using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -132,7 +133,8 @@ public sealed class JwtSessionValidator(
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .ToHashSet(StringComparer.Ordinal);
 
-        return tokenPermissions.SetEquals(currentPermissions);
+        return tokenPermissions.SetEquals(
+            currentPermissions.Where(code => !DeveloperPermissionBoundary.IsReserved(code)));
     }
 
     private static bool TryGetPositiveLongClaim(

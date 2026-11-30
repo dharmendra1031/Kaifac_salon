@@ -79,11 +79,14 @@ public sealed class InitialSetupService(
                         "Module catalog is empty. Run the foundation seed before initial setup.");
                 }
 
-                var permissions = await _dbContext.Permissions
+                var permissionRows = await _dbContext.Permissions
                     .AsNoTracking()
                     .Where(item => item.IsActive && item.DeletedAtUtc == null)
                     .OrderBy(item => item.Code)
                     .ToListAsync(cancellationToken);
+                var permissions = permissionRows
+                    .Where(item => !DeveloperPermissionBoundary.IsReserved(item.Code))
+                    .ToList();
 
                 if (permissions.Count == 0)
                 {

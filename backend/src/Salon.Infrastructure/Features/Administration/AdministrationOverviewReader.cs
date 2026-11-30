@@ -1,4 +1,5 @@
 using Salon.Application.Abstractions;
+using Salon.Application.Common.Security;
 using Salon.Application.Features.Administration;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Persistence;
@@ -125,6 +126,7 @@ public sealed class AdministrationOverviewReader(
                 .ToListAsync(cancellationToken);
 
             permissions = permissionRows
+                .Where(item => !DeveloperPermissionBoundary.IsReserved(item.Code))
                 .Select(item => new AdministrationPermissionResult(
                     item.Id,
                     item.Code,
