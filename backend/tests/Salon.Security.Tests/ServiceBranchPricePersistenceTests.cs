@@ -91,11 +91,21 @@ public sealed class ServiceBranchPricePersistenceTests
             // A selected branch must not lose a service while it has a future booking.
             // Otherwise appointment checkout would reject the now-unassigned service.
             var bookingStart = DateTime.UtcNow.AddDays(2);
+            var bookingCustomer = new Customer
+            {
+                SalonId = salon.Id,
+                Code = "BOOKING-CUSTOMER",
+                FullName = "Booking Test Customer",
+                MobileNormalized = "55500001"
+            };
+            db.Add(bookingCustomer);
+            await db.SaveChangesAsync();
             var appointment = new SalonAppointment
             {
                 SalonId = salon.Id,
                 BranchId = branchB.Id,
                 AppointmentNumber = "BOOKING-TEST-1",
+                CustomerId = bookingCustomer.Id,
                 Source = AppointmentSources.Admin,
                 Status = AppointmentStatuses.Booked,
                 LocalAppointmentDate = DateOnly.FromDateTime(bookingStart.AddHours(3)),
