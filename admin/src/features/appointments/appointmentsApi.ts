@@ -43,6 +43,7 @@ export function getAppointmentEditorOptions(
 export function getAppointments(
   token: string,
   filters: AppointmentFilters,
+  signal?: AbortSignal,
 ): Promise<AppointmentPageResponse> {
   const query = new URLSearchParams({
     from: filters.from,
@@ -55,7 +56,7 @@ export function getAppointments(
   if (filters.employeeId) query.set('employeeId', filters.employeeId);
   if (filters.source) query.set('source', filters.source);
   if (filters.search.trim()) query.set('search', filters.search.trim());
-  return apiRequest<AppointmentPageResponse>(`/api/appointments?${query}`, { token });
+  return apiRequest<AppointmentPageResponse>(`/api/appointments?${query}`, { token, signal });
 }
 
 export function getAppointment(token: string, id: number): Promise<AppointmentDetails> {

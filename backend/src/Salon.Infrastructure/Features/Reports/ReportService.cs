@@ -793,15 +793,6 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
         var invoices = _dbContext.SalonInvoices.AsNoTracking().Where(item =>
             item.SalonId == salonId && item.BranchId == reportBranchId && item.Status == InvoiceStatuses.Posted &&
             item.LocalBusinessDate >= from && item.LocalBusinessDate <= to);
-        var totals = await invoices.GroupBy(_ => 1).Select(group => new
-        {
-            Gross = group.Sum(item => item.GrossAmount),
-            Discounts = group.Sum(item => item.LineAdjustmentAmount + item.InvoiceAdjustmentAmount),
-            Tax = group.Sum(item => item.TaxAmount),
-            Refunds = group.Sum(item => item.RefundedAmount),
-            Net = group.Sum(item => item.GrandTotalAmount - item.RefundedAmount),
-            Count = group.Count()
-        }).SingleOrDefaultAsync(token);
 
         var appointmentStatusRows = await _dbContext.Appointments.AsNoTracking()
             .Where(item => item.SalonId == salonId && item.BranchId == reportBranchId && item.DeletedAtUtc == null &&
@@ -863,8 +854,10 @@ public sealed partial class ReportService(SalonDbContext dbContext, ICurrentUser
                 setting.ReorderLevel > 0 && balance.QuantityOnHand - balance.QuantityReserved <= setting.ReorderLevel), token);
 
         return new OperationalReportResult(branch.BranchId, branch.Code, branch.Name, from, to, branch.CurrencyCode,
-            branch.CurrencyDigits, totals?.Gross ?? 0, totals?.Discounts ?? 0, totals?.Tax ?? 0,
-            totals?.Refunds ?? 0, totals?.Net ?? 0, totals?.Count ?? 0,
+            // Reuse the SQL daily aggregates instead of scanning invoices a second time.
+            branch.CurrencyDigits, dailySales.Sum(item => item.GrossSales), dailySales.Sum(item => item.Discounts),
+            dailySales.Sum(item => item.Tax), dailySales.Sum(item => item.Refunds),
+            dailySales.Sum(item => item.NetSales), dailySales.Sum(item => item.InvoiceCount),
             appointmentStatuses.Sum(item => item.Count), appointmentStatuses, payments, dailySales,
             topServices, topProducts, topEmployees, lowStockCount);
     }

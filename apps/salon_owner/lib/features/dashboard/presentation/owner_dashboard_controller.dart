@@ -28,8 +28,8 @@ class OwnerDashboardController extends GetxController {
 
   int _requestVersion = 0;
 
-  Future<void> load() async {
-    if (isLoading.value) return;
+  Future<void> load({bool replacePending = false}) async {
+    if (isLoading.value && !replacePending) return;
     final requestVersion = ++_requestVersion;
     isLoading.value = true;
     errorMessage.value = null;
@@ -54,9 +54,16 @@ class OwnerDashboardController extends GetxController {
 
   Future<void> setRange(DateTime nextFrom, DateTime nextTo) async {
     if (nextFrom.isAfter(nextTo)) return;
-    from.value = DateUtils.dateOnly(nextFrom);
-    to.value = DateUtils.dateOnly(nextTo);
-    await load();
+    final normalizedFrom = DateUtils.dateOnly(nextFrom);
+    final normalizedTo = DateUtils.dateOnly(nextTo);
+    if (normalizedFrom == from.value && normalizedTo == to.value) {
+      await load();
+      return;
+    }
+    from.value = normalizedFrom;
+    to.value = normalizedTo;
+    report.value = null;
+    await load(replacePending: true);
   }
 
   Future<void> switchBranch(int branchId) async {
@@ -65,5 +72,11 @@ class OwnerDashboardController extends GetxController {
     report.value = null;
     isLoading.value = false;
     await load();
+  }
+
+  @override
+  void onClose() {
+    _requestVersion++;
+    super.onClose();
   }
 }

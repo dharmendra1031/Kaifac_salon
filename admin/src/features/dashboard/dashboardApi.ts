@@ -21,6 +21,7 @@ interface DashboardRequest {
   today: string;
   from: string;
   permissions: Set<string>;
+  signal?: AbortSignal;
 }
 
 function errorMessage(error: unknown): string {
@@ -33,9 +34,10 @@ export async function getDashboardSnapshot({
   today,
   from,
   permissions,
+  signal,
 }: DashboardRequest): Promise<DashboardSnapshot> {
   const reportRequest = permissions.has('reports.view')
-    ? getOperationalReport(token, from, today, branchId)
+    ? getOperationalReport(token, from, today, branchId, signal)
     : Promise.resolve(null);
   const appointmentRequest = permissions.has('appointments.view')
     ? getAppointments(token, {
@@ -48,7 +50,7 @@ export async function getDashboardSnapshot({
         search: '',
         page: 1,
         pageSize: 7,
-      })
+      }, signal)
     : Promise.resolve(null);
   const inServiceRequest = permissions.has('appointments.view')
     ? getAppointments(token, {
@@ -61,7 +63,7 @@ export async function getDashboardSnapshot({
         search: '',
         page: 1,
         pageSize: 1,
-      })
+      }, signal)
     : Promise.resolve(null);
   const inventoryRequest = permissions.has('inventory.view')
     ? getInventoryBalances(token, {
@@ -70,7 +72,7 @@ export async function getDashboardSnapshot({
         activeOnly: true,
         page: 1,
         pageSize: 1,
-      })
+      }, signal)
     : Promise.resolve(null);
 
   const [reportResult, appointmentResult, inServiceResult, inventoryResult] = await Promise.allSettled([

@@ -120,11 +120,11 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessR
                 availability.IsActive &&
                 availability.DeletedAtUtc == null));
         var productsQuery = _dbContext.Products.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && enabledModules.Contains("PRODUCTS") && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
         var membershipsQuery = _dbContext.MembershipPlans.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && enabledModules.Contains("MEMBERSHIP") && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
         var packagesQuery = _dbContext.ServicePackages.AsNoTracking().Where(item =>
-            item.SalonId == scope.SalonId && enabledModules.Contains("PACKAGES") && item.IsActive && item.DeletedAtUtc == null);
+            item.SalonId == scope.SalonId && item.IsActive && item.DeletedAtUtc == null);
 
         if (search is not null)
         {
@@ -143,17 +143,18 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessR
             .OrderBy(item => item.DisplayOrder).ThenBy(item => item.Code)
             .Take(query.Limit).ToListAsync(cancellationToken);
         var serviceIds = services.Select(item => item.Id).ToArray();
-        var serviceOverrides = await _dbContext.BranchServicePriceOverrides.AsNoTracking()
+        var serviceOverrides = await ReadWhenEnabledAsync(serviceIds.Length != 0,
+            _dbContext.BranchServicePriceOverrides.AsNoTracking()
             .Where(item => item.SalonId == scope.SalonId && item.BranchId == runtime.BranchId &&
                            serviceIds.Contains(item.ServiceId) && item.IsActive && item.DeletedAtUtc == null &&
                            item.EffectiveFrom <= runtime.TodayLocalDate &&
                            (item.EffectiveTo == null || item.EffectiveTo >= runtime.TodayLocalDate))
-            .OrderByDescending(item => item.EffectiveFrom).ThenByDescending(item => item.CreatedAtUtc)
-            .ToListAsync(cancellationToken);
+            .OrderByDescending(item => item.EffectiveFrom).ThenByDescending(item => item.CreatedAtUtc),
+            cancellationToken);
         var servicePrices = serviceOverrides.GroupBy(item => item.ServiceId)
             .ToDictionary(group => group.Key, group => group.First().Price);
 
-        var productRows = await (
+        var productRows = await ReadWhenEnabledAsync(enabledModules.Contains("PRODUCTS"), (
             from product in productsQuery
             join setting in _dbContext.BranchProductSettings.AsNoTracking()
                 on new { ProductId = product.Id, scope.SalonId, BranchId = runtime.BranchId }
@@ -169,9 +170,9 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessR
                 Product = product,
                 Price = setting.OverridePrice ?? product.RetailPrice,
                 Available = balance == null ? 0 : balance.QuantityOnHand - balance.QuantityReserved
-            }).Take(query.Limit).ToListAsync(cancellationToken);
+            }).Take(query.Limit), cancellationToken);
 
-        var membershipRows = await (
+        var membershipRows = await ReadWhenEnabledAsync(enabledModules.Contains("MEMBERSHIP"), (
             from plan in membershipsQuery
             join available in _dbContext.BranchMembershipPlans.AsNoTracking()
                 on new { PlanId = plan.Id, scope.SalonId, BranchId = runtime.BranchId }
@@ -179,9 +180,9 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessR
             where available.IsActive && available.DeletedAtUtc == null
             orderby plan.DisplayOrder, plan.Code
             select new { Plan = plan, Price = available.OverridePrice ?? plan.Price })
-            .Take(query.Limit).ToListAsync(cancellationToken);
+            .Take(query.Limit), cancellationToken);
 
-        var packageRows = await (
+        var packageRows = await ReadWhenEnabledAsync(enabledModules.Contains("PACKAGES"), (
             from package in packagesQuery
             join available in _dbContext.BranchServicePackages.AsNoTracking()
                 on new { PackageId = package.Id, scope.SalonId, BranchId = runtime.BranchId }
@@ -191,7 +192,7 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessR
                   (available.AvailableTo == null || available.AvailableTo >= runtime.TodayLocalDate)
             orderby package.DisplayOrder, package.Code
             select new { Package = package, Price = available.OverridePrice ?? package.Price, IncludedServiceCount = package.Items.Count(item => item.IsActive && item.DeletedAtUtc == null) })
-            .Take(query.Limit).ToListAsync(cancellationToken);
+            .Take(query.Limit), cancellationToken);
 
         return services.Select(item => new PosCatalogItemResult(
                 item.Id, InvoiceLineTypes.Service, item.Code, item.NameEnglish, item.NameArabic,
@@ -217,6 +218,11 @@ internal sealed class PosWorkspaceReader(SalonDbContext dbContext, ModuleAccessR
             .Take(query.Limit)
             .ToArray();
     }
+
+    // A disabled module (or an empty service result) needs no database round trip.
+    private static Task<List<T>> ReadWhenEnabledAsync<T>(
+        bool enabled, IQueryable<T> query, CancellationToken cancellationToken) =>
+        enabled ? query.ToListAsync(cancellationToken) : Task.FromResult(new List<T>());
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

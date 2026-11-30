@@ -248,6 +248,7 @@ export function getInventoryBalances(
     page?: number;
     pageSize?: number;
   },
+  signal?: AbortSignal,
 ): Promise<InventoryBalancePageResult> {
   return apiRequest(
     `/api/inventory/balances?${queryString({
@@ -255,7 +256,7 @@ export function getInventoryBalances(
       page: filters.page ?? 1,
       pageSize: filters.pageSize ?? 200,
     })}`,
-    { token },
+    { token, signal },
   );
 }
 

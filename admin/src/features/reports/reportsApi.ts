@@ -148,10 +148,11 @@ export function getOperationalReport(
   from: string,
   to: string,
   branchId: number | null = null,
+  signal?: AbortSignal,
 ): Promise<OperationalReport> {
   const query = new URLSearchParams({ from, to });
   if (branchId !== null) query.set('branchId', String(branchId));
-  return apiRequest<OperationalReport>(`/api/reports/operational?${query}`, { token });
+  return apiRequest<OperationalReport>(`/api/reports/operational?${query}`, { token, signal });
 }
 
 export function exportOperationalReport(token: string, from: string, to: string): Promise<Blob> {

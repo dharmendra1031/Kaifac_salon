@@ -63,6 +63,7 @@ export function DashboardPage() {
       return;
     }
     let active = true;
+    const controller = new AbortController();
     setIsLoading(true);
     void getDashboardSnapshot({
       token: session.accessToken,
@@ -70,6 +71,7 @@ export function DashboardPage() {
       today: to,
       from,
       permissions,
+      signal: controller.signal,
     })
       .then((result) => {
         if (active) setSnapshot(result);
@@ -79,6 +81,7 @@ export function DashboardPage() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
   }, [from, permissions, refreshKey, selectedBranch?.branchId, session, to, user, validRange]);
 
