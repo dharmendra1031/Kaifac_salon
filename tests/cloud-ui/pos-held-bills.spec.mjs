@@ -132,6 +132,9 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await page.reload();
   await expect(page.locator('.modern-cart-lines')).toContainText(catalog[0].nameEnglish);
   await expect(page.locator('.held-customers-bar__card').filter({ hasText: 'Customer 3' })).toBeDisabled();
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Cart', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Cash', exact: true }).click();
   await expect(page.locator('.modern-payment-overlay')).toBeVisible();
   await page.locator('.modern-payment-overlay').getByRole('button', { name: 'Add payment' }).click();

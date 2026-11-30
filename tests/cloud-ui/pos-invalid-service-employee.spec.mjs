@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { catalog, mockApi, posBase, signedIn } from './fixtures.mjs';
 
-test('cashier sees and corrects an invalid staff selection without losing the bill', async ({ page }) => {
+test('cashier sees and corrects an invalid staff selection without losing the bill', async ({ page }, info) => {
   const grants = ['pos.view', 'pos.create_sale'];
   const missing = await mockApi(page, { grants });
   await signedIn(page, posBase, grants);
@@ -17,6 +17,14 @@ test('cashier sees and corrects an invalid staff selection without losing the bi
 
   await page.goto(posBase);
   await page.getByRole('button', { name: 'Add: Test Haircut' }).click();
+  const picker = page.getByRole('dialog', { name: 'Assign employee' });
+  await expect(picker).toBeVisible();
+  await picker.getByLabel('Employee', { exact: true }).selectOption('2');
+  await picker.getByRole('button', { name: 'Assign and add' }).click();
+  await expect(picker).toHaveCount(0);
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Cart', exact: true }).click();
+  }
 
   const line = page.locator('.enterprise-cart-line').filter({ hasText: 'Test Haircut' });
   await line.locator('.enterprise-line-more').click();
@@ -28,7 +36,13 @@ test('cashier sees and corrects an invalid staff selection without losing the bi
   // A staff member was moved out of this branch between saving and reopening
   // a checkout. Refreshing the branch list must NOT silently reassign them.
   branchEmployees = [employee(3, 'Branch staff')];
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Checkout', exact: true }).click();
+  }
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Cart', exact: true }).click();
+  }
   await expect(line).toContainText('Selected employee is unavailable for this service');
   await line.locator('.enterprise-line-more').click();
   await expect(drawer.getByRole('alert')).toContainText('Choose an eligible employee or unassign.');
