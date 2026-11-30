@@ -764,8 +764,8 @@ export function EmployeesPage() {
           placeholder={t('Search code, name, phone or job title')}
           value={search}
         />
-        <label className="employee-directory-branch-filter">
-          <span>{t('Branch')}</span>
+        <div className="employee-directory-branch-filter">
+          <label htmlFor="employee-directory-branch">{t('Branch')}</label>
           <SearchableSelect
             id="employee-directory-branch"
             onChange={setBranchId}
@@ -777,7 +777,7 @@ export function EmployeesPage() {
             searchPlaceholder={t('Search branches')}
             value={branchId}
           />
-        </label>
+        </div>
         <ChoiceInput
           checked={includeInactive}
           label={t('Include inactive employees')}

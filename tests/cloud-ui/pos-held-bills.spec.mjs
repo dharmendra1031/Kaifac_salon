@@ -158,6 +158,9 @@ test('five customers can be held, resumed after reload, and billed once', async 
   await page.getByRole('dialog', { name: 'POS tools' }).getByRole('button', { name: 'Close' }).click();
 
   failNextSave = true;
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: 'Checkout', exact: true }).click();
+  }
   await page.getByRole('button', { name: `Add: ${catalog[0].nameEnglish}` }).click();
   await openHoldPanel(page, info.project.name);
   await page.locator('.held-bills-panel').getByPlaceholder('Example: Chair 2 or customer name').fill('Failed save');

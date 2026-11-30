@@ -492,7 +492,7 @@ export function ServiceForm({
         ))}
 
         <form
-          className="editor-form"
+          className="editor-form service-editor-form"
           noValidate
           onSubmit={handleSubmit}
         >

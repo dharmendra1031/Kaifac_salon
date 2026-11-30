@@ -299,6 +299,16 @@
 }
 
 @media (max-width: 680px) {
+  .service-editor-form {
+    min-height: 0;
+    grid-auto-rows: max-content;
+  }
+
+  .service-editor-form > .editor-panel__actions {
+    position: static;
+    margin: 0;
+  }
+
   .service-branches__row,
   .service-branches__heading {
     align-items: stretch;
