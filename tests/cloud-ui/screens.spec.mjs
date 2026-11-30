@@ -88,53 +88,52 @@ test('Setup already completed during submission returns to owner sign in', async
   expect(missing).toEqual([]);
 });
 
-for (const createStarterRoles of [true, false]) {
-  test(`Initial setup submits once with starter roles ${createStarterRoles ? 'enabled' : 'disabled'}`, async ({ page }) => {
-    const missing = await mockApi(page, { setupCompleted: false });
-    const errors = catchPageErrors(page);
-    let submitted = 0;
-    await page.route('**/api/setup/status', (route) => route.fulfill({
-      status: 200,
+test('Initial setup submits once without an optional starter-role switch', async ({ page }) => {
+  const missing = await mockApi(page, { setupCompleted: false });
+  const errors = catchPageErrors(page);
+  let submitted = 0;
+  await page.route('**/api/setup/status', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ isSetupCompleted: false }),
+  }));
+  await page.route('**/api/setup/initialize', (route) => {
+    submitted += 1;
+    const request = route.request();
+    const body = request.postDataJSON();
+    expect(request.headers()['x-setup-key']).toBe('mock-setup-key');
+    expect(body.setupKey).toBeUndefined();
+    expect(body.salonCode).toBe('TESTSALON');
+    expect(body.branchCode).toBe('MAIN');
+    expect(body.createStarterRoles).toBeUndefined();
+    return route.fulfill({
+      status: 201,
       contentType: 'application/json',
-      body: JSON.stringify({ isSetupCompleted: false }),
-    }));
-    await page.route('**/api/setup/initialize', (route) => {
-      submitted += 1;
-      const request = route.request();
-      const body = request.postDataJSON();
-      expect(request.headers()['x-setup-key']).toBe('mock-setup-key');
-      expect(body.setupKey).toBeUndefined();
-      expect(body.salonCode).toBe('TESTSALON');
-      expect(body.branchCode).toBe('MAIN');
-      expect(body.createStarterRoles).toBe(createStarterRoles);
-      return route.fulfill({
-        status: 201,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          salonCode: 'TESTSALON',
-          branchCode: 'MAIN',
-          defaultLanguageCode: 'ar',
-          countryCode: 'KW',
-        }),
-      });
+      body: JSON.stringify({
+        salonCode: 'TESTSALON',
+        branchCode: 'MAIN',
+        defaultLanguageCode: 'ar',
+        countryCode: 'KW',
+      }),
     });
-    await page.goto(adminBase + '/setup');
-    await page.locator('#salonCode').fill('TESTSALON');
-    await page.locator('#salonName').fill('Test Salon');
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await page.locator('#ownerName').fill('Test Owner');
-    await page.locator('#ownerEmail').fill('owner@example.com');
-    await page.locator('#password').fill('TestPassword123!');
-    await page.locator('#setupKey').fill('mock-setup-key');
-    await page.getByRole('radio', { name: createStarterRoles ? 'Yes, create roles' : 'No, I will add them later' }).check();
-    await page.getByRole('button', { name: 'Create salon workspace' }).click();
-    await expect(page.getByRole('heading', { name: 'TESTSALON is ready' })).toBeVisible();
-    expect(submitted).toBe(1);
-    expect(errors).toEqual([]);
-    expect(missing).toEqual([]);
   });
-}
+  await page.goto(adminBase + '/setup');
+  await page.locator('#salonCode').fill('TESTSALON');
+  await page.locator('#salonName').fill('Test Salon');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.locator('#ownerName').fill('Test Owner');
+  await page.locator('#ownerEmail').fill('owner@example.com');
+  await page.locator('#password').fill('TestPassword123!');
+  await page.locator('#setupKey').fill('mock-setup-key');
+  await expect(page.getByRole('radio', { name: 'Yes, create roles' })).toHaveCount(0);
+  await expect(page.getByRole('radio', { name: 'No, I will add them later' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Create salon workspace' }).click();
+  await expect(page.getByRole('heading', { name: 'TESTSALON is ready' })).toBeVisible();
+  expect(submitted).toBe(1);
+  expect(errors).toEqual([]);
+  expect(missing).toEqual([]);
+});
 
 test('Admin Users screen retains role assignment, without Account Type field', async ({ page }, testInfo) => {
   const missing = await mockApi(page);
