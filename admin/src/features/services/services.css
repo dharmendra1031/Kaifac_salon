@@ -299,9 +299,36 @@
 }
 
 @media (max-width: 680px) {
-  .service-editor-form {
+  /* Keep the service modal header and scrollable form in separate flex rows.
+     Grid tracks must not compress the branch section or overlap the submit buttons. */
+  .editor-panel.service-editor-panel {
+    display: flex;
+    flex-direction: column;
     min-height: 0;
+  }
+
+  .service-editor-panel > :not(.service-editor-form) {
+    flex: 0 0 auto;
+  }
+
+  .service-editor-panel > .service-editor-form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .service-editor-form > * {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+
+  .service-editor-form > .service-form-section,
+  .service-editor-form .service-branches {
     grid-auto-rows: max-content;
+    align-content: start;
   }
 
   .service-editor-form > .editor-panel__actions {

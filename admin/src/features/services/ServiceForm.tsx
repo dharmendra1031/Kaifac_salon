@@ -415,7 +415,7 @@ export function ServiceForm({
         aria-busy={isSubmitting}
         aria-labelledby="service-editor-title"
         aria-modal="true"
-        className="editor-panel editor-panel--wide"
+        className="editor-panel editor-panel--wide service-editor-panel"
         onMouseDown={(event) =>
           event.stopPropagation()
         }
