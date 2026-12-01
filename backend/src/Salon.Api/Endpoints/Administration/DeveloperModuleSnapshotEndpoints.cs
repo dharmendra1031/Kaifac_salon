@@ -85,7 +85,7 @@ public static class DeveloperModuleSnapshotEndpoints
                     BranchId = null,
                     Action = "DEVELOPER_MODULE_SNAPSHOT_READ",
                     EntityName = nameof(SalonModuleSetting),
-                    EntityId = salonId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    EntityId = salonId.ToString(global::System.Globalization.CultureInfo.InvariantCulture),
                     MetadataJson = JsonSerializer.Serialize(new
                     {
                         ActorType = "DEVELOPER",
