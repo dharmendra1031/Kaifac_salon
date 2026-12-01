@@ -25,6 +25,8 @@ function clearSession(message = '') {
   byId('module-status').textContent = '';
   byId('module-list').replaceChildren();
   byId('branch-list').replaceChildren();
+  byId('pending-list').replaceChildren();
+  byId('snapshot-audit').textContent = '';
   moduleButton.disabled = false;
   byId('password').value = '';
   byId('console-panel').hidden = true;
@@ -154,6 +156,8 @@ moduleButton.addEventListener('click', async () => {
   const list = byId('module-list');
   list.replaceChildren();
   byId('branch-list').replaceChildren();
+  byId('pending-list').replaceChildren();
+  byId('snapshot-audit').textContent = '';
   moduleButton.disabled = true;
   status.textContent = 'Loading module configuration…';
   try {
@@ -191,11 +195,35 @@ moduleButton.addEventListener('click', async () => {
       row.append(name, details);
       branches.append(row);
     }
+    const pending = [
+      ['Active appointments', 'activeAppointments'],
+      ['Active held bills', 'activeHeldBills'],
+      ['Open cash registers', 'openCashRegisters'],
+      ['Pending cash approvals', 'pendingCashApprovals'],
+      ['Unclosed purchase orders', 'unclosedPurchaseOrders'],
+      ['Draft goods receipts', 'draftGoodsReceipts'],
+      ['Unfinished inventory transfers', 'unfinishedInventoryTransfers'],
+    ];
+    if (!snapshot.pendingOperations || !Number.isSafeInteger(snapshot.auditId) || snapshot.auditId <= 0 ||
+        !Number.isFinite(Date.parse(snapshot.observedAtUtc))) {
+      throw new Error('Invalid technical snapshot');
+    }
+    for (const [label, key] of pending) {
+      const count = snapshot.pendingOperations[key];
+      if (!Number.isSafeInteger(count) || count < 0) throw new Error('Invalid pending count');
+      const row = document.createElement('li');
+      row.textContent = label + ': ' + count;
+      byId('pending-list').append(row);
+    }
+    byId('snapshot-audit').textContent = 'Audit reference: ' + snapshot.auditId +
+      ' · Observed: ' + new Date(snapshot.observedAtUtc).toLocaleString();
     status.textContent = snapshot.salonName + ' — ' + snapshot.modules.length + ' modules · ' + snapshot.branchAccess.length + ' active branches';
   } catch (error) {
     if (attempt !== generation) return;
     list.replaceChildren();
     byId('branch-list').replaceChildren();
+    byId('pending-list').replaceChildren();
+    byId('snapshot-audit').textContent = '';
     if (error.status === 401) clearSession('Your session is no longer active. Sign in again.');
     else if (error.status === 403 || error.status === 404) status.textContent = 'Module access is not configured for this developer.';
     else if (error.status === 409) status.textContent = 'Module configuration is incomplete. Foundation repair is required.';

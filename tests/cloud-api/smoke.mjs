@@ -108,12 +108,21 @@ async function smoke() {
     assert.equal(snapshot.data.branchAccess.length, 1);
     assert.equal(snapshot.data.branchAccess[0].branchCode, salon.branchCode);
     assert.ok(Array.isArray(snapshot.data.branchAccess[0].enabledModuleCodes));
+    assert.ok(Number.isSafeInteger(snapshot.data.auditId) && snapshot.data.auditId > 0);
+    for (const key of ['activeAppointments', 'activeHeldBills', 'openCashRegisters',
+      'pendingCashApprovals', 'unclosedPurchaseOrders', 'draftGoodsReceipts', 'unfinishedInventoryTransfers']) {
+      assert.ok(Number.isSafeInteger(snapshot.data.pendingOperations[key]));
+      assert.ok(snapshot.data.pendingOperations[key] >= 0);
+    }
+    assert.ok(Number.isFinite(Date.parse(snapshot.data.observedAtUtc)));
+    console.log('PASS: Scoped pending-operation counts and persisted snapshot audit reference');
     const ownerModules = await request('/api/administration/modules', { token });
     verifyStatus(ownerModules, 200, 'Existing owner module API remains available');
     assert.deepEqual(snapshot.data.modules, ownerModules.data);
     const attemptedOverride = await request('/api/developer/modules?salonId=99999999', { token: developerToken });
     verifyStatus(attemptedOverride, 200, 'Client salon selector cannot change provisioned scope');
     assert.equal(attemptedOverride.data?.salonCode, salon.salonCode);
+    assert.ok(attemptedOverride.data.auditId > snapshot.data.auditId);
     const write = await request('/api/developer/modules', { method: 'PUT', token: developerToken, payload: { modules: [] } });
     assert.ok([404, 405].includes(write.status), 'Developer module writes must remain unavailable');
     console.log('PASS: Developer module mutation is unavailable');

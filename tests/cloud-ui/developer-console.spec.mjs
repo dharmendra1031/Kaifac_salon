@@ -39,7 +39,7 @@ async function serve(page, { loginStatus = 200, profileStatus = 200 } = {}) {
       return route.fulfill({ json: { salonName: 'Test Salon', modules: [
         { code: 'POS', name: 'POS', isEnabled: true, isCore: true, isAllowed: true, requiredModuleCodes: [] },
         { code: 'APPOINTMENTS', name: 'Appointments', isEnabled: false, isCore: false, isAllowed: true, requiredModuleCodes: [] },
-      ], branchAccess: [{ branchName: 'Test Branch', branchCode: 'TEST', enabledModuleCodes: ['POS', 'APPOINTMENTS'] }] } });
+      ], branchAccess: [{ branchName: 'Test Branch', branchCode: 'TEST', enabledModuleCodes: ['POS', 'APPOINTMENTS'] }], pendingOperations: { activeAppointments: 2, activeHeldBills: 1, openCashRegisters: 0, pendingCashApprovals: 0, unclosedPurchaseOrders: 0, draftGoodsReceipts: 0, unfinishedInventoryTransfers: 0 }, auditId: 42, observedAtUtc: new Date().toISOString() } });
     }
     return route.fulfill({ status: 404, body: '' });
   });
@@ -100,8 +100,13 @@ test('developer reads module settings without write controls and clears them on 
   await expect(page.locator('#module-list')).toContainText('Appointments — OFF');
   await expect(page.locator('#branch-list')).toContainText('Test Branch (TEST)');
   await expect(page.locator('#branch-list')).toContainText('Appointments — ON · Differs from salon setting');
+  await expect(page.locator('#pending-list')).toContainText('Active appointments: 2');
+  await expect(page.locator('#pending-list')).toContainText('Active held bills: 1');
+  await expect(page.locator('#snapshot-audit')).toContainText('Audit reference: 42');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.locator('#module-list li')).toHaveCount(0);
   await expect(page.locator('#branch-list li')).toHaveCount(0);
+  await expect(page.locator('#pending-list li')).toHaveCount(0);
+  await expect(page.locator('#snapshot-audit')).toHaveText('');
 });

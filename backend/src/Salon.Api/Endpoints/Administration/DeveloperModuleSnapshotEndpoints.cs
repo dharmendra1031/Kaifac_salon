@@ -1,4 +1,8 @@
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Salon.Domain.Entities;
 using Salon.Api.Authentication;
 using Salon.Application.Features.Administration;
 using Salon.Infrastructure.Features.Administration;
@@ -51,7 +55,54 @@ public static class DeveloperModuleSnapshotEndpoints
                         branch.Code, branch.Name, effectiveCodes.Order(StringComparer.OrdinalIgnoreCase).ToArray()));
                 }
 
-                return Results.Ok(new { salonCode = scopedSalon.Code, salonName = scopedSalon.Name, modules, branchAccess });
+                // Counts are intentionally salon-wide, including inactive branches with unfinished work.
+                // This is an advisory snapshot, not a concurrency-safe authorization to disable a module.
+                var salonId = scopedSalon.Id;
+                var pending = new DeveloperPendingOperations(
+                    await dbContext.Appointments.CountAsync(item => item.SalonId == salonId &&
+                        (item.Status == AppointmentStatuses.Booked || item.Status == AppointmentStatuses.Confirmed ||
+                         item.Status == AppointmentStatuses.CheckedIn || item.Status == AppointmentStatuses.InService), cancellationToken),
+                    await dbContext.Set<PosHeldBill>().CountAsync(item => item.SalonId == salonId &&
+                        item.Status == PosHeldBillStatuses.Active, cancellationToken),
+                    await dbContext.CashRegisterSessions.CountAsync(item => item.SalonId == salonId &&
+                        item.Status == CashRegisterStatuses.Open, cancellationToken),
+                    await dbContext.CashRegisterSessions.CountAsync(item => item.SalonId == salonId &&
+                        item.ApprovalStatus == CashRegisterApprovalStatuses.Pending, cancellationToken),
+                    await dbContext.PurchaseOrders.CountAsync(item => item.SalonId == salonId &&
+                        (item.Status == PurchaseOrderStatuses.Draft || item.Status == PurchaseOrderStatuses.Submitted ||
+                         item.Status == PurchaseOrderStatuses.Approved || item.Status == PurchaseOrderStatuses.PartiallyReceived ||
+                         item.Status == PurchaseOrderStatuses.Received), cancellationToken),
+                    await dbContext.GoodsReceipts.CountAsync(item => item.SalonId == salonId &&
+                        item.Status == GoodsReceiptStatuses.Draft, cancellationToken),
+                    await dbContext.InventoryTransfers.CountAsync(item => item.SalonId == salonId &&
+                        (item.Status == InventoryTransferStatuses.Draft || item.Status == InventoryTransferStatuses.Approved ||
+                         item.Status == InventoryTransferStatuses.InTransit), cancellationToken));
+
+                var audit = new AuditLog
+                {
+                    SalonId = salonId,
+                    UserId = null,
+                    BranchId = null,
+                    Action = "DEVELOPER_MODULE_SNAPSHOT_READ",
+                    EntityName = nameof(SalonModuleSetting),
+                    EntityId = salonId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    MetadataJson = JsonSerializer.Serialize(new
+                    {
+                        ActorType = "DEVELOPER",
+                        DeveloperIdentity = context.User.FindFirstValue(JwtRegisteredClaimNames.Sub),
+                        Operation = "READ_ONLY",
+                        PendingOperations = pending
+                    })
+                };
+                dbContext.AuditLogs.Add(audit);
+                // Persist attribution before returning the technical snapshot.
+                await dbContext.SaveChangesAsync(cancellationToken);
+                return Results.Ok(new
+                {
+                    salonCode = scopedSalon.Code, salonName = scopedSalon.Name,
+                    modules, branchAccess, pendingOperations = pending,
+                    auditId = audit.Id, observedAtUtc = DateTime.UtcNow
+                });
             }
             catch (AdministrationConflictException)
             {
@@ -64,3 +115,12 @@ public static class DeveloperModuleSnapshotEndpoints
 }
 
 public sealed record DeveloperBranchModuleSnapshot(string BranchCode, string BranchName, IReadOnlyCollection<string> EnabledModuleCodes);
+
+public sealed record DeveloperPendingOperations(
+    int ActiveAppointments,
+    int ActiveHeldBills,
+    int OpenCashRegisters,
+    int PendingCashApprovals,
+    int UnclosedPurchaseOrders,
+    int DraftGoodsReceipts,
+    int UnfinishedInventoryTransfers);
