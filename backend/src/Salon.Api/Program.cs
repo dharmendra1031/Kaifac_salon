@@ -247,6 +247,18 @@ builder
     });
 
 builder.Services.AddAuthorization();
+var developerAuthentication = DeveloperAuthentication.TryCreate(
+    builder.Configuration, configuredJwtIssuer, configuredJwtAudience, configuredJwtKey);
+if (developerAuthentication is not null)
+{
+    developerAuthentication.Register(builder.Services);
+}
+else if (string.Equals(builder.Configuration["DeveloperAuth:Enabled"], "true", StringComparison.OrdinalIgnoreCase))
+{
+    // An invalid optional developer configuration must not block normal salon operations.
+    Console.Error.WriteLine("Developer authentication is disabled: invalid DeveloperAuth configuration.");
+}
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -256,6 +268,16 @@ builder.Services.AddRateLimiter(options =>
             _ => new FixedWindowRateLimiterOptions
             {
                 PermitLimit = 10,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                AutoReplenishment = true,
+            }));
+    options.AddPolicy("developer-authentication", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0,
                 AutoReplenishment = true,
@@ -567,6 +589,10 @@ app.UseAuthorization();
 app.MapSystemEndpoints();
 app.MapInitialSetupEndpoints();
 app.MapAuthenticationEndpoints();
+if (developerAuthentication is not null)
+{
+    developerAuthentication.MapEndpoints(app);
+}
 app.MapAdministrationEndpoints();
 app.MapAdministrationModuleEndpoints();
 app.MapFoundationSettingsEndpoints();
