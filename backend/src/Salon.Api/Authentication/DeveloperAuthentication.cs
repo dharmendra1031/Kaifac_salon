@@ -23,6 +23,9 @@ public sealed class DeveloperAuthentication
     private readonly SymmetricSecurityKey _key;
     private readonly int _sessionVersion;
     private readonly int _lifetimeMinutes;
+    private const int MaximumActiveSessions = 128;
+    private readonly object _sessionLock = new();
+    private readonly Dictionary<string, DateTime> _activeSessions = new(StringComparer.Ordinal);
 
     private DeveloperAuthentication(string username, string passwordHash, string issuer,
         string audience, string key, int sessionVersion, int lifetimeMinutes)
@@ -98,7 +101,27 @@ public sealed class DeveloperAuthentication
         principal.FindFirstValue("token_kind") == Kind &&
         string.Equals(principal.FindFirstValue(JwtRegisteredClaimNames.Sub), _username, StringComparison.Ordinal) &&
         principal.FindFirstValue("developer_session_version") == _sessionVersion.ToString(CultureInfo.InvariantCulture) &&
-        !principal.HasClaim(claim => claim.Type is "salon_id" or "branch_id" or "role" or "permission");
+        !principal.HasClaim(claim => claim.Type is "salon_id" or "branch_id" or "role" or "permission") &&
+        IsActiveSession(principal.FindFirstValue(JwtRegisteredClaimNames.Jti));
+
+    private bool IsActiveSession(string? sessionId)
+    {
+        if (string.IsNullOrEmpty(sessionId)) return false;
+        lock (_sessionLock)
+        {
+            return _activeSessions.TryGetValue(sessionId, out var expires) && expires > DateTime.UtcNow;
+        }
+    }
+
+    public void RevokeSession(ClaimsPrincipal principal)
+    {
+        var sessionId = principal.FindFirstValue(JwtRegisteredClaimNames.Jti);
+        if (string.IsNullOrEmpty(sessionId)) return;
+        lock (_sessionLock)
+        {
+            _activeSessions.Remove(sessionId);
+        }
+    }
 
     public DeveloperLoginResponse? Authenticate(string? username, string? password, IPasswordHasher hasher)
     {
@@ -113,10 +136,23 @@ public sealed class DeveloperAuthentication
 
         var now = DateTime.UtcNow;
         var expires = now.AddMinutes(_lifetimeMinutes);
+        var sessionId = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        lock (_sessionLock)
+        {
+            foreach (var expired in _activeSessions.Where(item => item.Value <= now).Select(item => item.Key).ToArray())
+                _activeSessions.Remove(expired);
+
+            // A bounded, fail-closed session registry for the single API process.
+            // At capacity evict the earliest-expiring session, never accept unregistered tokens.
+            if (_activeSessions.Count >= MaximumActiveSessions)
+                _activeSessions.Remove(_activeSessions.MinBy(item => item.Value).Key);
+            _activeSessions.Add(sessionId, expires);
+        }
+
         var claims = new[]
         {
             new Claim(JwtRegisteredClaimNames.Sub, _username),
-            new Claim(JwtRegisteredClaimNames.Jti, Convert.ToHexString(RandomNumberGenerator.GetBytes(16))),
+            new Claim(JwtRegisteredClaimNames.Jti, sessionId),
             new Claim("token_kind", Kind),
             new Claim("developer_session_version", _sessionVersion.ToString(CultureInfo.InvariantCulture))
         };
@@ -170,6 +206,14 @@ public sealed class DeveloperAuthentication
             logger.LogInformation("Developer login accepted for {DeveloperIdentity}.", _username);
             return Results.Ok(result);
         }).AllowAnonymous().RequireRateLimiting("developer-authentication");
+
+        group.MapPost("/logout", (HttpContext context, ILogger<DeveloperAuthentication> logger) =>
+        {
+            context.Response.Headers["Cache-Control"] = "no-store";
+            RevokeSession(context.User);
+            logger.LogInformation("Developer session revoked for {DeveloperIdentity}.", _username);
+            return Results.NoContent();
+        }).RequireAuthorization(Policy);
 
         group.MapGet("/me", (HttpContext context) =>
         {

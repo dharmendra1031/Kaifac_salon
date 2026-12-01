@@ -73,6 +73,23 @@ public sealed class DeveloperAuthenticationTests
     }
 
     [Fact]
+    public void LogoutRevokesOnlyTheCurrentSessionAndRestartRevokesAllSessions()
+    {
+        var authentication = Create(Settings())!;
+        var first = authentication.Authenticate("test-developer", TestPassword, Hasher)!;
+        var second = authentication.Authenticate("test-developer", TestPassword, Hasher)!;
+        var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+        var firstPrincipal = handler.ValidateToken(first.AccessToken, authentication.ValidationParameters(), out _);
+        var secondPrincipal = handler.ValidateToken(second.AccessToken, authentication.ValidationParameters(), out _);
+        Assert.True(authentication.IsCurrentPrincipal(firstPrincipal));
+        Assert.True(authentication.IsCurrentPrincipal(secondPrincipal));
+        authentication.RevokeSession(firstPrincipal);
+        Assert.False(authentication.IsCurrentPrincipal(firstPrincipal));
+        Assert.True(authentication.IsCurrentPrincipal(secondPrincipal));
+        Assert.False(Create(Settings())!.IsCurrentPrincipal(secondPrincipal));
+    }
+
+    [Fact]
     public void DeveloperTokenIsIsolatedAndVersionRotationInvalidatesIt()
     {
         var authentication = Create(Settings())!;

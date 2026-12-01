@@ -24,6 +24,7 @@ function clearSession(message = '') {
   byId('session-status').textContent = '';
   byId('module-status').textContent = '';
   byId('module-list').replaceChildren();
+  byId('branch-list').replaceChildren();
   moduleButton.disabled = false;
   byId('password').value = '';
   byId('console-panel').hidden = true;
@@ -47,7 +48,7 @@ async function request(path, options = {}) {
     error.status = response.status;
     throw error;
   }
-  return response.json();
+  return response.status === 204 ? null : response.json();
 }
 
 async function currentIdentity(accessToken) {
@@ -107,7 +108,22 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-byId('sign-out').addEventListener('click', () => clearSession());
+byId('sign-out').addEventListener('click', async () => {
+  const currentToken = token;
+  clearSession();
+  if (!currentToken) return;
+  const attempt = generation;
+  submit.disabled = true;
+  try {
+    await request('auth/logout', { method: 'POST', headers: { Authorization: 'Bearer ' + currentToken } });
+  } catch (error) {
+    if (attempt === generation && ![401, 403, 404].includes(error.status)) {
+      showError('Signed out locally. Server logout could not be confirmed; the session will expire automatically.');
+    }
+  } finally {
+    if (attempt === generation) submit.disabled = false;
+  }
+});
 checkButton.addEventListener('click', async () => {
   if (!token || expiry <= Date.now()) {
     clearSession('Your session expired. Sign in again.');
@@ -137,6 +153,7 @@ moduleButton.addEventListener('click', async () => {
   const status = byId('module-status');
   const list = byId('module-list');
   list.replaceChildren();
+  byId('branch-list').replaceChildren();
   moduleButton.disabled = true;
   status.textContent = 'Loading module configuration…';
   try {
@@ -155,10 +172,30 @@ moduleButton.addEventListener('click', async () => {
       ));
       list.append(row);
     }
-    status.textContent = snapshot.salonName + ' — ' + snapshot.modules.length + ' modules (salon settings)';
+    const branches = byId('branch-list');
+    branches.replaceChildren();
+    if (!Array.isArray(snapshot.branchAccess)) throw new Error('Invalid branch access snapshot');
+    for (const branch of snapshot.branchAccess) {
+      const row = document.createElement('li');
+      const name = document.createElement('strong');
+      name.textContent = branch.branchName + ' (' + branch.branchCode + ')';
+      const details = document.createElement('ul');
+      const enabled = new Set(branch.enabledModuleCodes);
+      for (const module of snapshot.modules) {
+        const entry = document.createElement('li');
+        const effective = enabled.has(module.code);
+        entry.textContent = module.name + ' — ' + (effective ? 'ON' : 'OFF') +
+          (effective !== module.isEnabled ? ' · Differs from salon setting' : '');
+        details.append(entry);
+      }
+      row.append(name, details);
+      branches.append(row);
+    }
+    status.textContent = snapshot.salonName + ' — ' + snapshot.modules.length + ' modules · ' + snapshot.branchAccess.length + ' active branches';
   } catch (error) {
     if (attempt !== generation) return;
     list.replaceChildren();
+    byId('branch-list').replaceChildren();
     if (error.status === 401) clearSession('Your session is no longer active. Sign in again.');
     else if (error.status === 403 || error.status === 404) status.textContent = 'Module access is not configured for this developer.';
     else if (error.status === 409) status.textContent = 'Module configuration is incomplete. Foundation repair is required.';

@@ -105,6 +105,9 @@ async function smoke() {
     verifyStatus(snapshot, 200, 'Developer reads configured salon module snapshot');
     assert.equal(snapshot.data?.salonCode, salon.salonCode);
     assert.ok(snapshot.data.modules.length > 0);
+    assert.equal(snapshot.data.branchAccess.length, 1);
+    assert.equal(snapshot.data.branchAccess[0].branchCode, salon.branchCode);
+    assert.ok(Array.isArray(snapshot.data.branchAccess[0].enabledModuleCodes));
     const ownerModules = await request('/api/administration/modules', { token });
     verifyStatus(ownerModules, 200, 'Existing owner module API remains available');
     assert.deepEqual(snapshot.data.modules, ownerModules.data);
@@ -114,6 +117,11 @@ async function smoke() {
     const write = await request('/api/developer/modules', { method: 'PUT', token: developerToken, payload: { modules: [] } });
     assert.ok([404, 405].includes(write.status), 'Developer module writes must remain unavailable');
     console.log('PASS: Developer module mutation is unavailable');
+    verifyStatus(await request('/api/developer/auth/logout', { method: 'POST', token }), 401, 'Business JWT cannot use developer logout');
+    verifyStatus(await request('/api/developer/auth/logout', { method: 'POST', token: developerToken }), 204, 'Developer server-side logout');
+    verifyStatus(await request('/api/developer/auth/me', { token: developerToken }), 401, 'Logged-out developer JWT rejected');
+    verifyStatus(await request('/api/developer/modules', { token: developerToken }), 401, 'Logged-out developer cannot read modules');
+    verifyStatus(await request('/api/auth/me', { token }), 200, 'Developer logout does not invalidate owner session');
   }
 
   result = await request('/api/administration/overview', { token });

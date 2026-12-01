@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Salon.Api.Authentication;
 using Salon.Application.Features.Administration;
 using Salon.Infrastructure.Features.Administration;
+using Salon.Infrastructure.Features.Configuration;
 using Salon.Infrastructure.Persistence;
 
 namespace Salon.Api.Endpoints.Administration;
@@ -34,7 +35,23 @@ public static class DeveloperModuleSnapshotEndpoints
             {
                 var modules = await AdministrationModuleManagementService.ReadModuleSnapshotAsync(
                     dbContext, scopedSalon.Id, DateTime.UtcNow, cancellationToken);
-                return Results.Ok(new { salonCode = scopedSalon.Code, salonName = scopedSalon.Name, modules });
+                var branches = await dbContext.Branches.AsNoTracking()
+                    .Where(branch => branch.SalonId == scopedSalon.Id && branch.IsActive && branch.DeletedAtUtc == null)
+                    .OrderBy(branch => branch.Name)
+                    .Select(branch => new { branch.Id, branch.Code, branch.Name })
+                    .ToListAsync(cancellationToken);
+
+                var resolver = new ModuleAccessResolver(dbContext);
+                var branchAccess = new List<DeveloperBranchModuleSnapshot>();
+                foreach (var branch in branches)
+                {
+                    var effectiveCodes = await resolver.GetEnabledModuleCodesAsync(
+                        scopedSalon.Id, branch.Id, cancellationToken);
+                    branchAccess.Add(new DeveloperBranchModuleSnapshot(
+                        branch.Code, branch.Name, effectiveCodes.Order(StringComparer.OrdinalIgnoreCase).ToArray()));
+                }
+
+                return Results.Ok(new { salonCode = scopedSalon.Code, salonName = scopedSalon.Name, modules, branchAccess });
             }
             catch (AdministrationConflictException)
             {
@@ -45,3 +62,5 @@ public static class DeveloperModuleSnapshotEndpoints
         }).RequireAuthorization(DeveloperAuthentication.Policy);
     }
 }
+
+public sealed record DeveloperBranchModuleSnapshot(string BranchCode, string BranchName, IReadOnlyCollection<string> EnabledModuleCodes);
