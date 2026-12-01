@@ -592,6 +592,7 @@ app.MapAuthenticationEndpoints();
 if (developerAuthentication is not null)
 {
     developerAuthentication.MapEndpoints(app);
+    app.MapDeveloperModuleSnapshot(builder.Configuration["DeveloperAuth:ModuleSalonCode"]);
 }
 app.MapAdministrationEndpoints();
 app.MapAdministrationModuleEndpoints();

@@ -44,9 +44,11 @@
         <p id="session-status" role="status"></p>
       </section>
       <section class="card">
-        <h2>Technical workspace</h2>
-        <p class="muted">Module management, branch configuration and diagnostics are not available in this release.</p>
-        <p class="footnote">No business records or technical settings can be modified here.</p>
+        <h2>Module configuration (read only)</h2>
+        <p class="muted">Review the configured salon's module settings. Branch overrides may affect actual access. Editing and diagnostics are not enabled yet.</p>
+        <button id="load-modules" class="secondary" type="button">Load modules</button>
+        <p id="module-status" role="status"></p>
+        <ul id="module-list"></ul>
       </section>
     </section>
   </main>

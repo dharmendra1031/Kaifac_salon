@@ -81,6 +81,41 @@ async function smoke() {
   verifyStatus(me, 200, 'Authenticated owner can restore session');
   assert.equal(me.data?.userId, login.data.user?.userId);
 
+  if (process.env.DeveloperAuth__Enabled === 'true') {
+    const developerPassword = process.env.CI_DEVELOPER_PASSWORD;
+    assert.ok(developerPassword, 'Disposable developer credential required');
+    verifyStatus(await request('/api/developer/auth/login', {
+      method: 'POST', payload: { username: 'cloud-developer', password: 'incorrect-password-long' },
+    }), 401, 'Developer rejects invalid password');
+    verifyStatus(await request('/api/developer/auth/me', { token }), 401, 'Business JWT cannot authenticate developer');
+    verifyStatus(await request('/api/developer/modules', { token }), 401, 'Business JWT cannot read developer module snapshot');
+    verifyStatus(await request('/api/developer/modules'), 401, 'Anonymous module snapshot denied');
+    const developer = await request('/api/developer/auth/login', {
+      method: 'POST', payload: { username: 'cloud-developer', password: developerPassword },
+    });
+    verifyStatus(developer, 200, 'Isolated password-only developer login');
+    const developerToken = developer.data?.accessToken;
+    assert.ok(developerToken, 'Developer JWT missing');
+    const identity = await request('/api/developer/auth/me', { token: developerToken });
+    verifyStatus(identity, 200, 'Developer token identity');
+    assert.equal(identity.data?.username, 'cloud-developer');
+    verifyStatus(await request('/api/auth/me', { token: developerToken }), 401, 'Developer JWT cannot restore business identity');
+    verifyStatus(await request('/api/administration/modules', { token: developerToken }), 401, 'Developer JWT cannot use Admin module API');
+    const snapshot = await request('/api/developer/modules', { token: developerToken });
+    verifyStatus(snapshot, 200, 'Developer reads configured salon module snapshot');
+    assert.equal(snapshot.data?.salonCode, salon.salonCode);
+    assert.ok(snapshot.data.modules.length > 0);
+    const ownerModules = await request('/api/administration/modules', { token });
+    verifyStatus(ownerModules, 200, 'Existing owner module API remains available');
+    assert.deepEqual(snapshot.data.modules, ownerModules.data);
+    const attemptedOverride = await request('/api/developer/modules?salonId=99999999', { token: developerToken });
+    verifyStatus(attemptedOverride, 200, 'Client salon selector cannot change provisioned scope');
+    assert.equal(attemptedOverride.data?.salonCode, salon.salonCode);
+    const write = await request('/api/developer/modules', { method: 'PUT', token: developerToken, payload: { modules: [] } });
+    assert.ok([404, 405].includes(write.status), 'Developer module writes must remain unavailable');
+    console.log('PASS: Developer module mutation is unavailable');
+  }
+
   result = await request('/api/administration/overview', { token });
   verifyStatus(result, 200, 'Owner administration overview');
   const roles = new Map(result.data.roles.map((role) => [role.code, role]));

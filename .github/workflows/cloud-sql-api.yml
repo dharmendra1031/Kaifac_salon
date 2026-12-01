@@ -35,6 +35,11 @@ jobs:
       Cors__AllowedOrigins__0: http://127.0.0.1:5173
       CI_API_ORIGIN: http://127.0.0.1:5089
       CI_ISOLATED_DATABASE: SalonCloudTest
+      DeveloperAuth__Enabled: "true"
+      DeveloperAuth__Username: cloud-developer
+      DeveloperAuth__SessionVersion: "1"
+      DeveloperAuth__AccessTokenMinutes: "15"
+      DeveloperAuth__ModuleSalonCode: CLOUDQA
 
     steps:
       - uses: actions/checkout@v4
@@ -54,13 +59,19 @@ jobs:
           setup_key="$(make_secret)"
           jwt_key="$(make_secret)"
           owner_password="$(make_secret)"
-          for secret in "$sql_password" "$setup_key" "$jwt_key" "$owner_password"; do
+          developer_password="$(make_secret)"
+          developer_key="$(make_secret)"
+          developer_hash="$(python3 -c 'import sys, secrets, hashlib, base64; salt=secrets.token_bytes(16); enc=lambda v: base64.b64encode(v).decode(); print("$".join(("PBKDF2-SHA256","210000",enc(salt),enc(hashlib.pbkdf2_hmac("sha256",sys.argv[1].encode(),salt,210000,32)))))' "$developer_password")"
+          for secret in "$sql_password" "$setup_key" "$jwt_key" "$owner_password" "$developer_password" "$developer_key" "$developer_hash"; do
             echo "::add-mask::$secret"
           done
           {
             echo "CI_SQL_PASSWORD=$sql_password"
             echo "CI_SETUP_KEY=$setup_key"
             echo "CI_OWNER_PASSWORD=$owner_password"
+            echo "CI_DEVELOPER_PASSWORD=$developer_password"
+            echo "DeveloperAuth__PasswordHash=$developer_hash"
+            echo "DeveloperAuth__SigningKey=$developer_key"
             echo "InitialSetup__Key=$setup_key"
             echo "Jwt__Key=$jwt_key"
             echo "ConnectionStrings__DefaultConnection=Server=127.0.0.1,1433;Database=SalonCloudTest;User Id=sa;Password=$sql_password;Encrypt=True;TrustServerCertificate=True;MultipleActiveResultSets=True;"

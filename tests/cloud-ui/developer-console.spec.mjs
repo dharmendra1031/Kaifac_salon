@@ -28,6 +28,13 @@ async function serve(page, { loginStatus = 200, profileStatus = 200 } = {}) {
       expect(route.request().headers().authorization).toBe('Bearer mock-developer-token');
       return route.fulfill({ status: currentProfileStatus, json: { username: 'test-developer' } });
     }
+    if (path === '/api/developer/modules') {
+      expect(route.request().headers().authorization).toBe('Bearer mock-developer-token');
+      return route.fulfill({ json: { salonName: 'Test Salon', modules: [
+        { name: 'POS', isEnabled: true, isCore: true, isAllowed: true, requiredModuleCodes: [] },
+        { name: 'Appointments', isEnabled: false, isCore: false, isAllowed: true, requiredModuleCodes: [] },
+      ] } });
+    }
     return route.fulfill({ status: 404, body: '' });
   });
   await page.goto(origin + '/developer/');
@@ -77,3 +84,15 @@ for (const [status, message] of [
     await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
   });
 }
+
+test('developer reads module settings without write controls and clears them on sign out', async ({ page }) => {
+  await serve(page);
+  await signIn(page);
+  await page.getByRole('button', { name: 'Load modules' }).click();
+  await expect(page.locator('#module-status')).toContainText('Test Salon');
+  await expect(page.locator('#module-list')).toContainText('POS — ON');
+  await expect(page.locator('#module-list')).toContainText('Appointments — OFF');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.locator('#module-list li')).toHaveCount(0);
+});

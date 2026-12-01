@@ -3,6 +3,7 @@ const form = byId('login-form');
 const submit = byId('login-submit');
 const loginError = byId('login-error');
 const checkButton = byId('check-session');
+const moduleButton = byId('load-modules');
 let token = null;
 let expiry = 0;
 let timer;
@@ -21,6 +22,9 @@ function clearSession(message = '') {
   byId('identity').textContent = '';
   byId('expires').textContent = '';
   byId('session-status').textContent = '';
+  byId('module-status').textContent = '';
+  byId('module-list').replaceChildren();
+  moduleButton.disabled = false;
   byId('password').value = '';
   byId('console-panel').hidden = true;
   byId('login-panel').hidden = false;
@@ -32,7 +36,7 @@ function clearSession(message = '') {
 }
 
 async function request(path, options = {}) {
-  const response = await fetch('/api/developer/auth/' + path, {
+  const response = await fetch('/api/developer/' + path, {
     ...options,
     credentials: 'omit',
     cache: 'no-store',
@@ -47,7 +51,7 @@ async function request(path, options = {}) {
 }
 
 async function currentIdentity(accessToken) {
-  const profile = await request('me', { headers: { Authorization: 'Bearer ' + accessToken } });
+  const profile = await request('auth/me', { headers: { Authorization: 'Bearer ' + accessToken } });
   if (typeof profile.username !== 'string' || !profile.username.trim()) {
     throw new Error('Invalid developer profile');
   }
@@ -70,7 +74,7 @@ form.addEventListener('submit', async (event) => {
   showError('');
   const password = byId('password');
   try {
-    const login = await request('login', {
+    const login = await request('auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: byId('username').value.trim(), password: password.value }),
@@ -122,6 +126,45 @@ checkButton.addEventListener('click', async () => {
     else byId('session-status').textContent = 'Session verification unavailable. Try again.';
   } finally {
     if (attempt === generation) checkButton.disabled = false;
+  }
+});
+moduleButton.addEventListener('click', async () => {
+  if (!token || expiry <= Date.now()) {
+    clearSession('Your session expired. Sign in again.');
+    return;
+  }
+  const attempt = generation;
+  const status = byId('module-status');
+  const list = byId('module-list');
+  list.replaceChildren();
+  moduleButton.disabled = true;
+  status.textContent = 'Loading module configuration…';
+  try {
+    const snapshot = await request('modules', { headers: { Authorization: 'Bearer ' + token } });
+    if (attempt !== generation) return;
+    if (!Array.isArray(snapshot.modules) || typeof snapshot.salonName !== 'string') {
+      throw new Error('Invalid module snapshot');
+    }
+    for (const module of snapshot.modules) {
+      const row = document.createElement('li');
+      const label = document.createElement('strong');
+      label.textContent = module.name + ' — ' + (module.isEnabled ? 'ON' : 'OFF');
+      row.append(label, document.createTextNode(
+        (module.isCore ? ' · Core' : '') + (module.isAllowed ? '' : ' · Not entitled') +
+        (module.requiredModuleCodes?.length ? ' · Requires: ' + module.requiredModuleCodes.join(', ') : '')
+      ));
+      list.append(row);
+    }
+    status.textContent = snapshot.salonName + ' — ' + snapshot.modules.length + ' modules (salon settings)';
+  } catch (error) {
+    if (attempt !== generation) return;
+    list.replaceChildren();
+    if (error.status === 401) clearSession('Your session is no longer active. Sign in again.');
+    else if (error.status === 403 || error.status === 404) status.textContent = 'Module access is not configured for this developer.';
+    else if (error.status === 409) status.textContent = 'Module configuration is incomplete. Foundation repair is required.';
+    else status.textContent = 'Unable to load module configuration. Try again.';
+  } finally {
+    if (attempt === generation) moduleButton.disabled = false;
   }
 });
 window.addEventListener('pagehide', () => clearSession());

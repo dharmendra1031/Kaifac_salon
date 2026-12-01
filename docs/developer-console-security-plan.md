@@ -37,6 +37,12 @@ The API provides POST /api/developer/auth/login and GET /api/developer/auth/me o
 
 ## Console frontend
 
-The single-site publish includes the separate static /developer/ entry point. It has no dependency on the Admin or POS frontend, and never uses business credentials or browser storage. The frontend verifies the developer identity using the developer /me endpoint before showing the session workspace. Signing out clears only the in-memory client session; server-side individual-token revocation is still required. Refreshing or leaving the page requires signing in again. Module management and diagnostics are deliberately unavailable, not simulated. The browser tests use real Chromium with isolated mocked developer API responses; real HTTP authorization testing is a separate gate.
+The single-site publish includes the separate static /developer/ entry point. It has no dependency on the Admin or POS frontend, and never uses business credentials or browser storage. The frontend verifies the developer identity using the developer /me endpoint before showing the session workspace. Signing out clears only the in-memory client session; server-side individual-token revocation is still required. Refreshing or leaving the page requires signing in again. A read-only module snapshot is available with explicitly configured salon scope. Module mutations and diagnostics are deliberately unavailable, not simulated. The browser tests use real Chromium with isolated mocked developer API responses; real HTTP authorization testing is a separate gate.
+
+## Read-only module snapshot
+
+Set `DeveloperAuth__ModuleSalonCode` to the exact code of one active salon only when granting technical module visibility. No scope is inferred from the developer username or a client request. GET /api/developer/modules requires the named DeveloperOnly policy and returns the existing module reader's salon-level settings, entitlements, dependencies and versions. It does not change records or represent branch-effective access. Branch overrides may keep a module enabled despite a salon-level OFF setting under the existing resolver. Keep developer writes unavailable until branch impact, durable attribution, session revocation and mutation authorization are verified. Existing Admin module controls remain in place.
+
+The isolated SQL CI provisions random disposable developer credentials and checks HTTP token crossover, existing owner access and the scoped read-only snapshot. This is not a production deployment.
 
 MFA is explicitly out of scope per the approved requirement. No production deployment is authorized by this document.

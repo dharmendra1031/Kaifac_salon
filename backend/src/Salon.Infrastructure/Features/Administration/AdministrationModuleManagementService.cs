@@ -19,7 +19,7 @@ public sealed class AdministrationModuleManagementService(
     {
         var scope = GetScope();
         await RequireManagePermissionAsync(scope, cancellationToken);
-        return await LoadModulesAsync(scope.SalonId, DateTime.UtcNow, cancellationToken);
+        return await ReadModuleSnapshotAsync(_dbContext, scope.SalonId, DateTime.UtcNow, cancellationToken);
     }
 
     public async Task<IReadOnlyCollection<AdministrationModuleResult>> UpdateModulesAsync(
@@ -131,24 +131,25 @@ public sealed class AdministrationModuleManagementService(
             }
         }
 
-        return await LoadModulesAsync(scope.SalonId, now, cancellationToken);
+        return await ReadModuleSnapshotAsync(_dbContext, scope.SalonId, now, cancellationToken);
     }
 
-    private async Task<IReadOnlyCollection<AdministrationModuleResult>> LoadModulesAsync(
+    public static async Task<IReadOnlyCollection<AdministrationModuleResult>> ReadModuleSnapshotAsync(
+        SalonDbContext dbContext,
         long salonId,
         DateTime now,
         CancellationToken cancellationToken)
     {
-        var modules = await _dbContext.ModuleCatalog
+        var modules = await dbContext.ModuleCatalog
             .AsNoTracking()
             .Where(item => item.IsActive && item.DeletedAtUtc == null)
             .OrderBy(item => item.Name)
             .ToListAsync(cancellationToken);
-        var settings = await _dbContext.SalonModuleSettings
+        var settings = await dbContext.SalonModuleSettings
             .AsNoTracking()
             .Where(item => item.SalonId == salonId)
             .ToDictionaryAsync(item => item.ModuleId, cancellationToken);
-        var entitlements = await _dbContext.SalonModuleEntitlements
+        var entitlements = await dbContext.SalonModuleEntitlements
             .AsNoTracking()
             .Where(item => item.SalonId == salonId)
             .ToDictionaryAsync(item => item.ModuleId, cancellationToken);
@@ -156,7 +157,7 @@ public sealed class AdministrationModuleManagementService(
 
         var moduleIds = modules.Select(item => item.Id).ToList();
         var moduleCodes = modules.ToDictionary(item => item.Id, item => item.Code);
-        var dependencies = await _dbContext.ModuleDependencies
+        var dependencies = await dbContext.ModuleDependencies
             .AsNoTracking()
             .Where(item => moduleIds.Contains(item.ModuleId) && moduleIds.Contains(item.DependsOnModuleId))
             .ToListAsync(cancellationToken);
