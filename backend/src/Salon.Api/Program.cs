@@ -630,7 +630,8 @@ app.MapFallback((HttpContext context, IWebHostEnvironment environment) =>
     var path = context.Request.Path;
     if (path.StartsWithSegments("/api") ||
         path.StartsWithSegments("/health") ||
-        path.StartsWithSegments("/uploads"))
+        path.StartsWithSegments("/uploads") ||
+        path.StartsWithSegments("/developer"))
     {
         return Results.NotFound();
     }

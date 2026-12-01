@@ -48,7 +48,7 @@ try {
     Copy-Item -Path (Join-Path $repoRoot 'admin/dist/*') -Destination $webRoot -Recurse
     Copy-Item -Path (Join-Path $repoRoot 'pos/dist/*') -Destination $posRoot -Recurse
 
-    foreach ($required in @('web.config', 'Salon.Api.dll', 'wwwroot/index.html', 'wwwroot/pos/index.html')) {
+    foreach ($required in @('web.config', 'Salon.Api.dll', 'wwwroot/index.html', 'wwwroot/pos/index.html', 'wwwroot/developer/index.html', 'wwwroot/developer/console.css', 'wwwroot/developer/console.js')) {
         if (-not (Test-Path -LiteralPath (Join-Path $output $required))) {
             throw "Publish output is missing $required."
         }

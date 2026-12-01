@@ -1,6 +1,6 @@
 # Developer Console — implementation contract
 
-Status: permission boundary and optional developer authentication API foundation. No production account is provisioned and the console UI is not implemented.
+Status: permission boundary and optional developer authentication API foundation. No production account is provisioned. An isolated login and session workspace are available as static assets; technical settings are not implemented.
 
 ## Access boundary
 
@@ -34,5 +34,9 @@ Configure these values through the site's secure deployment configuration (never
 - `DeveloperAuth__AccessTokenMinutes`: 5–30 minutes (recommend 15).
 
 The API provides POST /api/developer/auth/login and GET /api/developer/auth/me only when enabled with valid configuration. Developer tokens carry no salon, branch, role or business permission claims. The DeveloperOnly policy uses a named JWT scheme; business authentication remains the default. Login requests are limited to five per minute per observed remote IP, independent of business login limits. Deployment must use HTTPS and verify proxy/IP handling and log retention before enabling. Login outcomes are recorded in the existing application logger without passwords, hashes or tokens. Durable technical action audit, per-session logout revocation, authorized salon/branch assignments, provisioning tooling and module-control APIs are not yet implemented. Do not expose privileged technical actions before completing these items and HTTP authorization integration tests.
+
+## Console frontend
+
+The single-site publish includes the separate static /developer/ entry point. It has no dependency on the Admin or POS frontend, and never uses business credentials or browser storage. The frontend verifies the developer identity using the developer /me endpoint before showing the session workspace. Signing out clears only the in-memory client session; server-side individual-token revocation is still required. Refreshing or leaving the page requires signing in again. Module management and diagnostics are deliberately unavailable, not simulated. The browser tests use real Chromium with isolated mocked developer API responses; real HTTP authorization testing is a separate gate.
 
 MFA is explicitly out of scope per the approved requirement. No production deployment is authorized by this document.

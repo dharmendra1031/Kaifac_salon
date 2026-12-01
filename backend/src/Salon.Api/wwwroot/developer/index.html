@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Salon Developer Console</title>
+  <link rel="stylesheet" href="/developer/console.css">
+  <script type="module" src="/developer/console.js"></script>
+</head>
+<body>
+  <main class="workspace">
+    <section id="login-panel" class="card login-card" aria-labelledby="login-title">
+      <p class="eyebrow">KEIFAC SALON / TECHNICAL ACCESS</p>
+      <h1 id="login-title">Developer sign in</h1>
+      <p class="muted">Use your separately provisioned developer account.</p>
+      <form id="login-form" method="post">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" maxlength="80" required>
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" minlength="16" maxlength="256" required>
+        <p id="login-error" role="alert" class="error" hidden></p>
+        <button id="login-submit" type="submit" disabled>Sign in</button>
+      </form>
+      <noscript>JavaScript is required to use the Developer Console.</noscript>
+      <p class="footnote">Business accounts cannot use this console.</p>
+    </section>
+    <section id="console-panel" class="console" aria-labelledby="console-title" hidden>
+      <header class="console-header">
+        <div>
+          <p class="eyebrow">KEIFAC SALON / TECHNICAL ACCESS</p>
+          <h1 id="console-title" tabindex="-1">Developer Console</h1>
+        </div>
+        <button id="sign-out" class="secondary" type="button">Sign out</button>
+      </header>
+      <section class="card">
+        <h2>Session</h2>
+        <dl>
+          <div><dt>Developer</dt><dd id="identity"></dd></div>
+          <div><dt>Expires</dt><dd id="expires"></dd></div>
+        </dl>
+        <button id="check-session" class="secondary" type="button">Check session</button>
+        <p id="session-status" role="status"></p>
+      </section>
+      <section class="card">
+        <h2>Technical workspace</h2>
+        <p class="muted">Module management, branch configuration and diagnostics are not available in this release.</p>
+        <p class="footnote">No business records or technical settings can be modified here.</p>
+      </section>
+    </section>
+  </main>
+</body>
+</html>
