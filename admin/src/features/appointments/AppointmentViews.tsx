@@ -1,3 +1,4 @@
+import { formatDate } from '../../../../shared/dateFormat';
 import {
   IndexCell,
   IndexRow,
@@ -41,7 +42,7 @@ export function CalendarWorkspace({
             <header>
               <div>
                 <strong>{formatWeekday(date, locale)}</strong>
-                <span>{formatDate(date, locale)}</span>
+                <span>{formatDate(date)}</span>
               </div>
               <small>{items.length}</small>
             </header>
@@ -78,7 +79,7 @@ export function CalendarWorkspace({
   );
 }
 
-export function AppointmentList({ appointments, locale, onOpen, t }: AppointmentCollectionProps) {
+export function AppointmentList({ appointments, onOpen, t }: AppointmentCollectionProps) {
   return (
     <IndexTable
       ariaLabel={t('Appointments')}
@@ -95,7 +96,7 @@ export function AppointmentList({ appointments, locale, onOpen, t }: Appointment
       {appointments.map((appointment) => (
         <IndexRow key={appointment.id} onClick={() => onOpen(appointment.id)}>
           <IndexCell>
-            <strong>{formatDate(appointment.localAppointmentDate, locale)}</strong>
+            <strong>{formatDate(appointment.localAppointmentDate)}</strong>
             <small>
               {trimTime(appointment.localStartTime)}–{trimTime(appointment.localEndTime)}
             </small>
@@ -181,16 +182,6 @@ function statusLabel(status: string): string {
 
 function trimTime(value: string): string {
   return value?.slice(0, 5) ?? '';
-}
-
-function formatDate(value: string, locale: string): string {
-  const date = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
 }
 
 function formatWeekday(value: string, locale: string): string {

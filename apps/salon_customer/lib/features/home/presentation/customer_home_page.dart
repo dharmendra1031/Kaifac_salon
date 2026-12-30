@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
@@ -412,9 +413,7 @@ class _CustomerHomePageState extends State<CustomerHomePage> {
                               subtitle: Text(
                                 dateOfBirth == null
                                     ? 'not_specified'.tr
-                                    : MaterialLocalizations.of(
-                                      context,
-                                    ).formatMediumDate(dateOfBirth!),
+                                    : formatDisplayDate(dateOfBirth!),
                               ),
                               trailing: const Icon(
                                 Icons.calendar_month_rounded,
@@ -927,9 +926,7 @@ class _UpcomingBookingCard extends StatelessWidget {
     final service = booking.serviceNames.firstOrNull ?? 'appointment'.tr;
     final employee =
         booking.employeeNames.firstOrNull ?? 'any_available_stylist'.tr;
-    final date = MaterialLocalizations.of(
-      context,
-    ).formatMediumDate(booking.date);
+    final date = formatDisplayDate(booking.date);
     return Card(
       child: InkWell(
         borderRadius: BorderRadius.circular(16),

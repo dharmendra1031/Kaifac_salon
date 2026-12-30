@@ -1,3 +1,5 @@
+import { formatTimestamp } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import {
@@ -207,11 +209,11 @@ export function StockTab({
               </label>
               <label>
                 {t('Business date')}
-                <InputControl
+                <DateInput
                   required
                   type="date"
                   value={adjustmentDate}
-                  onChange={(event) => setAdjustmentDate(event.target.value)}
+                  onChange={(isoDate) => setAdjustmentDate(isoDate)}
                 />
               </label>
               <label className="inventory-span-2">
@@ -402,7 +404,7 @@ export function StockTab({
               {item.quantityBefore} → {item.quantityAfter}
             </IndexCell>
             <IndexCell className="is-numeric">{money(item.unitCost)}</IndexCell>
-            <IndexCell>{new Date(item.occurredAtUtc).toLocaleString()}</IndexCell>
+            <IndexCell>{formatTimestamp(item.occurredAtUtc)}</IndexCell>
           </IndexRow>
         ))}
       </IndexTable>

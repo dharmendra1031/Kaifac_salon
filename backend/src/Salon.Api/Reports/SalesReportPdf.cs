@@ -331,7 +331,7 @@ public static class SalesReportPdf
             switch (report.ReportKey)
             {
                 case "daily-sales":
-                    dateText = report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                    dateText = report.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                     invoiceNumber = row.Label;
                     primaryText = parts.ElementAtOrDefault(0) ?? string.Empty;
                     // Mobile and already-resolved employee names come from the
@@ -876,7 +876,7 @@ public static class SalesReportPdf
                     firstRow.BranchName);
 
         var dateValue = report.From.ToString(
-            "dd/MM/yyyy",
+            "dd-MM-yyyy",
             culture);
 
         return
@@ -986,11 +986,11 @@ public static class SalesReportPdf
                         firstRow.BranchName);
 
         var fromValue = report.From.ToString(
-            "dd/MM/yyyy",
+            "dd-MM-yyyy",
             culture);
 
         var toValue = report.To.ToString(
-            "dd/MM/yyyy",
+            "dd-MM-yyyy",
             culture);
 
         return
@@ -1155,11 +1155,13 @@ public static class SalesReportPdf
             return value ?? string.Empty;
         }
 
-        return Regex.Replace(
+        var normalized = Regex.Replace(
             value,
             @"\b(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})\b",
-            "${day}/${month}/${year}",
+            "${day}-${month}-${year}",
             RegexOptions.CultureInvariant);
+        return Regex.Replace(normalized, @"\b(?<day>\d{2})/(?<month>\d{2})/(?<year>\d{4})\b",
+            "${day}-${month}-${year}", RegexOptions.CultureInvariant);
     }
 
     private static string BuildBranchValue(

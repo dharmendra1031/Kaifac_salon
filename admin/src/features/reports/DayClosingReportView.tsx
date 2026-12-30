@@ -1,3 +1,4 @@
+import { formatDate } from '../../../../shared/dateFormat';
 import { useEffect, useState } from 'react';
 import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
@@ -129,7 +130,7 @@ export function DayClosingReportView({ token, date, branchId, canPrint }: Props)
             <dl>
               <div>
                 <dt>{t('Date')}</dt>
-                <dd><bdi>{report.date}</bdi></dd>
+                <dd><bdi>{formatDate(report.date)}</bdi></dd>
               </div>
               <div>
                 <dt>{t('Branch')}</dt>

@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
@@ -1436,28 +1438,28 @@ export function EmployeesPage() {
                       </label>
                       <label htmlFor="availability-effective-from">
                         {t('Effective from')}
-                        <InputControl
+                        <DateInput
                           id="availability-effective-from"
                           type="date"
                           value={availabilityDraft.effectiveFrom}
-                          onChange={(event) =>
+                          onChange={(isoDate) =>
                             setAvailabilityDraft((draft) => ({
                               ...draft,
-                              effectiveFrom: event.target.value,
+                              effectiveFrom: isoDate,
                             }))
                           }
                         />
                       </label>
                       <label htmlFor="availability-effective-to">
                         {t('Effective to')}
-                        <InputControl
+                        <DateInput
                           id="availability-effective-to"
                           type="date"
                           value={availabilityDraft.effectiveTo}
-                          onChange={(event) =>
+                          onChange={(isoDate) =>
                             setAvailabilityDraft((draft) => ({
                               ...draft,
-                              effectiveTo: event.target.value,
+                              effectiveTo: isoDate,
                             }))
                           }
                         />
@@ -1493,8 +1495,8 @@ export function EmployeesPage() {
                               {rule.endTime.slice(0, 5)}
                             </strong>
                             <small>
-                              {rule.branchName ?? t('All assigned branches')} · {rule.effectiveFrom}
-                              {rule.effectiveTo ? ` – ${rule.effectiveTo}` : ''}
+                              {rule.branchName ?? t('All assigned branches')} · {formatDate(rule.effectiveFrom)}
+                              {rule.effectiveTo ? ` – ${formatDate(rule.effectiveTo)}` : ''}
                             </small>
                           </span>
                           <div>
@@ -1592,15 +1594,15 @@ export function EmployeesPage() {
                       </label>
                       <label htmlFor="shift-date">
                         {t('Shift date')}
-                        <InputControl
+                        <DateInput
                           id="shift-date"
                           required
                           type="date"
                           value={shiftDraft.shiftDate}
-                          onChange={(event) =>
+                          onChange={(isoDate) =>
                             setShiftDraft((draft) => ({
                               ...draft,
-                              shiftDate: event.target.value,
+                              shiftDate: isoDate,
                             }))
                           }
                         />
@@ -1662,7 +1664,7 @@ export function EmployeesPage() {
                         <article key={shift.id}>
                           <span>
                             <strong>
-                              {shift.shiftDate} · {shift.startTime.slice(0, 5)}–
+                              {formatDate(shift.shiftDate)} · {shift.startTime.slice(0, 5)}–
                               {shift.endTime.slice(0, 5)}
                             </strong>
                             <small>

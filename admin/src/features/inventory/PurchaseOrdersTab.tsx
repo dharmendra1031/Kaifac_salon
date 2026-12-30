@@ -1,3 +1,5 @@
+import { formatDate, formatTimestamp } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import {
@@ -276,7 +278,7 @@ export function PurchaseOrdersTab({
               <IndexCell>
                 <strong>{item.purchaseOrderNumber || t('Draft order')}</strong>
                 <small>
-                  {item.supplierName} · {item.localOrderDate}
+                  {item.supplierName} · {formatDate(item.localOrderDate)}
                 </small>
                 <small>
                   {item.lineCount} {t('lines')} · {money(item.totalAmount)}
@@ -336,26 +338,26 @@ export function PurchaseOrdersTab({
                   </label>
                   <label>
                     {t('Order date')}
-                    <InputControl
+                    <DateInput
                       disabled={!canManage || !editable}
                       required
                       type="date"
                       value={draft.localOrderDate}
-                      onChange={(event) =>
-                        setDraft((value) => ({ ...value, localOrderDate: event.target.value }))
+                      onChange={(isoDate) =>
+                        setDraft((value) => ({ ...value, localOrderDate: isoDate }))
                       }
                     />
                   </label>
                   <label>
                     {t('Expected delivery')}
-                    <InputControl
+                    <DateInput
                       disabled={!canManage || !editable}
                       type="date"
                       value={draft.expectedDeliveryDate}
-                      onChange={(event) =>
+                      onChange={(isoDate) =>
                         setDraft((value) => ({
                           ...value,
-                          expectedDeliveryDate: event.target.value,
+                          expectedDeliveryDate: isoDate,
                         }))
                       }
                     />
@@ -624,7 +626,7 @@ export function PurchaseOrdersTab({
                       {t(entry.toStatus.replaceAll('_', ' '))}
                     </StatusBadge>
                     <small>
-                      {new Date(entry.changedAtUtc).toLocaleString()}{' '}
+                      {formatTimestamp(entry.changedAtUtc)}{' '}
                       {entry.reason ? `· ${entry.reason}` : ''}
                     </small>
                   </div>

@@ -91,13 +91,13 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.ReturnNumber,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Qty {item.ReturnedQuantity:0.###} · {item.Reason}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Qty {item.ReturnedQuantity:0.###} · {item.Reason}",
                                 1,
                                 item.ReturnTotalAmount,
                                 item.TaxAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? "",
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
@@ -242,14 +242,14 @@ public sealed partial class ReportService
                                 item.Id.ToString(),
                                 item.InvoiceNumber ?? item.Id.ToString(),
                                 $"{item.BranchCode} - {item.BranchName} · " +
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName} · " +
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName} · " +
                                 $"Items: {itemDetails} · {item.VoidReason ?? "Cancelled"}",
                                 1,
                                 item.GrandTotalAmount,
                                 item.RefundedAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(),
                                     customerName,
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
@@ -320,13 +320,13 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.InvoiceNumber ?? item.Id.ToString(),
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer"}{employeeText} · {item.VoidReason ?? "No reason recorded"}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer"}{employeeText} · {item.VoidReason ?? "No reason recorded"}",
                                 1,
                                 item.GrandTotalAmount,
                                 item.RefundedAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(),
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
@@ -399,13 +399,13 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.ComponentNameEnglishSnapshot,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Tax {item.TaxRatePercentage:0.###}%",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemNameEnglishSnapshot}{employeeText} · Tax {item.TaxRatePercentage:0.###}%",
                                 1,
                                 item.TaxAmount,
                                 item.TaxableAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? "",
                                     item.CustomerNameSnapshot ?? item.GuestName ?? "Walk-in Customer",
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
@@ -481,7 +481,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.PaymentNumber,
                                 item.MethodNameSnapshot,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.Direction} · Cashier: {item.CashierNameSnapshot ?? "Unknown"}{employeeText}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.Direction} · Cashier: {item.CashierNameSnapshot ?? "Unknown"}{employeeText}",
                                 1,
                                 signedAmount,
                                 item.Direction == InvoicePaymentDirections.Refund
@@ -553,7 +553,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.PaymentNumber,
                                 item.MethodNameSnapshot,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · Cashier: {item.CashierNameSnapshot ?? "Unknown"}{employeeText}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · Cashier: {item.CashierNameSnapshot ?? "Unknown"}{employeeText}",
                                 1,
                                 item.Amount,
                                 0m);
@@ -597,7 +597,7 @@ public sealed partial class ReportService
                         var cashier = item.CashierNameSnapshot ?? "Unknown Cashier";
                         var refund = item.Direction == InvoicePaymentDirections.Refund;
                         var amount = refund ? -item.Amount : item.Amount;
-                        var date = item.LocalBusinessDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                        var date = item.LocalBusinessDate.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                         string Money(decimal value) => value.ToString(
                             "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
                         return new TabularReportRowResult(
@@ -676,7 +676,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.PaymentNumber,
                                 cashier,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.MethodNameSnapshot}{employeeText}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.MethodNameSnapshot}{employeeText}",
                                 1,
                                 item.Amount,
                                 0m);
@@ -751,7 +751,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.PaymentNumber,
                                 $"{item.BranchCode} - {item.BranchName}",
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.MethodNameSnapshot} · {item.Direction}{employeeText}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber ?? item.InvoiceId.ToString()} · {item.MethodNameSnapshot} · {item.Direction}{employeeText}",
                                 1,
                                 signedAmount,
                                 item.Direction == InvoicePaymentDirections.Refund
@@ -858,7 +858,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             $"{item.PaymentNumber}:{item.EmployeeCodeSnapshot}",
                             item.EmployeeNameEnglishSnapshot,
-                            $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.MethodNameSnapshot} · {item.Direction} · Allocated by primary service share",
+                            $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.MethodNameSnapshot} · {item.Direction} · Allocated by primary service share",
                             1,
                             item.Direction == InvoicePaymentDirections.Refund
                                 ? -item.Allocated
@@ -894,7 +894,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Id.ToString(),
                             item.Employee.NameEnglish,
-                            item.LocalBusinessDate.ToString("dd/MM/yyyy") +
+                            item.LocalBusinessDate.ToString("dd-MM-yyyy") +
                                 " · Invoice " +
                                 (item.Invoice.InvoiceNumber ?? item.InvoiceId.ToString()) +
                                 " · " + item.Status,
@@ -1012,7 +1012,7 @@ public sealed partial class ReportService
                             item.EmployeeNameEnglishSnapshot, item.Arabic);
                         string Money(decimal amount) => amount.ToString(
                             "N" + branch.CurrencyDigits, CultureInfo.InvariantCulture);
-                        var date = item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                        var date = item.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
                         var invoice = item.InvoiceNo ?? item.InvoiceId.ToString(CultureInfo.InvariantCulture);
                         return new TabularReportRowResult(
                             item.InvoiceId + ":" + item.EmployeeId, name, invoice,
@@ -1087,7 +1087,7 @@ public sealed partial class ReportService
                                 ["اسم الموظف", "اسم الفرع", "التاريخ", "رقم الفاتورة",
                                  "اسم الخدمة", "الكمية", "إجمالي المبيعات", "مبلغ الخصم", "صافي المبيعات"],
                                 [name, branch.Code + " - " + branch.Name,
-                                 item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                 item.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                                  item.InvoiceNumber ?? "", service,
                                  item.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
                                  Money(item.Gross), Money(item.Discount), Money(item.Net)],
@@ -1169,7 +1169,7 @@ public sealed partial class ReportService
                                  "اسم الخدمة", "الكمية", "المعاملات", "الهدف",
                                  "المبيعات المحققة", "سعر الوحدة"],
                                 [name, branch.Code + " - " + branch.Name,
-                                 item.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                                 item.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                                  item.InvoiceNumber ?? "", service,
                                  item.Quantity.ToString("0.###", CultureInfo.InvariantCulture),
                                  isFirstInvoiceLine ? "1" : "—",
@@ -1251,7 +1251,7 @@ public sealed partial class ReportService
                         .Select(item => new TabularReportRowResult(
                             item.Code,
                             item.FullName,
-                            $"{item.Birthday!.Value:dd/MM/yyyy} · Mobile {item.MobileNormalized} · DOB {item.DateOfBirth:dd/MM/yyyy}",
+                            $"{item.Birthday!.Value:dd-MM-yyyy} · Mobile {item.MobileNormalized} · DOB {item.DateOfBirth:dd-MM-yyyy}",
                             1,
                             0m,
                             0m))
@@ -1321,7 +1321,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.ItemNameEnglishSnapshot,
-                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · Qty {item.Quantity:0.###}",
+                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · Qty {item.Quantity:0.###}",
                                 1,
                                 item.LineTotalAmount,
                                 item.TaxAmount);
@@ -1402,13 +1402,13 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 $"{item.BranchId}:{item.Id}",
                                 item.InvoiceNumber ?? item.Id.ToString(),
-                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd/MM/yyyy} · {customerName}{employeeText}",
+                                $"{item.BranchCode} - {item.BranchName} · {item.LocalBusinessDate:dd-MM-yyyy} · {customerName}{employeeText}",
                                 1,
                                 item.GrandTotalAmount - item.RefundedAmount,
                                 item.RefundedAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? item.Id.ToString(), customerName,
                                     ReportCustomerMobile(
                                         item.CustomerMobileSnapshot,

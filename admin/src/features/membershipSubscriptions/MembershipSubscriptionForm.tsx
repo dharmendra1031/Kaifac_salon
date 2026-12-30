@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
@@ -385,13 +387,11 @@ export function MembershipSubscriptionForm({
               htmlFor="subscription-start-date"
               label={t('Start date')}
             >
-              <TextInput
+              <DateInput
                 disabled={isSubmitting}
                 id="subscription-start-date"
                 min={minimumStartDate}
-                onChange={(event) =>
-                  setDraft((current) => ({ ...current, startDate: event.target.value }))
-                }
+                onChange={(isoDate) => setDraft((current) => ({ ...current, startDate: isoDate }))}
                 required
                 type="date"
                 value={draft.startDate}
@@ -418,7 +418,7 @@ export function MembershipSubscriptionForm({
                 </span>
                 <span>
                   <small>{t('Expiry date')}</small>
-                  <strong>{expiryDate || '—'}</strong>
+                  <strong>{formatDate(expiryDate) || '—'}</strong>
                 </span>
               </div>
             ) : (
@@ -441,7 +441,7 @@ export function MembershipSubscriptionForm({
                   'The new subscription will be linked to {plan} ending {date}. The old record will not be changed.',
                   {
                     plan: value.planCode,
-                    date: value.expiryDate,
+                    date: formatDate(value.expiryDate),
                   },
                 )}
                 title={t('Immutable renewal')}

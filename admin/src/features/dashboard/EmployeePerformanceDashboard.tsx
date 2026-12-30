@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { adminLocaleTag } from '../../app/localeFormatting';
@@ -83,7 +85,7 @@ export function EmployeePerformanceDashboard() {
   return (
     <AdminPage
       title={t('Employee Performance')}
-      subtitle={`${branchId === 0 ? t('All branches') : (user.branches.find((branch) => branch.branchId === branchId)?.name ?? '')} · ${from} – ${to}`}
+      subtitle={`${branchId === 0 ? t('All branches') : (user.branches.find((branch) => branch.branchId === branchId)?.name ?? '')} · ${formatDate(from)} – ${formatDate(to)}`}
       secondaryActions={<ActionButton variant="secondary" onClick={() => setRefresh((value) => value + 1)}>{t('Refresh')}</ActionButton>}
     >
       <FilterBar summary={t('Dashboard data by branch and date')}>
@@ -108,8 +110,8 @@ export function EmployeePerformanceDashboard() {
             ))}
           </SelectInput>
         </label>
-        <label>{t('From')} <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} /></label>
-        <label>{t('To')} <input type="date" value={to} onChange={(event) => setTo(event.target.value)} /></label>
+        <label>{t('From')} <DateInput type="date" value={from} onChange={(isoDate) => setFrom(isoDate)} /></label>
+        <label>{t('To')} <DateInput type="date" value={to} onChange={(isoDate) => setTo(isoDate)} /></label>
       </FilterBar>
       {!validRange && <InlineAlert title={t('Invalid date range')} message={t('Choose a start date on or before the end date, within 367 days.')} tone="error" />}
       {employeeFilterError && <InlineAlert title={t('Unable to load report filters')} message={employeeFilterError} tone="error" />}

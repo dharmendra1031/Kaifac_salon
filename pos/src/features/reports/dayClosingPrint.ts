@@ -1,7 +1,8 @@
+import { formatDate } from '../../../../shared/dateFormat.ts';
 import { apiRequest } from '../../shared/api/apiClient.ts';
 
 export function formatDayClosingDate(date: string): string {
-  return /^\d{4}-\d{2}-\d{2}$/.test(date) ? date.split('-').reverse().join('-') : date;
+  return formatDate(date);
 }
 
 export interface DayClosingPrintSelection {

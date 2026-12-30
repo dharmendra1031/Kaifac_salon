@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { type Dispatch, type SetStateAction } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { FormCard } from '../../shared/AdminSystem';
@@ -41,16 +42,16 @@ export function EmployeeProfileForm({
         </label>
         <label className={fieldError('hireDate') ? 'has-error' : ''} htmlFor="employee-hire-date">
           {t('Hire date')}
-          <InputControl
+          <DateInput
             aria-invalid={Boolean(fieldError('hireDate'))}
             id="employee-hire-date"
             required
             type="date"
             value={employeeDraft.hireDate}
-            onChange={(event) =>
+            onChange={(isoDate) =>
               setEmployeeDraft((draft) => ({
                 ...draft,
-                hireDate: event.target.value,
+                hireDate: isoDate,
               }))
             }
           />

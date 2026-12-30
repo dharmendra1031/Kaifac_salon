@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../session/presentation/owner_session_controller.dart';
@@ -214,7 +215,7 @@ class _EmployeePerformancePageState extends State<EmployeePerformancePage> {
                         onPressed: _chooseRange,
                         icon: const Icon(Icons.date_range_rounded),
                         label: Text(
-                          '${_date(_range.start)}  –  ${_date(_range.end)}',
+                          '${formatDisplayDate(_range.start)}  –  ${formatDisplayDate(_range.end)}',
                         ),
                       ),
                     ),

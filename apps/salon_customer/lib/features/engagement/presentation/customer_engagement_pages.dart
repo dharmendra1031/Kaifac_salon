@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
@@ -513,9 +514,7 @@ class _CustomerLoyaltyPageState extends State<CustomerLoyaltyPage> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _ActivityTile(
                     title: transaction.reason,
-                    date: MaterialLocalizations.of(
-                      context,
-                    ).formatMediumDate(transaction.occurredAt.toLocal()),
+                    date: formatDisplayDate(transaction.occurredAt.toLocal()),
                     points:
                         '${transaction.pointsDelta >= 0 ? '+' : ''}${transaction.pointsDelta}',
                     earned: transaction.pointsDelta >= 0,
@@ -613,7 +612,7 @@ class _CustomerOffersPageState extends State<CustomerOffersPage> {
                     description: offer.descriptionEnglish ?? offer.nameEnglish,
                     code: offer.code,
                     expiryLabel:
-                        'Valid until ${MaterialLocalizations.of(context).formatMediumDate(offer.endsAt.toLocal())}',
+                        'Valid until ${formatDisplayDate(offer.endsAt.toLocal())}',
                   ),
                 ),
               ),
@@ -740,9 +739,7 @@ class _CustomerNotificationsPageState extends State<CustomerNotificationsPage> {
             icon: _notificationIcon(notification.type),
             title: notification.title,
             message: notification.message,
-            time: MaterialLocalizations.of(
-              context,
-            ).formatMediumDate(occurredAt),
+            time: formatDisplayDate(occurredAt),
             unread: !notification.isRead,
             onTap:
                 controller == null

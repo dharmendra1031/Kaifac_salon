@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useRef, useState } from 'react';
 import { usePosLocale } from '../../core/locale';
 import type { PosSession } from '../../core/types';
@@ -275,13 +276,13 @@ export function DayClosingReport({
       <div className="pos-day-closing__controls">
         <label>
           {label('Business date')}
-          <input
+          <DateInput
             type="date"
             max={businessDate}
             value={date}
-            onChange={(event) => {
+            onChange={(isoDate) => {
               setRegisterSessionId('');
-              setDate(event.target.value);
+              setDate(isoDate);
             }}
           />
         </label>

@@ -123,7 +123,7 @@ public sealed partial class ReportService
                     return new TabularReportRowResult(
                         item.BranchId.ToString(),
                         item.Code + " - " + item.Name,
-                        found ? $"Last event {totals!.LastActivity:dd/MM/yyyy HH:mm:ss} UTC" : "No activity in selected period",
+                        found ? $"Last event {totals!.LastActivity:dd-MM-yyyy HH:mm:ss} UTC" : "No activity in selected period",
                         found ? totals!.Events : 0,
                         found ? totals!.Users : 0m,
                         found ? totals!.Actions : 0m);
@@ -219,9 +219,9 @@ public sealed partial class ReportService
 
         var description = context.ReportKey switch
         {
-            "customer-churn" => $"Bought {previousFrom:dd/MM/yyyy}–{previousTo:dd/MM/yyyy}; no purchases {from:dd/MM/yyyy}–{to:dd/MM/yyyy}",
-            "customer-reactivation-report" => $"Returned {from:dd/MM/yyyy}–{to:dd/MM/yyyy} after no purchases {previousFrom:dd/MM/yyyy}–{previousTo:dd/MM/yyyy}",
-            _ => $"Returning customer · {from:dd/MM/yyyy}–{to:dd/MM/yyyy}"
+            "customer-churn" => $"Bought {previousFrom:dd-MM-yyyy}–{previousTo:dd-MM-yyyy}; no purchases {from:dd-MM-yyyy}–{to:dd-MM-yyyy}",
+            "customer-reactivation-report" => $"Returned {from:dd-MM-yyyy}–{to:dd-MM-yyyy} after no purchases {previousFrom:dd-MM-yyyy}–{previousTo:dd-MM-yyyy}",
+            _ => $"Returning customer · {from:dd-MM-yyyy}–{to:dd-MM-yyyy}"
         };
 
         var resultRows = currentPage.Select(item =>

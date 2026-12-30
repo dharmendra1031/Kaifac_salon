@@ -1,3 +1,4 @@
+import { formatDate, formatTimestamp } from '../../../../shared/dateFormat';
 import { FormCard, StatusBadge, type StatusTone } from '../../shared/AdminSystem';
 import { ActionButton, Icon } from '../../shared/ui';
 import type { LifecycleAction } from './appointmentsApi';
@@ -55,7 +56,7 @@ export function AppointmentDetailsPanel({
             <span className="eyebrow">{appointment.appointmentNumber}</span>
             <h2>{appointment.customerDisplayName}</h2>
             <p>
-              {formatDate(appointment.localAppointmentDate, locale)} ·{' '}
+              {formatDate(appointment.localAppointmentDate)} ·{' '}
               {trimTime(appointment.localStartTime)}–{trimTime(appointment.localEndTime)} ·{' '}
               {appointment.branchName}
             </p>
@@ -133,7 +134,7 @@ export function AppointmentDetailsPanel({
                 <div>
                   <strong>{t(statusLabel(item.toStatus))}</strong>
                   <small>
-                    {formatDateTime(item.changedAtUtc, locale, appointment.timeZoneId)}
+                    {formatDateTime(item.changedAtUtc, appointment.timeZoneId)}
                     {item.reason ? ` · ${item.reason}` : ''}
                   </small>
                 </div>
@@ -223,26 +224,10 @@ function trimTime(value: string): string {
   return value?.slice(0, 5) ?? '';
 }
 
-function formatDate(value: string, locale: string): string {
-  const date = new Date(`${value}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  }).format(date);
-}
-
-function formatDateTime(value: string, locale: string, timeZone: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
+function formatDateTime(value: string, timeZone: string): string {
   try {
-    return new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone,
-    }).format(date);
+    return formatTimestamp(value, timeZone);
   } catch {
-    return date.toLocaleString();
+    return formatTimestamp(value);
   }
 }

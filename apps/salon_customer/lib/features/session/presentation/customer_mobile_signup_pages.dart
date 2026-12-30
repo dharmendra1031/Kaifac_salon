@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_branding_controller.dart';
 import '../../../app/customer_theme.dart';
@@ -580,8 +581,7 @@ class _CustomerSignupProfilePageState extends State<CustomerSignupProfilePage> {
                             label: Text(
                               _dob == null
                                   ? 'Add date of birth'
-                                  : MaterialLocalizations.of(context)
-                                      .formatMediumDate(_dob!),
+                                  : formatDisplayDate(_dob!),
                             ),
                           ),
                         ),

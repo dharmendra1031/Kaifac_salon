@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/owner_branding_controller.dart';
 import '../../../app/owner_theme.dart';
@@ -226,7 +227,7 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
             label: FittedBox(
               fit: BoxFit.scaleDown,
               child: Text(
-                '${_date(_dashboard.from.value)} – ${_date(_dashboard.to.value)}',
+                '${formatDisplayDate(_dashboard.from.value)} – ${formatDisplayDate(_dashboard.to.value)}',
                 maxLines: 1,
               ),
             ),
@@ -367,9 +368,6 @@ class _OwnerDashboardPageState extends State<OwnerDashboardPage> {
     );
     if (picked != null) await _dashboard.setRange(picked.start, picked.end);
   }
-
-  static String _date(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 }
 
 class _WelcomeBanner extends StatelessWidget {

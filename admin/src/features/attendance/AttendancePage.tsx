@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import {
   type FormEvent,
   type Dispatch,
@@ -142,11 +144,6 @@ const emptyLeave = (date = ''): CreateTimeOffPayload => ({
   type: 'ANNUAL_LEAVE',
   reason: '',
 });
-
-function displayDate(value: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
-}
 
 export function AttendancePage() {
   const { session } = useAuth();
@@ -390,19 +387,19 @@ export function AttendancePage() {
           />
         </Field>
         <Field label={t('From')} htmlFor="attendance-from">
-          <TextInput
+          <DateInput
             id="attendance-from"
             type="date"
             value={from}
-            onChange={(event) => setFrom(event.target.value)}
+            onChange={(isoDate) => setFrom(isoDate)}
           />
         </Field>
         <Field label={t('To')} htmlFor="attendance-to">
-          <TextInput
+          <DateInput
             id="attendance-to"
             type="date"
             value={to}
-            onChange={(event) => setTo(event.target.value)}
+            onChange={(isoDate) => setTo(isoDate)}
           />
         </Field>
       </FilterBar>
@@ -506,12 +503,12 @@ function AttendanceForm({
             />
           </Field>
           <Field error={fieldError('date')} label={t('Date')} htmlFor="record-date">
-            <TextInput
+            <DateInput
               id="record-date"
               required
               type="date"
               value={draft.date}
-              onChange={(event) => setDraft({ ...draft, date: event.target.value })}
+              onChange={(isoDate) => setDraft({ ...draft, date: isoDate })}
             />
           </Field>
           <Field error={fieldError('status')} label={t('Status')} htmlFor="record-status">
@@ -548,20 +545,20 @@ function AttendanceForm({
             </Field>
           ))}
           <Field error={fieldError('checkInAtUtc')} label={t('Check in')} htmlFor="record-in" optional>
-            <TextInput
+            <DateInput
               id="record-in"
               type="datetime-local"
               value={draft.checkInAtUtc ?? ''}
-              onChange={(event) => setDraft({ ...draft, checkInAtUtc: event.target.value || null })}
+              onChange={(isoDate) => setDraft({ ...draft, checkInAtUtc: isoDate || null })}
             />
           </Field>
           <Field error={fieldError('checkOutAtUtc')} label={t('Check out')} htmlFor="record-out" optional>
-            <TextInput
+            <DateInput
               id="record-out"
               type="datetime-local"
               value={draft.checkOutAtUtc ?? ''}
-              onChange={(event) =>
-                setDraft({ ...draft, checkOutAtUtc: event.target.value || null })
+              onChange={(isoDate) =>
+                setDraft({ ...draft, checkOutAtUtc: isoDate || null })
               }
             />
           </Field>
@@ -646,22 +643,22 @@ function LeaveForm({ draft, setDraft, branches, employees, saving, error, onSubm
             </SelectInput>
           </Field>
           <Field error={fieldError('startDate')} label={t('Start date')} htmlFor="leave-start">
-            <TextInput
+            <DateInput
               id="leave-start"
               required
               type="date"
               value={draft.startDate}
-              onChange={(event) => setDraft({ ...draft, startDate: event.target.value })}
+              onChange={(isoDate) => setDraft({ ...draft, startDate: isoDate })}
             />
           </Field>
           <Field error={fieldError('endDate')} label={t('End date')} htmlFor="leave-end">
-            <TextInput
+            <DateInput
               id="leave-end"
               required
               type="date"
               min={draft.startDate}
               value={draft.endDate}
-              onChange={(event) => setDraft({ ...draft, endDate: event.target.value })}
+              onChange={(isoDate) => setDraft({ ...draft, endDate: isoDate })}
             />
           </Field>
           <Field error={fieldError('startTime')} label={t('Start time')} htmlFor="leave-start-time" optional>
@@ -725,7 +722,7 @@ function AttendanceTable({ rows, branches, canManage, onEdit, t }: AttendanceTab
     >
       {rows.map((row) => (
         <IndexRow key={row.id}>
-          <IndexCell>{displayDate(row.date)}</IndexCell>
+          <IndexCell>{formatDate(row.date)}</IndexCell>
           <IndexCell>
             <strong>{row.employeeName}</strong>
             <small>{row.employeeCode}</small>
@@ -767,7 +764,7 @@ function LeaveTable({ rows, branches, canManage, saving, onDecide, t }: LeaveTab
             <small>{t(item.type.replaceAll('_', ' '))}</small>
           </IndexCell>
           <IndexCell>
-            {displayDate(item.startDate)} → {displayDate(item.endDate)}
+            {formatDate(item.startDate)} → {formatDate(item.endDate)}
           </IndexCell>
           <IndexCell>
             {(item.branchId ? names.get(item.branchId) : null) || t('All assigned branches')}

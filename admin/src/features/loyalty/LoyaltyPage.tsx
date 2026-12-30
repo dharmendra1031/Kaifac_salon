@@ -1,3 +1,4 @@
+import { formatTimestamp } from '../../../../shared/dateFormat';
 import { useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
@@ -575,7 +576,5 @@ function formatDateTime(value: string | null, emptyLabel: string): string {
   if (!value) return emptyLabel;
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(
-    date,
-  );
+  return formatTimestamp(value);
 }

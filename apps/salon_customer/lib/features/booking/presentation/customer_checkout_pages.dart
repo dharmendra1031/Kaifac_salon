@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
@@ -61,9 +62,7 @@ class _CustomerBookingSummaryPageState
         isArabic && widget.service.nameArabic.isNotEmpty
             ? widget.service.nameArabic
             : widget.service.nameEnglish;
-    final dateLabel = MaterialLocalizations.of(
-      context,
-    ).formatFullDate(widget.date);
+    final dateLabel = formatDisplayDate(widget.date);
     final branch =
         widget.catalog.branches
             .where((item) => item.id == widget.catalog.selectedBranchId)
@@ -798,9 +797,7 @@ class CustomerPaymentSuccessPage extends StatelessWidget {
                         const SizedBox(height: 12),
                         _SuccessDetail(
                           label: 'Date',
-                          value: MaterialLocalizations.of(
-                            context,
-                          ).formatFullDate(date!),
+                          value: formatDisplayDate(date!),
                         ),
                       ],
                       if (time.isNotEmpty) ...<Widget>[

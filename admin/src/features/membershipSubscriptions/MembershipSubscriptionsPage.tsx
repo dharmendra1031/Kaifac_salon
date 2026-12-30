@@ -1,3 +1,4 @@
+import { formatDate } from '../../../../shared/dateFormat';
 import { useEffect, useRef, useState } from 'react';
 import { NavLink } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
@@ -337,7 +338,7 @@ export function MembershipSubscriptionsPage() {
               </IndexCell>
               <IndexCell>
                 <strong>
-                  {value.startDate} → {value.expiryDate}
+                  {formatDate(value.startDate)} → {formatDate(value.expiryDate)}
                 </strong>
                 <small>
                   {value.validityDays} {t('days')}

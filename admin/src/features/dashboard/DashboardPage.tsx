@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '../../app/AuthProvider';
@@ -125,7 +127,7 @@ export function DashboardPage() {
           {isLoading ? t('Refreshing...') : t('Refresh')}
         </ActionButton>
       }
-      subtitle={`${selectedBranch?.name || t('Current branch')} · ${from} – ${to}`}
+      subtitle={`${selectedBranch?.name || t('Current branch')} · ${formatDate(from)} – ${formatDate(to)}`}
       title={t('Dashboard')}
     >
       <FilterBar summary={t('Dashboard data by branch and date')}>
@@ -144,11 +146,11 @@ export function DashboardPage() {
         </label>
         <label>
           {t('From')}
-          <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+          <DateInput type="date" value={from} onChange={(isoDate) => setFrom(isoDate)} />
         </label>
         <label>
           {t('To')}
-          <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+          <DateInput type="date" value={to} onChange={(isoDate) => setTo(isoDate)} />
         </label>
       </FilterBar>
       {!validRange && (
@@ -164,7 +166,7 @@ export function DashboardPage() {
 
       <section aria-label={t('Branch overview')} className="dashboard-kpis">
         <DashboardKpi
-          detail={`${from} – ${to}`}
+          detail={`${formatDate(from)} – ${formatDate(to)}`}
           icon="reports"
           label={t('Total net sales')}
           loading={isLoading}
@@ -219,7 +221,7 @@ export function DashboardPage() {
             ) : undefined
           }
           isEmpty={!isLoading && (!report || report.dailySales.length === 0)}
-          subtitle={`${t('Net sales')} · ${from} – ${to}`}
+          subtitle={`${t('Net sales')} · ${formatDate(from)} – ${formatDate(to)}`}
           title={t('Sales trend')}
         >
           <SalesChart

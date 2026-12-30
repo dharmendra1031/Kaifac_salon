@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import {
@@ -288,7 +290,7 @@ export function TransfersTab({
                   {item.sourceBranchName} → {item.destinationBranchName}
                 </small>
                 <small>
-                  {item.localTransferDate} · {item.lineCount} {t('lines')}
+                  {formatDate(item.localTransferDate)} · {item.lineCount} {t('lines')}
                 </small>
               </IndexCell>
               <IndexCell>
@@ -345,13 +347,13 @@ export function TransfersTab({
                   </label>
                   <label>
                     {t('Transfer date')}
-                    <InputControl
+                    <DateInput
                       disabled={!canEditForm}
                       required
                       type="date"
                       value={draft.localTransferDate}
-                      onChange={(event) =>
-                        setDraft((value) => ({ ...value, localTransferDate: event.target.value }))
+                      onChange={(isoDate) =>
+                        setDraft((value) => ({ ...value, localTransferDate: isoDate }))
                       }
                     />
                   </label>

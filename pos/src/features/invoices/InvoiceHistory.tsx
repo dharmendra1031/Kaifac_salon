@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { posTranslations } from '../../core/i18n';
 import { usePosLocale } from '../../core/locale';
@@ -161,18 +163,18 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
             >
               <label>
                 <span>{copy.from}</span>
-                <input
+                <DateInput
                   type="date"
                   value={invoice.fromDate}
-                  onChange={(event) => invoice.setFromDate(event.target.value)}
+                  onChange={(isoDate) => invoice.setFromDate(isoDate)}
                 />
               </label>
               <label>
                 <span>{copy.to}</span>
-                <input
+                <DateInput
                   type="date"
                   value={invoice.toDate}
-                  onChange={(event) => invoice.setToDate(event.target.value)}
+                  onChange={(isoDate) => invoice.setToDate(isoDate)}
                 />
               </label>
               <label className="invoice-history-search">
@@ -237,7 +239,7 @@ export function InvoiceHistory({ openSequence = 0, session }: InvoiceHistoryProp
                               <small>{item.settlementStatus}</small>
                             </td>
                             <td>{item.customerDisplayName}</td>
-                            <td>{item.localBusinessDate}</td>
+                            <td>{formatDate(item.localBusinessDate)}</td>
                             <td>
                               <span className="invoice-status">{item.status}</span>
                             </td>

@@ -1,3 +1,4 @@
+import { formatDate } from '../../../../shared/dateFormat';
 import type { PosLocale } from '../../core/locale';
 import { posTranslations, type PosTranslationKey } from '../../core/i18n';
 import type { PosInvoice, PosWorkspace } from '../../core/types';
@@ -106,7 +107,7 @@ export function PrintableReceipt({
         </div>
         <div>
           <small>{copy.businessDate}</small>
-          <strong>{invoice.invoice.localBusinessDate}</strong>
+          <strong>{formatDate(invoice.invoice.localBusinessDate)}</strong>
         </div>
         <div>
           <small>{copy.customer}</small>

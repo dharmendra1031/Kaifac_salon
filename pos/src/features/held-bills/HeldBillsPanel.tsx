@@ -1,3 +1,4 @@
+import { formatTimestamp } from '../../../../shared/dateFormat';
 import type { PosSaleDraft } from '../../core/types';
 import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
@@ -88,7 +89,7 @@ export function HeldBillsPanel({
                   {bill.itemCount} {copy.items}
                   {bill.guestMobile ? ` · ${bill.guestMobile}` : ''}
                 </small>
-                <small>{formatDateTime(bill.createdAtUtc, locale)}</small>
+                <small>{formatTimestamp(bill.createdAtUtc)}</small>
                 {bill.servicePreviews?.map((preview, index) => (
                   <small key={`${index}-${preview.nameEnglish}`}>
                     {servicePreviewText(preview, locale, copy)}
@@ -139,19 +140,4 @@ export function HeldBillsPanel({
       )}
     </section>
   );
-}
-
-function formatDateTime(value: string, locale: PosLocale): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(numberLocale(locale), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
-
-function numberLocale(locale: PosLocale): string {
-  if (locale === 'ar') return 'ar';
-  if (locale === 'hi') return 'hi-IN';
-  return 'en-GB';
 }

@@ -53,7 +53,7 @@ public sealed partial class ReportService
                 // unexplained duplicate date for each branch.
                 combined = combined.GroupBy(item => item.Date)
                     .OrderBy(group => DateOnly.ParseExact(
-                        group.Key, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture))
+                        group.Key, "dd-MM-yyyy", System.Globalization.CultureInfo.InvariantCulture))
                     .Select(group =>
                     {
                         var first = group.First();
@@ -331,7 +331,7 @@ public sealed partial class ReportService
         var rows = data
             .Select(item =>
                 new SalesPrintRowResult(
-                    item.Date.ToString("dd/MM/yyyy"),
+                    item.Date.ToString("dd-MM-yyyy"),
                     string.Empty,
 
                     branchInfo.Code,

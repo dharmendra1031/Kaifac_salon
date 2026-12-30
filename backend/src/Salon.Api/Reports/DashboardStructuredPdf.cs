@@ -611,9 +611,9 @@ public static class DashboardStructuredPdf
                         : (staffSalesOnly ? "Employee / الموظف: All / الكل"
                             : "Staff / الموظف: All / الكل")) : ""),
                 "FromLabel" => "From / من",
-                "FromValue" => report.From.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                "FromValue" => report.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                 "ToLabel" => "To / إلى",
-                "ToValue" => report.To.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                "ToValue" => report.To.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                 "GeneratedByText" => printedBy,
                 "CurrencyDecimalDigits" => digits.ToString(CultureInfo.InvariantCulture),
                 "CurrencyCode" => report.CurrencyCode,

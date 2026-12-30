@@ -189,14 +189,14 @@ public sealed partial class ReportService
                         return new TabularReportRowResult(
                             item.Id.ToString(),
                             item.InvoiceNumber ?? item.Id.ToString(),
-                            $"{item.LocalBusinessDate:dd/MM/yyyy} | {customerName} | {customerMobile} | {localizedItemName} | {employeeNames}",
+                            $"{item.LocalBusinessDate:dd-MM-yyyy} | {customerName} | {customerMobile} | {localizedItemName} | {employeeNames}",
                             1,
                             reportKey == "sales-summary"
                                 ? item.GrossAmount : item.LineTotalAmount,
                             item.ChargedUnitPriceSnapshot)
                         {
                             Sales = new(
-                                item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                 item.InvoiceNumber ?? item.Id.ToString(),
                                 customerName, customerMobile, serviceName, employeeNames,
                                 item.Quantity.ToString("0.###"))
@@ -264,7 +264,7 @@ public sealed partial class ReportService
                         invoice.RefundedAmount)
                     {
                         Sales = new(
-                            invoice.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                            invoice.LocalBusinessDate.ToString("dd-MM-yyyy"),
                             invoice.InvoiceNumber ?? invoice.Id.ToString(),
                             invoice.CustomerNameSnapshot ?? "Registered Customer",
                             invoice.CustomerMobileSnapshot ?? "",
@@ -355,7 +355,7 @@ public sealed partial class ReportService
                             var detail = reportKey switch
                             {
                                 "customer-wise-sales" =>
-                                    $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {invoiceNumber}" +
+                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {invoiceNumber}" +
                                     (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
                                     employeeText,
                                 "daily-sales" =>
@@ -363,7 +363,7 @@ public sealed partial class ReportService
                                     (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
                                     employeeText,
                                 _ =>
-                                    $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName}" +
+                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
                                     (string.IsNullOrWhiteSpace(mobile) ? string.Empty : $" · {mobile}") +
                                     employeeText
                             };
@@ -381,7 +381,7 @@ public sealed partial class ReportService
                                     : item.RefundedAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     invoiceNumber, customerName, mobile,
                                     invoiceLineDetails.TryGetValue(item.Id, out var serviceLines)
                                         ? serviceLines.Services : string.Empty,
@@ -556,7 +556,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 invoiceNumber,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {customerName}" +
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {customerName}" +
                                 (string.IsNullOrWhiteSpace(mobile)
                                     ? string.Empty
                                     : $" · {mobile}") +
@@ -566,7 +566,7 @@ public sealed partial class ReportService
                                 item.RefundedAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     invoiceNumber, customerName, mobile,
                                     invoiceItems.TryGetValue(item.Id, out var lineInfo) ? lineInfo.Items : "",
                                     invoiceItems.TryGetValue(item.Id, out var staffInfo) ? staffInfo.Staff : "",
@@ -673,13 +673,13 @@ public sealed partial class ReportService
                                 FormatLocalizedReportName(
                                     item.ItemNameEnglishSnapshot,
                                     item.ItemNameArabicSnapshot),
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · Employee: {employeeName} · {customerName} · Qty {item.Quantity:0.###}",
                                 1,
                                 value,
                                 secondaryValue)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     FormatLocalizedReportName(
@@ -763,13 +763,13 @@ public sealed partial class ReportService
                                 FormatLocalizedReportName(
                                     item.EmployeeNameEnglishSnapshot,
                                     item.EmployeeNameArabicSnapshot),
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · {serviceName} · Invoice {item.InvoiceNumber} · {customerName} · Service Qty {item.Quantity:0.###}",
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · {serviceName} · Invoice {item.InvoiceNumber} · {customerName} · Service Qty {item.Quantity:0.###}",
                                 1,
                                 item.LineTotalAmount,
                                 item.LineAdjustmentAmount + item.AllocatedInvoiceAdjustmentAmount)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? string.Empty, customerName,
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),
                                     serviceName,
@@ -855,13 +855,13 @@ public sealed partial class ReportService
                                     string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
                                         ? item.ItemNameEnglishSnapshot
                                         : item.ItemNameEnglishSnapshot + Environment.NewLine + item.ItemNameArabicSnapshot,
-                                    $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.ItemCodeSnapshot} · {customerName}{employeeText} · Qty {item.Quantity:0.###}",
+                                    $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.ItemCodeSnapshot} · {customerName}{employeeText} · Qty {item.Quantity:0.###}",
                                     1,
                                     item.LineTotalAmount,
                                     item.ProductTotalCostSnapshot ?? 0m)
                                 {
                                     Sales = new(
-                                        item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                        item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                         item.InvoiceNumber ?? string.Empty, customerName, string.Empty,
                                         string.IsNullOrWhiteSpace(item.ItemNameArabicSnapshot)
                                             ? item.ItemNameEnglishSnapshot
@@ -1005,7 +1005,7 @@ public sealed partial class ReportService
                             return new TabularReportRowResult(
                                 item.Id.ToString(),
                                 item.AdjustmentType,
-                                $"{item.LocalBusinessDate:dd/MM/yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
+                                $"{item.LocalBusinessDate:dd-MM-yyyy} · Invoice {item.InvoiceNumber} · {item.Scope}{employeeText}" +
                                 (string.IsNullOrWhiteSpace(item.Reason)
                                     ? string.Empty
                                     : $" · {item.Reason}"),
@@ -1014,7 +1014,7 @@ public sealed partial class ReportService
                                 item.RequestedValue)
                             {
                                 Sales = new(
-                                    item.LocalBusinessDate.ToString("dd/MM/yyyy"),
+                                    item.LocalBusinessDate.ToString("dd-MM-yyyy"),
                                     item.InvoiceNumber ?? "", item.CustomerNameSnapshot
                                         ?? item.GuestName ?? "Walk-in Customer",
                                     ReportCustomerMobile(item.CustomerMobileSnapshot, item.GuestMobileNormalized),

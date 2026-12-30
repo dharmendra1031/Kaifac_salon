@@ -1,5 +1,5 @@
+import { formatDate, formatTimestamp } from '../../../../shared/dateFormat';
 import { useEffect, useState } from 'react';
-import { adminLocaleTag } from '../../app/localeFormatting';
 import { useLocale } from '../../app/LocaleProvider';
 import { Icon, ActionButton } from '../../shared/ui';
 import type { Customer, CustomerOptions } from './customerTypes';
@@ -23,8 +23,7 @@ export function CustomerDetailsPanel({
   onEdit,
   token,
 }: CustomerDetailsPanelProps) {
-  const { locale, t } = useLocale();
-  const localeTag = adminLocaleTag(locale);
+  const { t } = useLocale();
   const [activation, setActivation] = useState<{ code: string; expiresAtUtc: string } | null>(null);
   const [activationError, setActivationError] = useState<string | null>(null);
   const [isIssuingActivation, setIsIssuingActivation] = useState(false);
@@ -116,7 +115,7 @@ export function CustomerDetailsPanel({
               />
               <Detail
                 label={t('Date of birth')}
-                value={formatDate(customer.dateOfBirth, localeTag)}
+                value={formatDate(customer.dateOfBirth)}
                 emptyLabel={t('Not provided')}
               />
               <Detail
@@ -129,7 +128,6 @@ export function CustomerDetailsPanel({
                 value={formatDateTime(
                   customer.lastVisitAtUtc,
                   options.timeZoneId,
-                  localeTag,
                   t('Salon timezone unavailable'),
                 )}
                 emptyLabel={t('Not provided')}
@@ -179,7 +177,6 @@ export function CustomerDetailsPanel({
                         formatDateTime(
                           activation.expiresAtUtc,
                           options.timeZoneId,
-                          localeTag,
                           t('Salon timezone unavailable'),
                         ) ?? '',
                     })}
@@ -269,22 +266,9 @@ function formatGender(value: string | null, t: (source: string) => string): stri
   return t(label);
 }
 
-function formatDate(value: string | null, localeTag: string): string | null {
-  if (!value) return null;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(localeTag, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
-}
-
 function formatDateTime(
   value: string | null,
   timeZoneId: string,
-  localeTag: string,
   invalidTimeZoneLabel: string,
 ): string | null {
   if (!value) return null;
@@ -292,14 +276,7 @@ function formatDateTime(
   if (Number.isNaN(date.getTime())) return value;
 
   try {
-    return date.toLocaleString(localeTag, {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: timeZoneId,
-    });
+    return formatTimestamp(value, timeZoneId);
   } catch (error) {
     if (error instanceof RangeError) {
       return invalidTimeZoneLabel;

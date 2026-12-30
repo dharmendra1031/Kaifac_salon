@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import {
@@ -364,7 +366,7 @@ export function GoodsReceiptsTab({
                   {item.purchaseOrderNumber || t('Purchase order')} · {item.supplierName}
                 </small>
                 <small>
-                  {item.localReceiptDate} · {money(item.totalAmount)}
+                  {formatDate(item.localReceiptDate)} · {money(item.totalAmount)}
                 </small>
               </IndexCell>
               <IndexCell>
@@ -412,13 +414,13 @@ export function GoodsReceiptsTab({
                   </label>
                   <label>
                     {t('Receipt date')}
-                    <InputControl
+                    <DateInput
                       disabled={isSaving || !canReceive || !editable}
                       required
                       type="date"
                       value={draft.localReceiptDate}
-                      onChange={(event) =>
-                        setDraft((value) => ({ ...value, localReceiptDate: event.target.value }))
+                      onChange={(isoDate) =>
+                        setDraft((value) => ({ ...value, localReceiptDate: isoDate }))
                       }
                     />
                   </label>
@@ -437,12 +439,12 @@ export function GoodsReceiptsTab({
                   </label>
                   <label>
                     {t('Supplier invoice date')}
-                    <InputControl
+                    <DateInput
                       disabled={isSaving || !canReceive || !editable}
                       type="date"
                       value={draft.supplierInvoiceDate}
-                      onChange={(event) =>
-                        setDraft((value) => ({ ...value, supplierInvoiceDate: event.target.value }))
+                      onChange={(isoDate) =>
+                        setDraft((value) => ({ ...value, supplierInvoiceDate: isoDate }))
                       }
                     />
                   </label>

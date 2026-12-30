@@ -1,3 +1,4 @@
+import { formatDate, formatTimestamp } from '../../../../shared/dateFormat';
 import { useEffect, useState } from 'react';
 import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
@@ -9,7 +10,6 @@ export function RegisterPanel({
   cashRegisterRequired,
   copy,
   isBusy,
-  locale,
   onAmountChange,
   onApproveVariance,
   onSubmit,
@@ -55,7 +55,7 @@ export function RegisterPanel({
           <h3>{registerSession ? 'Open cash register' : 'Start cash register'}</h3>
           <small>
             {registerSession
-              ? `Opened ${formatDateTime(registerSession.openedAtUtc, locale)} · Float ${registerSession.openingFloatAmount}`
+              ? `Opened ${formatTimestamp(registerSession.openedAtUtc)} · Float ${registerSession.openingFloatAmount}`
               : cashRegisterRequired
                 ? 'One open register is allowed per cashier and branch.'
                 : 'Cash registers are disabled for this branch.'}
@@ -127,8 +127,9 @@ export function RegisterPanel({
                 >
                   <strong>{item.cashierName}</strong>
                   <small>
-                    {item.businessDate} · Expected {formatAmount(item.expectedCashAmount)} ·
-                    Declared {formatAmount(item.declaredCashAmount)}
+                    {formatDate(item.businessDate)} · Expected{' '}
+                    {formatAmount(item.expectedCashAmount)} · Declared{' '}
+                    {formatAmount(item.declaredCashAmount)}
                   </small>
                   <small>Variance {formatSignedAmount(item.varianceAmount)}</small>
                 </button>
@@ -170,15 +171,6 @@ export function RegisterPanel({
   );
 }
 
-function formatDateTime(value: string, locale: PosLocale): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(numberLocale(locale), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
-
 function formatAmount(value: number): string {
   return Number.isFinite(value)
     ? value.toLocaleString(undefined, { maximumFractionDigits: 4 })
@@ -189,10 +181,4 @@ function formatSignedAmount(value: number): string {
   if (!Number.isFinite(value)) return '—';
   const prefix = value > 0 ? '+' : '';
   return `${prefix}${formatAmount(value)}`;
-}
-
-function numberLocale(locale: PosLocale): string {
-  if (locale === 'ar') return 'ar';
-  if (locale === 'hi') return 'hi-IN';
-  return 'en-GB';
 }

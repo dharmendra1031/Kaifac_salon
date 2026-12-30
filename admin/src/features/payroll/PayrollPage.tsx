@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
@@ -235,22 +236,22 @@ export function PayrollPage() {
           >
             <div className="payroll-create-grid">
               <Field label={t('Start date')} htmlFor="pay-start">
-                <TextInput
+                <DateInput
                   id="pay-start"
                   type="date"
                   required
                   value={start}
-                  onChange={(event) => setStart(event.target.value)}
+                  onChange={(isoDate) => setStart(isoDate)}
                 />
               </Field>
               <Field label={t('End date')} htmlFor="pay-end">
-                <TextInput
+                <DateInput
                   id="pay-end"
                   type="date"
                   required
                   min={start}
                   value={end}
-                  onChange={(event) => setEnd(event.target.value)}
+                  onChange={(isoDate) => setEnd(isoDate)}
                 />
               </Field>
               <Field label={t('Notes')} htmlFor="pay-notes" optional>

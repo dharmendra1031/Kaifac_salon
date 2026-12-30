@@ -232,7 +232,7 @@ public static partial class TabularReportPdf
             new ReportParameter(
                 "FromValue",
                 report.From.ToString(
-                    "dd/MM/yyyy",
+                    "dd-MM-yyyy",
                     culture)),
 
             new ReportParameter(
@@ -242,7 +242,7 @@ public static partial class TabularReportPdf
             new ReportParameter(
                 "ToValue",
                 report.To.ToString(
-                    "dd/MM/yyyy",
+                    "dd-MM-yyyy",
                     culture)),
 
             new ReportParameter(

@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
@@ -506,11 +507,11 @@ export function ServicePackageForm({
                         label={t('Available from')}
                         optional
                       >
-                        <TextInput
+                        <DateInput
                           disabled={isSubmitting || !rule.isActive}
                           id={`package-branch-from-${branch.id}`}
-                          onChange={(event) =>
-                            updateBranch(String(branch.id), { availableFrom: event.target.value })
+                          onChange={(isoDate) =>
+                            updateBranch(String(branch.id), { availableFrom: isoDate })
                           }
                           type="date"
                           value={rule.availableFrom}
@@ -521,12 +522,12 @@ export function ServicePackageForm({
                         label={t('Available to')}
                         optional
                       >
-                        <TextInput
+                        <DateInput
                           disabled={isSubmitting || !rule.isActive}
                           id={`package-branch-to-${branch.id}`}
                           min={rule.availableFrom || undefined}
-                          onChange={(event) =>
-                            updateBranch(String(branch.id), { availableTo: event.target.value })
+                          onChange={(isoDate) =>
+                            updateBranch(String(branch.id), { availableTo: isoDate })
                           }
                           type="date"
                           value={rule.availableTo}

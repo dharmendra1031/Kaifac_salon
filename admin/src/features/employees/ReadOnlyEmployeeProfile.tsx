@@ -1,3 +1,4 @@
+import { formatDate } from '../../../../shared/dateFormat';
 import { FormCard } from '../../shared/AdminSystem';
 import type { EmployeeAvailabilityRule, EmployeeDetails, EmployeeShift } from './employeeTypes';
 import { dayNames, type EmployeeWorkspaceTab } from './employeePageModel';
@@ -43,7 +44,7 @@ export function ReadOnlyEmployeeProfile({
             </div>
             <div>
               <dt>{t('Hire date')}</dt>
-              <dd>{employee.hireDate}</dd>
+              <dd>{formatDate(employee.hireDate)}</dd>
             </div>
             <div>
               <dt>{t('Job title')}</dt>
@@ -135,7 +136,8 @@ export function ReadOnlyEmployeeProfile({
                 <article key={shift.id}>
                   <span>
                     <strong>
-                      {shift.shiftDate} · {shift.startTime.slice(0, 5)}–{shift.endTime.slice(0, 5)}
+                      {formatDate(shift.shiftDate)} · {shift.startTime.slice(0, 5)}–
+                      {shift.endTime.slice(0, 5)}
                     </strong>
                     <small>{shift.branchName}</small>
                   </span>

@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useState } from 'react';
 import type { PosSession } from '../../core/types';
 import { ApiError, apiRequest } from '../../shared/api/apiClient';
@@ -210,24 +212,24 @@ export function EmployeeWorkReport({
       <div className="employee-work-report__filters">
         <label>
           From
-          <input
+          <DateInput
             type="date"
             max={businessDate}
             value={from}
-            onChange={(event) => {
-              setFrom(event.target.value);
+            onChange={(isoDate) => {
+              setFrom(isoDate);
               setPage(1);
             }}
           />
         </label>
         <label>
           To
-          <input
+          <DateInput
             type="date"
             max={businessDate}
             value={to}
-            onChange={(event) => {
-              setTo(event.target.value);
+            onChange={(isoDate) => {
+              setTo(isoDate);
               setPage(1);
             }}
           />
@@ -314,7 +316,7 @@ export function EmployeeWorkReport({
                     ))
                   : report.details.map((row) => (
                       <tr key={`${row.invoiceLineId}:${row.employeeId}`}>
-                        <td>{row.date}</td>
+                        <td>{formatDate(row.date)}</td>
                         <td>
                           <button
                             disabled={invoiceReport.isOpeningReport}

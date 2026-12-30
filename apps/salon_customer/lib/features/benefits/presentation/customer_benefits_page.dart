@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_components.dart';
 import 'customer_benefit_controller.dart';
@@ -65,7 +66,7 @@ class _CustomerBenefitsPageState extends State<CustomerBenefitsPage> {
                           title: Text(membership.nameEnglish),
                           subtitle: Text(
                             '${membership.discountPercentage.toStringAsFixed(0)}% discount · '
-                            'expires ${MaterialLocalizations.of(context).formatMediumDate(membership.expiryDate)}',
+                            'expires ${formatDisplayDate(membership.expiryDate)}',
                           ),
                         ),
                       ),
@@ -76,7 +77,7 @@ class _CustomerBenefitsPageState extends State<CustomerBenefitsPage> {
                           title: Text(package.nameEnglish),
                           subtitle: Text(
                             '${package.remainingQuantity.toStringAsFixed(0)} remaining · '
-                            'expires ${MaterialLocalizations.of(context).formatMediumDate(package.expiryDate)}',
+                            'expires ${formatDisplayDate(package.expiryDate)}',
                           ),
                         ),
                       ),

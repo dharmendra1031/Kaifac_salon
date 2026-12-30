@@ -30,7 +30,7 @@ public sealed partial class ReportService
         var digits = Math.Clamp(branches[0].CurrencyDigits, 0, 4);
         string Money(decimal value) => value.ToString("N" + digits, CultureInfo.InvariantCulture);
         string Number(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
-        string Date(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        string Date(DateOnly date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
         string Branch(long id) => branches.First(b => b.BranchId == id).Code + " - " +
             branches.First(b => b.BranchId == id).Name;
         static decimal?[] Totals(params decimal?[] values) => values;

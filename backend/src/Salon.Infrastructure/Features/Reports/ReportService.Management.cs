@@ -325,7 +325,7 @@ public sealed partial class ReportService
                             dayTarget == 0m ? "Target below 1 unit" :
                             SalesTargetPeriodMath.Status(dayTarget, actual);
                         var cells = new[] {
-                            day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                            day.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
                             branchesWorked, staffCode, staffName, Qty(qty),
                             canCompareTarget ? Money(dayTarget) : "—",
                             Money(actual), canCompareTarget
@@ -368,7 +368,7 @@ public sealed partial class ReportService
             string Key(DateOnly date, string category) =>
                 branch.BranchId.ToString(CultureInfo.InvariantCulture) + ":" +
                 date.ToString("yyyyMMdd", CultureInfo.InvariantCulture) + ":" + category;
-            string Date(DateOnly date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+            string Date(DateOnly date) => date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
             string Money(decimal x) => x.ToString("N" +
                 Math.Clamp(branch.CurrencyDigits, 0, 4), CultureInfo.InvariantCulture);
             var incomplete = missingProductCosts > 0

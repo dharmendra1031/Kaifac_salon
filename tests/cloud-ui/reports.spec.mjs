@@ -93,6 +93,10 @@ test('Report rows remain visible when the separate operational summary fails', a
   await page.goto(adminBase + '/reports');
   await expect(page.getByText('Verified sale')).toBeVisible();
   await expect(page.getByText('Operational summary unavailable').first()).toBeVisible();
+  await expect(page.locator('input.date-input').first()).toHaveValue(/^\d{2}-\d{2}-\d{4}$/);
+  await expect(page.locator('input.date-input').nth(1)).toHaveValue(/^\d{2}-\d{2}-\d{4}$/);
+  expect(detailUrl.searchParams.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(detailUrl.searchParams.get('to')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.getByRole('button', { name: 'Export CSV' }).click(),

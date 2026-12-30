@@ -47,7 +47,7 @@ public static class PosInvoiceReport
             invoice.BranchPhone, invoice.BranchEmail
         }.Where(value => !string.IsNullOrWhiteSpace(value)));
         var details = $"Invoice No. / \u0631\u0642\u0645 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629: {invoice.InvoiceNumber}\n" +
-            $"Date / \u0627\u0644\u062a\u0627\u0631\u064a\u062e: {invoice.LocalBusinessDate:dd/MM/yyyy}\n" +
+            $"Date / \u0627\u0644\u062a\u0627\u0631\u064a\u062e: {invoice.LocalBusinessDate:dd-MM-yyyy}\n" +
             $"Customer / \u0627\u0644\u0639\u0645\u064a\u0644: {invoice.CustomerDisplayName}\n" +
             $"Cashier / أمين الصندوق: {invoice.CashierName}\nStatus / الحالة: {invoice.Status} / {invoice.SettlementStatus}";
         var totalText = $"Subtotal / \u0627\u0644\u0645\u062c\u0645\u0648\u0639 \u0627\u0644\u0641\u0631\u0639\u064a: {Money(totals.GrossAmount)}\n" +

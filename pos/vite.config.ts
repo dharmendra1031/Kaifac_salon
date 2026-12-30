@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   envDir: '..',
   plugins: [react()],
+  resolve: { dedupe: ['react', 'react-dom'] },
   base: process.env.POS_BASE_PATH || '/',
   server: {
     port: 5174,

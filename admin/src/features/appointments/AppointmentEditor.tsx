@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import type { FormEvent } from 'react';
 import { FormCard, SaveBar } from '../../shared/AdminSystem';
 import {
@@ -231,9 +233,9 @@ function VisitDetails({
         </label>
         <label>
           <span>{t('Date')}</span>
-          <InputControl
+          <DateInput
             min={draft.id ? undefined : options.todayLocalDate}
-            onChange={(event) => onUpdate({ date: event.target.value })}
+            onChange={(isoDate) => onUpdate({ date: isoDate })}
             type="date"
             value={draft.date}
           />
@@ -506,7 +508,7 @@ function AvailableSlots({
         {slots.slice(0, 40).map((slot) => (
           <article key={`${slot.date}-${slot.localStartTime}`}>
             <strong>
-              {formatDate(slot.date, locale)} · {trimTime(slot.localStartTime)}
+              {formatDate(slot.date)} · {trimTime(slot.localStartTime)}
             </strong>
             <div>
               {slot.combinations.slice(0, 4).map((combination, index) => (
@@ -558,13 +560,3 @@ function trimTime(value: string): string {
   return value?.slice(0, 5) ?? '';
 }
 
-function formatDate(value: string, locale: string): string {
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat(locale === 'ar' ? 'ar' : 'en', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      }).format(date);
-}

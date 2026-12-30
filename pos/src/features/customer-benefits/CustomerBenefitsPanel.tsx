@@ -1,3 +1,4 @@
+import { formatDate, formatTimestamp } from '../../../../shared/dateFormat';
 import type { PosLocale } from '../../core/locale';
 import type { PosOperationsCopy } from '../../shared/types/posOperations';
 import type { BenefitCustomer, CustomerBenefits } from './useCustomerBenefits';
@@ -104,7 +105,7 @@ export function CustomerBenefitsPanel({
                     <span>
                       {copy.lastActivity}:{' '}
                       {benefits.loyalty.lastTransactionAtUtc
-                        ? formatDateTime(benefits.loyalty.lastTransactionAtUtc, locale)
+                        ? formatTimestamp(benefits.loyalty.lastTransactionAtUtc)
                         : '—'}
                     </span>
                   </section>
@@ -137,7 +138,8 @@ export function CustomerBenefitsPanel({
                           <small>
                             {membership.discountPercentageSnapshot}% {copy.discount}
                             {' · '}
-                            {copy.valid}: {membership.startDate} – {membership.expiryDate}
+                            {copy.valid}: {formatDate(membership.startDate)} –{' '}
+                            {formatDate(membership.expiryDate)}
                           </small>
                         </article>
                       ))
@@ -164,7 +166,8 @@ export function CustomerBenefitsPanel({
                                 {localizedName(item.nameEnglish, item.nameArabic, locale)}
                               </strong>
                               <small>
-                                {item.code} · {item.startDate} – {item.expiryDate}
+                                {item.code} · {formatDate(item.startDate)} –{' '}
+                                {formatDate(item.expiryDate)}
                               </small>
                             </div>
                             <span className={`benefit-status status-${item.status.toLowerCase()}`}>
@@ -231,13 +234,4 @@ function numberLocale(locale: PosLocale): string {
   if (locale === 'ar') return 'ar';
   if (locale === 'hi') return 'hi-IN';
   return 'en-GB';
-}
-
-function formatDateTime(value: string, locale: PosLocale): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat(numberLocale(locale), {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
 }

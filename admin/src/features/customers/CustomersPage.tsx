@@ -1,3 +1,4 @@
+import { formatDate, formatTimestamp } from '../../../../shared/dateFormat';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
@@ -685,18 +686,6 @@ function initials(value: string): string {
     .join('');
 }
 
-function formatDate(value: string | null): string | null {
-  if (!value) return null;
-  const date = new Date(`${value}T00:00:00`);
-  return Number.isNaN(date.getTime())
-    ? value
-    : date.toLocaleDateString(undefined, {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
-}
-
 function formatDateTime(
   value: string,
   timeZoneId: string | undefined,
@@ -707,12 +696,7 @@ function formatDateTime(
   if (!timeZoneId) return invalidTimeZoneLabel;
 
   try {
-    return date.toLocaleDateString(undefined, {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      timeZone: timeZoneId,
-    });
+    return formatTimestamp(value, timeZoneId, false);
   } catch (error) {
     if (error instanceof RangeError) return invalidTimeZoneLabel;
     throw error;

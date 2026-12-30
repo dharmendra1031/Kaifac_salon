@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { ApiError, apiRequest } from '../../shared/api/apiClient';
 import type { PosLocale } from '../../core/locale';
@@ -174,10 +175,10 @@ export function NewCustomerModal({
                 </select>
               </Field>
               <Field error={fieldError('dateOfBirth')} label={labels.dob}>
-                <input
+                <DateInput
                   disabled={!canManage || isSubmitting}
                   max={maxDate}
-                  onChange={(event) => update('dateOfBirth', event.target.value)}
+                  onChange={(isoDate) => update('dateOfBirth', isoDate)}
                   type="date"
                   value={draft.dateOfBirth}
                 />

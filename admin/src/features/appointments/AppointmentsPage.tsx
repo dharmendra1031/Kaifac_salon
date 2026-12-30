@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '../../app/AuthProvider';
 import { useLocale } from '../../app/LocaleProvider';
@@ -9,7 +10,6 @@ import {
   ActionButton,
   Icon,
   InlineAlert,
-  InputControl,
   SelectInput,
   TextInput,
 } from '../../shared/ui';
@@ -622,18 +622,18 @@ export function AppointmentsPage() {
         </label>
         <label>
           <span>{t('From')}</span>
-          <InputControl
+          <DateInput
             type="date"
             value={filters.from}
-            onChange={(event) => changeFilters({ from: event.target.value })}
+            onChange={(isoDate) => changeFilters({ from: isoDate })}
           />
         </label>
         <label>
           <span>{t('To')}</span>
-          <InputControl
+          <DateInput
             type="date"
             value={filters.to}
-            onChange={(event) => changeFilters({ to: event.target.value })}
+            onChange={(isoDate) => changeFilters({ to: isoDate })}
           />
         </label>
         <label>

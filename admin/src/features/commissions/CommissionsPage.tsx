@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import {
   type Dispatch,
   type FormEvent,
@@ -350,19 +352,19 @@ export function CommissionsPage() {
             all={t('All employees')}
           />
           <Field label={t('From')} htmlFor="commission-from">
-            <TextInput
+            <DateInput
               id="commission-from"
               type="date"
               value={from}
-              onChange={(event) => setFrom(event.target.value)}
+              onChange={(isoDate) => setFrom(isoDate)}
             />
           </Field>
           <Field label={t('To')} htmlFor="commission-to">
-            <TextInput
+            <DateInput
               id="commission-to"
               type="date"
               value={to}
-              onChange={(event) => setTo(event.target.value)}
+              onChange={(isoDate) => setTo(isoDate)}
             />
           </Field>
         </FilterBar>
@@ -592,21 +594,21 @@ function RuleForm({
             />
           </Field>
           <Field label={t('Effective from')} htmlFor="rule-from">
-            <TextInput
+            <DateInput
               id="rule-from"
               required
               type="date"
               value={draft.effectiveFrom}
-              onChange={(event) => setDraft({ ...draft, effectiveFrom: event.target.value })}
+              onChange={(isoDate) => setDraft({ ...draft, effectiveFrom: isoDate })}
             />
           </Field>
           <Field label={t('Effective to')} htmlFor="rule-to" optional>
-            <TextInput
+            <DateInput
               id="rule-to"
               type="date"
               min={draft.effectiveFrom}
               value={draft.effectiveTo ?? ''}
-              onChange={(event) => setDraft({ ...draft, effectiveTo: event.target.value || null })}
+              onChange={(isoDate) => setDraft({ ...draft, effectiveTo: isoDate || null })}
             />
           </Field>
         </div>
@@ -671,8 +673,8 @@ function RuleTable({ rows, options, canManage, saving, onEdit, onToggle }: RuleT
             · {rule.value}
           </IndexCell>
           <IndexCell>
-            {rule.effectiveFrom}
-            {rule.effectiveTo ? ` → ${rule.effectiveTo}` : ''}
+            {formatDate(rule.effectiveFrom)}
+            {rule.effectiveTo ? ` → ${formatDate(rule.effectiveTo)}` : ''}
           </IndexCell>
           <IndexCell>
             <span
@@ -727,7 +729,7 @@ function EarningTable({ rows, canManage, saving, onReverse }: EarningTableProps)
     >
       {rows.map((earning: CommissionEarning) => (
         <IndexRow key={earning.id}>
-          <IndexCell>{earning.businessDate}</IndexCell>
+          <IndexCell>{formatDate(earning.businessDate)}</IndexCell>
           <IndexCell>
             <strong>{earning.employeeName}</strong>
             <small>{earning.employeeCode}</small>

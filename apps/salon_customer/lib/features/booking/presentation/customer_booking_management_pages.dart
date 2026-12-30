@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
@@ -238,9 +239,7 @@ class CustomerBookingDetailsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateLabel = MaterialLocalizations.of(
-      context,
-    ).formatFullDate(booking.date);
+    final dateLabel = formatDisplayDate(booking.date);
     return Scaffold(
       appBar: AppBar(title: Text('booking_details'.tr)),
       body: SafeArea(
@@ -468,7 +467,7 @@ class _CustomerRescheduleBookingPageState
                       leading: const Icon(Icons.compare_arrows_rounded),
                       title: const Text('Current appointment'),
                       subtitle: Text(
-                        '${MaterialLocalizations.of(context).formatMediumDate(widget.booking.date)} · ${widget.booking.time}',
+                        '${formatDisplayDate(widget.booking.date)} · ${widget.booking.time}',
                       ),
                     ),
                   ),
@@ -758,7 +757,7 @@ class _CustomerBookingReviewPageState extends State<CustomerBookingReviewPage> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               subtitle: Text(
-                '${'completed_on'.tr} ${MaterialLocalizations.of(context).formatMediumDate(widget.booking.date)}',
+                '${'completed_on'.tr} ${formatDisplayDate(widget.booking.date)}',
               ),
             ),
           ),
@@ -849,9 +848,7 @@ class _BookingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final date = MaterialLocalizations.of(
-      context,
-    ).formatMediumDate(booking.date);
+    final date = formatDisplayDate(booking.date);
     return Card(
       child: InkWell(
         onTap: onTap,

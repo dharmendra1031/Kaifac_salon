@@ -1,3 +1,4 @@
+import { DateInput } from '../../../../shared/DateInput';
 import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError, getFieldError } from '../../core/apiClient';
@@ -211,11 +212,11 @@ export function CustomerForm({ token, customer, options, onClose, onSaved }: Cus
                 label={t('Date of birth')}
                 optional
               >
-                <TextInput
+                <DateInput
                   disabled={isSubmitting}
                   id="customer-date-of-birth"
                   max={today}
-                  onChange={(event) => updateDraft('dateOfBirth', event.target.value)}
+                  onChange={(isoDate) => updateDraft('dateOfBirth', isoDate)}
                   type="date"
                   value={draft.dateOfBirth}
                 />

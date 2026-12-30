@@ -1,0 +1,44 @@
+.formatted-date-control {
+  position: relative;
+  direction: ltr;
+  display: inline-flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.formatted-date-control > .date-input {
+  width: 100%;
+  min-width: 0;
+  padding-inline-end: 34px !important;
+}
+.formatted-date-control > .formatted-date-control__calendar {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+}
+.formatted-date-control__calendar:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.formatted-date-control > .formatted-date-control__native {
+  position: absolute !important;
+  inset-inline-end: 4px;
+  bottom: 0;
+  width: 1px !important;
+  min-width: 0 !important;
+  height: 1px !important;
+  min-height: 0 !important;
+  opacity: 0;
+  padding: 0 !important;
+  pointer-events: none;
+}

@@ -1,3 +1,5 @@
+import { formatDate } from '../../../../shared/dateFormat';
+import { DateInput } from '../../../../shared/DateInput';
 import { type FormEvent, useMemo, useRef, useState } from 'react';
 import { useLocale } from '../../app/LocaleProvider';
 import { ApiError } from '../../core/apiClient';
@@ -549,7 +551,8 @@ export function TaxSettingsPanel({
                     <strong>{rate.percentage}%</strong>
                   </IndexCell>
                   <IndexCell>
-                    {rate.effectiveFrom} → {rate.effectiveTo || t('Open ended')}
+                    {formatDate(rate.effectiveFrom)} →{' '}
+                    {formatDate(rate.effectiveTo) || t('Open ended')}
                   </IndexCell>
                   <IndexCell>
                     <StatusBadge
@@ -813,25 +816,21 @@ export function TaxSettingsPanel({
                     />
                   </Field>
                   <Field htmlFor="tax-rate-from" label={t('Effective from')}>
-                    <TextInput
+                    <DateInput
                       id="tax-rate-from"
                       required
                       type="date"
                       value={rateDraft.effectiveFrom}
-                      onChange={(event) =>
-                        setRateDraft({ ...rateDraft, effectiveFrom: event.target.value })
-                      }
+                      onChange={(isoDate) => setRateDraft({ ...rateDraft, effectiveFrom: isoDate })}
                     />
                   </Field>
                   <Field htmlFor="tax-rate-to" label={t('Effective to')} optional>
-                    <TextInput
+                    <DateInput
                       id="tax-rate-to"
                       min={rateDraft.effectiveFrom}
                       type="date"
                       value={rateDraft.effectiveTo}
-                      onChange={(event) =>
-                        setRateDraft({ ...rateDraft, effectiveTo: event.target.value })
-                      }
+                      onChange={(isoDate) => setRateDraft({ ...rateDraft, effectiveTo: isoDate })}
                     />
                   </Field>
                 </div>

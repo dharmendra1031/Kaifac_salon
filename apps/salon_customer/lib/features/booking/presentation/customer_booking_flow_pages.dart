@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:salon_app_core/salon_app_core.dart';
 
 import '../../../app/customer_components.dart';
 import '../../../app/customer_theme.dart';
@@ -360,9 +361,7 @@ class _CustomerTimeSelectionPageState extends State<CustomerTimeSelectionPage> {
 
   @override
   Widget build(BuildContext context) {
-    final dateLabel = MaterialLocalizations.of(
-      context,
-    ).formatFullDate(widget.date);
+    final dateLabel = formatDisplayDate(widget.date);
     return Scaffold(
       appBar: AppBar(title: Text('select_time'.tr)),
       body: SafeArea(
