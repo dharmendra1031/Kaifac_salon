@@ -9,3 +9,7 @@ export function mergeCatalogItems(
   incoming.forEach((item) => merged.set(`${item.type}:${item.id}`, item));
   return Array.from(merged.values());
 }
+
+export function compareCatalogPrices(a: PosCatalogItem, b: PosCatalogItem): number {
+  return a.unitPrice - b.unitPrice;
+}

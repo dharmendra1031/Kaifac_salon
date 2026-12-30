@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { compareCatalogPrices } from '../src/features/catalog/catalogUtils.ts';
 import { canPerformService } from '../src/shared/utils/employeeEligibility.ts';
 import { hasDistinctPaymentMethods } from '../src/features/payments/paymentMethods.ts';
 import { restorableDraftKey } from '../src/features/checkout/draftKeyPolicy.ts';
@@ -60,4 +61,21 @@ test('a discount reason keeps both its selected master reason and custom note', 
     splitDiscountReason('Promotion — Special — Member', ['Promotion', 'Promotion — Special']),
     { preset: 'Promotion — Special', custom: 'Member' },
   );
+});
+
+test('POS catalog sorts all visible types and filtered services by effective unit price', () => {
+  const items = [
+    { code: 'S1', type: 'SERVICE', unitPrice: 1.5, categoryId: 1 },
+    { code: 'S2', type: 'SERVICE', unitPrice: 2, categoryId: 1 },
+    { code: 'S3', type: 'SERVICE', unitPrice: 0.5, categoryId: 2 },
+    { code: 'S4', type: 'SERVICE', unitPrice: 1.5, categoryId: 1 },
+    { code: 'P1', type: 'PRODUCT', unitPrice: 0.25 },
+  ];
+  const codes = (list) => [...list].sort(compareCatalogPrices).map((item) => item.code);
+
+  assert.deepEqual(codes(items), ['P1', 'S3', 'S1', 'S4', 'S2']);
+  const services = items.filter((item) => item.type === 'SERVICE');
+  assert.deepEqual(codes(services), ['S3', 'S1', 'S4', 'S2']);
+  assert.deepEqual(codes(items.filter((item) => item.categoryId === 1)), ['S1', 'S4', 'S2']);
+  assert.deepEqual(items.map((item) => item.code), ['S1', 'S2', 'S3', 'S4', 'P1']);
 });

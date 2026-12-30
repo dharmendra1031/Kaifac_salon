@@ -22,6 +22,7 @@ import { formatMoney } from '../../shared/utils/formatters';
 import { canPerformService } from '../../shared/utils/employeeEligibility';
 import { itemTypeLabel } from '../../shared/utils/itemTypes';
 import { mediaUrl } from '../../shared/utils/mediaUrl';
+import { compareCatalogPrices } from './catalogUtils';
 
 export interface CatalogPanelProps {
   copy: CheckoutCopy;
@@ -92,15 +93,7 @@ export function CatalogPanel({
     .filter(
       (item) => typeFilter !== 'SERVICE' || categoryId === null || item.categoryId === categoryId,
     )
-    .sort((a, b) => {
-      if (a.type !== b.type) {
-        if (a.type === 'SERVICE') return -1;
-        if (b.type === 'SERVICE') return 1;
-      }
-      return a.type === 'SERVICE' && b.type === 'SERVICE'
-        ? (a.categoryDisplayOrder ?? 0) - (b.categoryDisplayOrder ?? 0)
-        : 0;
-    });
+    .sort(compareCatalogPrices);
 
   const eligibleEmployees = pendingService
     ? employees.filter((employee) => canPerformService(employee, pendingService.id))
