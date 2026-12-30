@@ -42,3 +42,7 @@
   padding: 0 !important;
   pointer-events: none;
 }
+
+.formatted-date-control > .date-input[aria-invalid='true'] {
+  border-color: #b42318;
+}

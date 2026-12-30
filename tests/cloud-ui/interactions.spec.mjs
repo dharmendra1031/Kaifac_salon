@@ -159,6 +159,16 @@ test('POS invoice history opens empty-state and closes safely', async ({ page },
   await dateInputs.first().fill('01-10-2026');
   await request;
   await expect(dateInputs.first()).toHaveValue('01-10-2026');
+  await dateInputs.first().fill('31-02-2026');
+  await expect(dateInputs.first()).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#pos-invoice-history-dialog input.formatted-date-control__native').first()).toHaveValue('');
+  const corrected = page.waitForRequest((r) => {
+    const url = new URL(r.url());
+    return url.pathname === '/api/pos/invoices' && url.searchParams.get('from') === '2026-10-02';
+  });
+  await dateInputs.first().fill('02-10-2026');
+  await corrected;
+  await expect(dateInputs.first()).toHaveValue('02-10-2026');
   await screenshot(page, info, 'pos-invoice-history');
   await page.keyboard.press('Escape');
   await expect(page.locator('#pos-invoice-history-dialog')).toHaveCount(0);

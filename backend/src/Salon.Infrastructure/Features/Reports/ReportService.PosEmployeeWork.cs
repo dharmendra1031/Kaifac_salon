@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Salon.Application.Features.Reports;
+using Salon.Application.Features.Pos;
 using Salon.Domain.Entities;
 using Salon.Infrastructure.Features.Pos;
 
@@ -123,14 +124,27 @@ public sealed partial class ReportService
             .ToArrayAsync(token);
         var details = detailRows.Select(row => row.Detail with
         {
-            InvoiceLocalDateTime = row.PostedAtUtc is DateTime postedAt
-                ? ReportFinancialTime.LocalDateTime(postedAt,
-                    PosBranchRuntimeResolver.ResolveTimeZone(row.TimeZoneIdSnapshot))
-                : null
+            InvoiceLocalDateTime = GetInvoiceLocalDateTime(row.PostedAtUtc, row.TimeZoneIdSnapshot)
         }).ToArray();
 
         return new PosEmployeeWorkResult(from, to, branch.CurrencyCode,
             branch.CurrencyDigits, canViewBranch, canExportBranch, totalDetails, employees, services,
             summary, details);
     }
+    // A legacy invoice without a usable timezone keeps the business date;
+    // never invent a local time or fail the rest of the report.
+    private static DateTime? GetInvoiceLocalDateTime(DateTime? postedAtUtc, string? timezoneId)
+    {
+        if (!postedAtUtc.HasValue || string.IsNullOrWhiteSpace(timezoneId)) return null;
+        try
+        {
+            return ReportFinancialTime.LocalDateTime(postedAtUtc.Value,
+                PosBranchRuntimeResolver.ResolveTimeZone(timezoneId));
+        }
+        catch (PosConflictException)
+        {
+            return null;
+        }
+    }
+
 }

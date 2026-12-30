@@ -32,7 +32,14 @@ export function DateInput({
   const [text, setText] = useState(() => formatDateInput(value, withTime));
   const native = useRef<HTMLInputElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const emittedValue = useRef<string | null>(null);
   useEffect(() => {
+    // A partial/invalid edit clears the ISO value but must keep the text being typed.
+    if (emittedValue.current === value) {
+      emittedValue.current = null;
+      return;
+    }
+    emittedValue.current = null;
     setText(formatDateInput(value, withTime));
     input.current?.setCustomValidity('');
   }, [value, withTime]);
@@ -40,6 +47,17 @@ export function DateInput({
   function valid(iso: string | null) {
     return iso !== null && (!min || iso >= min) && (!max || iso <= max);
   }
+
+  function emit(iso: string) {
+    if (iso === value) return;
+    emittedValue.current = iso;
+    onChange(iso);
+  }
+
+  const invalid = Boolean(text && !valid(parseDateInput(text, withTime)));
+  useEffect(() => {
+    input.current?.setCustomValidity(invalid ? 'Enter a valid date.' : '');
+  }, [invalid]);
 
   return (
     <span className="formatted-date-control">
@@ -56,20 +74,17 @@ export function DateInput({
         disabled={disabled}
         readOnly={readOnly}
         required={required}
+        aria-invalid={invalid ? true : props['aria-invalid']}
         value={text}
         onChange={(event) => {
           const next = maskDateInput(event.target.value, withTime);
           setText(next);
           const iso = parseDateInput(next, withTime);
           event.currentTarget.setCustomValidity(next && !valid(iso) ? 'Enter a valid date.' : '');
-          if (!next) onChange('');
-          else if (iso && valid(iso)) onChange(iso);
+          emit(iso && valid(iso) ? iso : '');
         }}
         onBlur={(event) => {
-          if (text && !valid(parseDateInput(text, withTime))) {
-            setText(formatDateInput(value, withTime));
-            event.currentTarget.setCustomValidity('');
-          }
+          if (invalid) event.currentTarget.reportValidity();
           onBlur?.(event);
         }}
       />
@@ -81,7 +96,8 @@ export function DateInput({
         title="Choose date"
         onClick={() => {
           try {
-            native.current?.showPicker?.();
+            if (native.current?.showPicker) native.current.showPicker();
+            else input.current?.focus();
           } catch {
             input.current?.focus();
           }
@@ -114,7 +130,7 @@ export function DateInput({
           const next = event.target.value;
           setText(formatDateInput(next, withTime));
           input.current?.setCustomValidity('');
-          onChange(next);
+          emit(next && valid(next) ? next : '');
         }}
       />
     </span>
