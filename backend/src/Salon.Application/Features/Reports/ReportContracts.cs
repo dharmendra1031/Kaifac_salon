@@ -31,7 +31,10 @@ public sealed record PosEmployeeWorkRow(long EmployeeId, string Employee, long? 
     decimal Discount, decimal NetAmount);
 public sealed record PosEmployeeWorkDetail(DateOnly Date, long InvoiceId, long InvoiceLineId, string InvoiceNumber,
     long EmployeeId, string Employee, long? ServiceId, string Service, decimal Quantity,
-    decimal GrossAmount, decimal Discount, decimal NetAmount);
+    decimal GrossAmount, decimal Discount, decimal NetAmount)
+{
+    public DateTime? InvoiceLocalDateTime { get; init; }
+}
 public sealed record PosEmployeeWorkResult(DateOnly From, DateOnly To, string CurrencyCode,
     int CurrencyDecimalDigits, bool CanViewBranch, bool CanExportBranch, int TotalDetails,
     IReadOnlyCollection<ReportFilterOption> Employees,

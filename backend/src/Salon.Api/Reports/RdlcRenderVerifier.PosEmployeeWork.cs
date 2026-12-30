@@ -12,7 +12,10 @@ public static partial class RdlcRenderVerifier
             var summary = new PosEmployeeWorkRow(1, "ahmad", 2, "Haircut", 1,
                 1m, 1.500m, 0m, 1.500m);
             var detail = new PosEmployeeWorkDetail(date, 1, 1, "INV-1-B1-P1-00000003",
-                1, "ahmad", 2, "Haircut", 1m, 1.500m, 0m, 1.500m);
+                1, "ahmad", 2, "Haircut", 1m, 1.500m, 0m, 1.500m)
+            {
+                InvoiceLocalDateTime = new DateTime(2026, 11, 5, 14, 35, 0)
+            };
             var report = new PosEmployeeWorkResult(date, date, "KWD", 3,
                 true, true, 1, [], [], [summary], [detail]);
             var branding = ReportBrandingData.Create("Synthetic Salon", null, null);

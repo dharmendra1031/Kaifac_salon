@@ -99,23 +99,35 @@ public sealed partial class ReportService
                 group.Sum(item => item.LineTotalAmount)))
             .ToArrayAsync(token);
         var totalDetails = await filtered.CountAsync(token);
-        var details = await filtered
+        var detailRows = await filtered
             .OrderByDescending(item => item.InvoiceLine.Invoice.LocalBusinessDate)
             .ThenByDescending(item => item.InvoiceLine.InvoiceId)
             .ThenBy(item => item.InvoiceLineId)
             .Skip((page - 1) * pageSize).Take(pageSize)
-            .Select(item => new PosEmployeeWorkDetail(
-                item.InvoiceLine.Invoice.LocalBusinessDate,
-                item.InvoiceLine.InvoiceId,
-                item.InvoiceLineId,
-                item.InvoiceLine.Invoice.InvoiceNumber ?? item.InvoiceLine.InvoiceId.ToString(),
-                item.EmployeeId, item.EmployeeNameEnglishSnapshot,
-                item.InvoiceLine.ServiceId, item.InvoiceLine.ItemNameEnglishSnapshot,
-                item.InvoiceLine.Quantity, item.InvoiceLine.GrossAmount,
-                item.InvoiceLine.LineAdjustmentAmount +
-                    item.InvoiceLine.AllocatedInvoiceAdjustmentAmount,
-                item.InvoiceLine.LineTotalAmount))
+            .Select(item => new
+            {
+                Detail = new PosEmployeeWorkDetail(
+                    item.InvoiceLine.Invoice.LocalBusinessDate,
+                    item.InvoiceLine.InvoiceId,
+                    item.InvoiceLineId,
+                    item.InvoiceLine.Invoice.InvoiceNumber ?? item.InvoiceLine.InvoiceId.ToString(),
+                    item.EmployeeId, item.EmployeeNameEnglishSnapshot,
+                    item.InvoiceLine.ServiceId, item.InvoiceLine.ItemNameEnglishSnapshot,
+                    item.InvoiceLine.Quantity, item.InvoiceLine.GrossAmount,
+                    item.InvoiceLine.LineAdjustmentAmount +
+                        item.InvoiceLine.AllocatedInvoiceAdjustmentAmount,
+                    item.InvoiceLine.LineTotalAmount),
+                item.InvoiceLine.Invoice.PostedAtUtc,
+                item.InvoiceLine.Invoice.TimeZoneIdSnapshot
+            })
             .ToArrayAsync(token);
+        var details = detailRows.Select(row => row.Detail with
+        {
+            InvoiceLocalDateTime = row.PostedAtUtc is DateTime postedAt
+                ? ReportFinancialTime.LocalDateTime(postedAt,
+                    PosBranchRuntimeResolver.ResolveTimeZone(row.TimeZoneIdSnapshot))
+                : null
+        }).ToArray();
 
         return new PosEmployeeWorkResult(from, to, branch.CurrencyCode,
             branch.CurrencyDigits, canViewBranch, canExportBranch, totalDetails, employees, services,

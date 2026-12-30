@@ -1273,6 +1273,7 @@
           <xs:complexType>
             <xs:sequence>
               <xs:element name="EmployeeCode" type="xs:string" minOccurs="0" />
+              <xs:element name="InvoiceDateTime" type="xs:string" minOccurs="0" />
               <xs:element name="EmployeeName" type="xs:string" minOccurs="0" />
               <xs:element name="Detail" type="xs:string" minOccurs="0" />
               <xs:element name="ServiceCount" type="xs:int" minOccurs="0" />

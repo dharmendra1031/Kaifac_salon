@@ -132,7 +132,7 @@ public sealed class PosBranchRuntimeResolver(SalonDbContext dbContext)
             features);
     }
 
-    private static TimeZoneInfo ResolveTimeZone(string timeZoneId)
+    internal static TimeZoneInfo ResolveTimeZone(string timeZoneId)
     {
         try
         {

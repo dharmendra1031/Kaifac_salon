@@ -33,21 +33,24 @@ public static class PosEmployeeWorkPdf
         rows.Columns.Add("ServiceName", typeof(string));
         rows.Columns.Add("Quantity", typeof(decimal));
         rows.Columns.Add("Discount", typeof(decimal));
+        rows.Columns.Add("InvoiceDateTime", typeof(string));
         var digits = Math.Clamp(source.CurrencyDecimalDigits, 0, 6);
 
         if (showDetails)
         {
             foreach (var item in details)
-                rows.Rows.Add(item.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
-                    item.Employee, "", "", source.CurrencyCode, 1, item.NetAmount, item.GrossAmount,
-                    item.InvoiceNumber, item.Service, item.Quantity, item.Discount);
+                rows.Rows.Add("", item.Employee, "", "", source.CurrencyCode, 1,
+                    item.NetAmount, item.GrossAmount, item.InvoiceNumber, item.Service,
+                    item.Quantity, item.Discount,
+                    item.InvoiceLocalDateTime?.ToString("dd-MM-yyyy\nHH:mm", CultureInfo.InvariantCulture)
+                        ?? item.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture));
         }
         else
         {
             foreach (var item in source.Summary)
                 rows.Rows.Add(item.EmployeeId.ToString(CultureInfo.InvariantCulture),
                     item.Employee, "", "", source.CurrencyCode, item.NumberOfServices,
-                    item.NetAmount, item.GrossAmount, "", item.Service, item.Quantity, item.Discount);
+                    item.NetAmount, item.GrossAmount, "", item.Service, item.Quantity, item.Discount, "");
         }
 
         report.DataSources.Add(new ReportDataSource("PosEmployeeWorkRows", rows));
@@ -60,7 +63,7 @@ public static class PosEmployeeWorkPdf
             ["FromValue"] = source.From.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture),
             ["ToLabel"] = "To",
             ["ToValue"] = source.To.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture) + " (inclusive)",
-            ["KeyHeading"] = showDetails ? "Date" : "Employee ID",
+            ["KeyHeading"] = showDetails ? "Date & Time" : "Employee ID",
             ["LabelHeading"] = "Employee / Service By",
             ["BranchHeading"] = "Branch",
             ["DetailHeading"] = "Invoice / Service / Qty / Discount",

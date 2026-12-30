@@ -13,11 +13,14 @@ public static class ReportFinancialTime
             payment.SucceededAtUtc.HasValue &&
             payment.SucceededAtUtc.Value <= asOfUtc);
 
-    public static DateOnly LocalDate(DateTime succeededAtUtc, TimeZoneInfo timeZone)
+    public static DateOnly LocalDate(DateTime succeededAtUtc, TimeZoneInfo timeZone) =>
+        DateOnly.FromDateTime(LocalDateTime(succeededAtUtc, timeZone));
+
+    public static DateTime LocalDateTime(DateTime timestampUtc, TimeZoneInfo timeZone)
     {
         // SQL Server normally returns DateTimeKind.Unspecified for UTC columns.
-        var utc = DateTime.SpecifyKind(succeededAtUtc, DateTimeKind.Utc);
-        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, timeZone));
+        var utc = DateTime.SpecifyKind(timestampUtc, DateTimeKind.Utc);
+        return TimeZoneInfo.ConvertTimeFromUtc(utc, timeZone);
     }
 
     public static (DateTime StartUtc, DateTime EndUtcExclusive) UtcBounds(

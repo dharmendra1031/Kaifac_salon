@@ -32,6 +32,8 @@ public sealed class ReportFinancialTimeTests
         var completed = new DateTime(2026, 10, 20, 22, 30, 0, DateTimeKind.Utc);
         Assert.Equal(new DateOnly(2026, 10, 21),
             ReportFinancialTime.LocalDate(completed, kuwait));
+        Assert.Equal(new DateTime(2026, 10, 21, 1, 30, 0),
+            ReportFinancialTime.LocalDateTime(DateTime.SpecifyKind(completed, DateTimeKind.Unspecified), kuwait));
 
         var (start, end) = ReportFinancialTime.UtcBounds(
             new DateOnly(2026, 10, 21), new DateOnly(2026, 10, 21), kuwait);
