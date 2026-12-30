@@ -42,7 +42,7 @@ public static class PosEmployeeWorkPdf
                 rows.Rows.Add("", item.Employee, "", "", source.CurrencyCode, 1,
                     item.NetAmount, item.GrossAmount, item.InvoiceNumber, item.Service,
                     item.Quantity, item.Discount,
-                    item.InvoiceLocalDateTime?.ToString("dd-MM-yyyy\nHH:mm", CultureInfo.InvariantCulture)
+                    item.InvoiceLocalDateTime?.ToString("dd-MM-yyyy\nhh:mm tt", CultureInfo.InvariantCulture)
                         ?? item.Date.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture));
         }
         else
