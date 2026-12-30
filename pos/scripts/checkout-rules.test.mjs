@@ -77,5 +77,8 @@ test('POS catalog sorts all visible types and filtered services by effective uni
   const services = items.filter((item) => item.type === 'SERVICE');
   assert.deepEqual(codes(services), ['S3', 'S1', 'S4', 'S2']);
   assert.deepEqual(codes(items.filter((item) => item.categoryId === 1)), ['S1', 'S4', 'S2']);
-  assert.deepEqual(items.map((item) => item.code), ['S1', 'S2', 'S3', 'S4', 'P1']);
+  assert.deepEqual(
+    items.map((item) => item.code),
+    ['S1', 'S2', 'S3', 'S4', 'P1'],
+  );
 });
