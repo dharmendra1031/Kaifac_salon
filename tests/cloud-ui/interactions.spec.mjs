@@ -157,6 +157,7 @@ test('POS invoice history opens empty-state and closes safely', async ({ page },
     return url.pathname === '/api/pos/invoices' && url.searchParams.get('from') === '2026-10-01';
   });
   await dateInputs.first().fill('01-10-2026');
+  await page.locator('.invoice-history-filters button[type=submit]').click();
   await request;
   await expect(dateInputs.first()).toHaveValue('01-10-2026');
   await dateInputs.first().fill('31-02-2026');
@@ -167,6 +168,7 @@ test('POS invoice history opens empty-state and closes safely', async ({ page },
     return url.pathname === '/api/pos/invoices' && url.searchParams.get('from') === '2026-10-02';
   });
   await dateInputs.first().fill('02-10-2026');
+  await page.locator('.invoice-history-filters button[type=submit]').click();
   await corrected;
   await expect(dateInputs.first()).toHaveValue('02-10-2026');
   await screenshot(page, info, 'pos-invoice-history');
