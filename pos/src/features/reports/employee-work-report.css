@@ -2,8 +2,11 @@
   min-width: 0;
   display: grid;
   align-content: start;
-  gap: 16px;
+  gap: 12px;
   padding: 16px;
+  background: var(--pos-surface);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius);
 }
 .employee-work-report header,
 .employee-work-report footer {
@@ -23,6 +26,7 @@
 }
 .employee-work-report__views {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .employee-work-report__views button,
@@ -35,13 +39,17 @@
 }
 .employee-work-report__views button[aria-pressed='true'] {
   border-color: var(--pos-brand);
-  background: var(--pos-brand-soft);
-  color: var(--pos-brand-strong);
+  background: var(--pos-brand);
+  color: white;
 }
 .employee-work-report__filters {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface-soft);
 }
 .employee-work-report__filters label {
   min-width: 0;
@@ -62,6 +70,8 @@
 .employee-work-report__table {
   min-width: 0;
   overflow-x: auto;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
 }
 .employee-work-report table {
   width: 100%;
@@ -75,8 +85,15 @@
   text-align: start;
 }
 .employee-work-report th {
-  background: var(--pos-surface-soft);
+  background: var(--pos-brand-strong);
+  color: white;
   white-space: nowrap;
+}
+.employee-work-report tbody tr:nth-child(even) {
+  background: var(--pos-surface-soft);
+}
+.employee-work-report td:last-child {
+  font-weight: 700;
 }
 .employee-work-report .numeric {
   text-align: end;

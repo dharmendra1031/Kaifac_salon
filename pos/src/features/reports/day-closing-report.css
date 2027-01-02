@@ -17,8 +17,8 @@
 
 .pos-report-switch button[aria-pressed='true'] {
   border-color: var(--pos-brand);
-  background: var(--pos-brand-soft);
-  color: var(--pos-brand-strong);
+  background: var(--pos-brand);
+  color: white;
 }
 
 .pos-day-closing {
@@ -26,6 +26,9 @@
   display: grid;
   gap: 1rem;
   padding: 1rem;
+  background: var(--pos-surface);
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius);
 }
 
 .pos-day-closing h3,
@@ -60,6 +63,10 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
   gap: 0.75rem;
+  padding: 12px;
+  border: 1px solid var(--pos-border);
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-surface-soft);
 }
 
 .pos-day-closing__controls label {
@@ -104,11 +111,6 @@
   padding: 0.75rem;
 }
 
-.pos-tools-workspace--reports:has(.pos-day-closing) {
-  height: min(620px, calc(100dvh - 40px));
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-
 .pos-day-closing__invoice {
   border-top: 1px solid var(--pos-border);
   padding: 0.65rem 0;
@@ -140,6 +142,15 @@
   text-align: start;
 }
 
+.pos-day-closing__invoice th {
+  background: var(--pos-brand-strong);
+  color: white;
+}
+
+.pos-day-closing__invoice tbody tr:nth-child(even) {
+  background: var(--pos-surface-soft);
+}
+
 .pos-day-closing__invoice td:nth-child(n + 3),
 .pos-day-closing__invoice th:nth-child(n + 3),
 .pos-day-closing__payments td:last-child,
@@ -152,15 +163,12 @@
   margin-top: 0.5rem;
 }
 
-@media (max-width: 600px) {
-  .pos-tools-workspace--reports:has(.pos-day-closing) {
-    height: 100dvh;
-    max-height: 100dvh;
-  }
-}
-
 .pos-day-closing__preview h4 {
   margin: 0.7rem 0 0.4rem;
+  padding: 8px 10px;
+  border-radius: var(--pos-radius-sm);
+  background: var(--pos-brand-soft);
+  color: var(--pos-brand-strong);
 }
 
 .pos-day-closing__preview p {
