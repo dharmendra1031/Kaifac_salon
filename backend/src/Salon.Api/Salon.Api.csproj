@@ -11,6 +11,7 @@
 
   <ItemGroup>
     <Content Update="wwwroot/uploads/**" CopyToPublishDirectory="Never" />
+    <InternalsVisibleTo Include="Salon.Security.Tests" />
   </ItemGroup>
 
   <ItemGroup>
@@ -21,6 +22,8 @@
     </PackageReference>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" />
     <PackageReference Include="ReportViewerCore.NETCore" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
   </ItemGroup>
 
   <ItemGroup>

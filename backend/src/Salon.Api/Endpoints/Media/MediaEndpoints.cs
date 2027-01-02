@@ -15,7 +15,7 @@ namespace Salon.Api.Endpoints.Media;
 
 public static class MediaEndpoints
 {
-    private const long MaximumImageBytes = 5 * 1024 * 1024;
+    private const long MaximumImageBytes = ImageCompression.MaximumInputBytes;
     private const long MaximumSalonUploadBytes = 250L * 1024 * 1024;
     private const long MaximumPurposeUploadBytes = 75L * 1024 * 1024;
     private const long MaximumServiceUploadBytes = 200L * 1024 * 1024;
@@ -73,7 +73,7 @@ public static class MediaEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> UploadImageAsync(
+    internal static async Task<IResult> UploadImageAsync(
         HttpContext context,
         IWebHostEnvironment environment,
         IFormFile file,
@@ -163,11 +163,26 @@ public static class MediaEndpoints
         await uploadLock.WaitAsync(token);
         try
         {
+            ImageCompression.CompressedImage compressed;
+            try
+            {
+                using var input = new MemoryStream((int)file.Length);
+                await file.CopyToAsync(input, token);
+                compressed = ImageCompression.Compress(input.ToArray(), extension, normalizedPurpose == "salon");
+            }
+            catch (InvalidDataException exception)
+            {
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    ["file"] = [exception.Message]
+                });
+            }
+
             Directory.CreateDirectory(destinationDirectory);
             var salonUsage = CalculateUsage(salonDirectory, SearchOption.AllDirectories);
             var purposeUsage = CalculateUsage(destinationDirectory, SearchOption.TopDirectoryOnly);
 
-            if (salonUsage.Bytes + file.Length > MaximumSalonUploadBytes)
+            if (salonUsage.Bytes + compressed.Bytes.Length > MaximumSalonUploadBytes)
             {
                 return Results.Problem(
                     statusCode: StatusCodes.Status413PayloadTooLarge,
@@ -178,7 +193,7 @@ public static class MediaEndpoints
             var purposeLimit = normalizedPurpose == "service"
                 ? MaximumServiceUploadBytes
                 : MaximumPurposeUploadBytes;
-            if (purposeUsage.Bytes + file.Length > purposeLimit ||
+            if (purposeUsage.Bytes + compressed.Bytes.Length > purposeLimit ||
                 purposeUsage.FileCount >= MaximumPurposeFileCount)
             {
                 return Results.Problem(
@@ -187,17 +202,17 @@ public static class MediaEndpoints
                     detail: $"This image category is limited to {purposeLimit / 1024 / 1024} MB or {MaximumPurposeFileCount} files.");
             }
 
-            var fileName = $"{Convert.ToHexString(global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}{extension}";
+            var fileName = $"{Convert.ToHexString(global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(16))}{compressed.Extension}";
             var destination = Path.Combine(destinationDirectory, fileName);
-            await using (var output = new FileStream(
-                             destination,
-                             FileMode.CreateNew,
-                             FileAccess.Write,
-                             FileShare.None,
-                             81920,
-                             FileOptions.Asynchronous | FileOptions.SequentialScan))
+            var temporary = destination + ".tmp";
+            try
             {
-                await file.CopyToAsync(output, token);
+                await File.WriteAllBytesAsync(temporary, compressed.Bytes, token);
+                File.Move(temporary, destination);
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
             }
 
             var relativeDirectory = Path.Combine(
@@ -206,7 +221,7 @@ public static class MediaEndpoints
                 normalizedPurpose);
             var path = $"/{relativeDirectory.Replace(Path.DirectorySeparatorChar, '/')}/{fileName}";
             var url = $"{context.Request.Scheme}://{context.Request.Host}{path}";
-            return Results.Ok(new { path, url, fileName, file.Length, file.ContentType });
+            return Results.Ok(new { path, url, fileName, Length = compressed.Bytes.Length, compressed.ContentType });
         }
         finally
         {

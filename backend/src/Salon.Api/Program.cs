@@ -77,8 +77,9 @@ if (args.Any(argument =>
 }
 
 var resetDevelopmentPassword = DevelopmentPasswordResetCommand.IsRequested(args);
+var compressExistingImages = ExistingImageCompressionCommand.IsRequested(args);
 var builder = WebApplication.CreateBuilder(
-    resetDevelopmentPassword ? Array.Empty<string>() : args);
+    resetDevelopmentPassword || compressExistingImages ? Array.Empty<string>() : args);
 
 if (siteEnvironmentKeys?.Contains("ASPNETCORE_ENVIRONMENT") == true &&
     !string.Equals(builder.Environment.EnvironmentName,
@@ -277,6 +278,12 @@ var app = builder.Build();
 if (resetDevelopmentPassword)
 {
     await DevelopmentPasswordResetCommand.ExecuteAsync(app, args);
+    return;
+}
+
+if (compressExistingImages)
+{
+    await ExistingImageCompressionCommand.ExecuteAsync(app, args);
     return;
 }
 

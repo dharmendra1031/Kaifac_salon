@@ -47,6 +47,9 @@ jobs:
       - name: Test new report PDF paths on Windows
         run: dotnet test tests/Salon.Security.Tests/Salon.Security.Tests.csproj --configuration Release --filter "FullyQualifiedName~ReadyTabularReportsRenderPdfWithSampleData|FullyQualifiedName~StructuredSalesDetailsRenderPdf"
 
+      - name: Verify image compression and upload on Windows
+        run: dotnet test tests/Salon.Security.Tests/Salon.Security.Tests.csproj --configuration Release --filter "FullyQualifiedName~ImageCompressionTests|FullyQualifiedName~MediaPurposePermissionTests"
+
       - name: Render every RDLC with zero and sample data
         run: dotnet run --project src/Salon.Api/Salon.Api.csproj --no-build --configuration Release -- --verify-rdlc-rendering
 
